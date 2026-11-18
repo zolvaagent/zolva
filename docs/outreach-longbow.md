@@ -56,7 +56,7 @@ B. If the follow-up already went out:
 
 > Heads up: we're going to post about this on X, showing the borrow rate and liquidity we now pull from your API on our stock pages, with a tag. We'll frame it as an integration on our side, not a partnership. I'll share the link here once it's live 🙌
 
-Post: P93 in docs/x/tweets-3.md (local), with video/demo/zolva-longbow-rates-1920x1080.mp4 (22.2 s, real PLTR/NVDA cards, $0). Send the post link in this thread after posting.
+Post: P93 in docs/x/tweets-3.md (local), with video/demo/zolva-longbow-rates-steady-1920x1080.mp4 (22.2 s, real PLTR/NVDA cards, $0). Send the post link in this thread after posting.
 
 Post wording rule: "built on Longbow's data" / "integration". No "partner" or "partnership". A "Zolva × Longbow" lockup can read as a partnership, so prefer plain text. Rates and liquidity come with "not investment advice".
 
