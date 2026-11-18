@@ -35,7 +35,7 @@ The DM is a message request from @upochtech, which is verified and joined in Oct
   - A third-party Risk Check in front of real-money signing is out of the question while they have no audit.
 - Offer the read-only path. Public agents' hourly decisions and reasons are already on our public API and MCP. Upoch can read those and checkpoint them with their own executor and gas. That gives the same "can't be edited" proof without touching our loop.
 - Say no to a PR for now, and don't accept any PR without Development's review and the owner's yes.
-- No token tie-ins and no "partnership" wording. A post about this would be a listing.
+- No token tie-ins. "Partnership" wording is OK with Upoch since 2026-11-17 (see Status). Before that it was a listing.
 - Option to keep in mind: we could post our own daily hash of all decisions on chain. That fits the "agent wallets anyone can watch on-chain" note in docs/mvp-plan.md 8b and needs no third party.
 
 ## Upoch's answer (2026-11-14, 4:07 PM, from the owner's screenshot)
@@ -173,6 +173,30 @@ They plan a launch post, then one reply per hour in the same thread with that ho
 
 > Glad to have our agents' hourly decisions on-chain. Every hour, anyone can check that what we published wasn't edited later 🤝
 
+## Upoch's update 4: "Upoch Verified" badge (2026-11-17, 2:20 PM)
+
+All 3 mirrored agents pass "Upoch Verified" (upoch.tech/verified/6, /7, /8). The status is decided only from on-chain data: the workflow is active, there was a checkpoint in the last 7 days, and there is a guardian. They offer a one-line badge for our agent pages: `<img src="upoch.tech/verified/6/badge.svg">` (`?style=card` for the bigger card).
+
+**Checked 2026-11-17:** all 3 pages say Verified, with the last checkpoint about 10 minutes old (#45, #37, #37) and 1 guardian. The badge is an SVG served with `cache-control: public`.
+
+**Recommendation: no badge on our pages for now.**
+- On their page, "Verified" means the workflow can be recovered and keeps checkpointing. It doesn't check that our trades or numbers are right. A green "Verified" next to an agent's results would read as "results verified", which it isn't. Our own replay check (`verify_agent`) is the thing that checks results.
+- Their image would load from their server on every visit to our pages, so they would see our visitors' traffic. It's also an unaudited project with a token.
+- Any change to our agent pages is Development's code and needs the owner's yes.
+- Option for later: a plain text link on the 3 agent pages ("Hourly on-chain checkpoints on Upoch →"), with no external image, after their pilot summary.
+
+**Owner's call (2026-11-17): option A, the small badge** in the meta row of the 3 agent pages. Mockups are in .tmp/upoch-badge/ (A small, B card, C text link). The hand-over for Development (mapping and safeguards) is in the side-session notes, `upoch-badge-handover.md`. v8 is dropped.
+
+**Built 2026-11-17 (not deployed yet):** `lib/upoch.ts` holds the mapping (6, 7, 8) and the SVG safety check. `/api/upoch-badge/[number]` fetches the badge from Upoch, serves it with a 10 min cache and a locked-down CSP, and returns 404 if Upoch fails. `components/app/UpochBadge.tsx` shows it at the end of the header meta row and hides itself on error. Visitors never call upoch.tech.
+
+## DM reply draft v9 (2026-11-17, replaces v8)
+
+> Nice, congrats on the launch! We'll add the small badge to those 3 agent pages, and we'll ping you once it's live.
+
+## DM reply draft v8 (dropped)
+
+> Nice, congrats on the launch! For now we'd rather not put a "Verified" badge on our pages, since people could read it as "results verified". Happy to look at a simple link to your pages after the pilot summary.
+
 **Quote post v1 (too short, replaced):**
 
 > 3 of our public paper agents now get an hourly on-chain checkpoint from @upochtech. Each one proves what Zolva published that hour, and that it wasn't edited later.
@@ -208,3 +232,8 @@ The SDK step stays open, with no commitment. Their SDK would wrap `runHour` and 
 - [ ] Wait for the 3 agent links, then check a few hours against our API.
 - [ ] Check their live link once the first day is on chain: the hashes should match our API responses for those hours.
 - [ ] SDK talk only after the pilot, and only with Development's review and the owner's yes.
+
+## Update 2026-11-17: partnership agreed
+- Upoch's 3.0 post called us partners and named Zolva first for the Upoch Verified badge. The owner OK'd it: "anggap kita setuju dengan partnership".
+- "Partnership" and "partnering with @upochtech" are now fine for Upoch only (X quote draft P80). Still no token tie-ins. The older "no partnership" lines above are superseded.
+- Open item: an Upoch Verified badge on zolvaagent.app is a Development task.

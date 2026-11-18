@@ -1,0 +1,97 @@
+# Outreach: QHooks (inbound DM, trading MCP + launchpad)
+
+Checked 2026-11-18. Inbound X DM from @qHooks_ on 2026-11-17; owner thinks it is a good project and asked to continue it here. Draft only: the owner sends the reply.
+
+Not the same as **Hookr** (@Hookrfun, 24-tool Uniswap v4 hooks MCP) in `docs/outreach-integration-candidates.md`.
+
+## What QHooks is
+- Site https://qhooks.com, X @qHooks_ (created 2026-10-07, 390 followers, blue check, "Texas, USA", changed username recently), GitHub github.com/qhooks/qhooks.com, Telegram @qhooks_bot.
+- A launchpad (tokens with configurable Uniswap v4 hooks: anti-snipe, tax, buyback) plus a trading terminal, copy trading, OTC escrow, and agent tooling. Home chain is Robinhood Chain (id 4663, same as ours); also Base, Ethereum, Arbitrum, BNB, Elysium, Solana (launch + Jupiter), Monad listed but "unavailable" for trading. Perps = Hyperliquid with a 0.1% builder fee.
+- MCP: `https://qhooks.com/mcp`, stateless HTTP POST, no API key. Tools prepare unsigned transactions (`prepare_trade`, `prepare_launch`, `prepare_perps_order`), plus `quote`, `token_info`, `qproof_check`, `wallet_portfolio`, `compete_*`, `otc_*`, `agreement_*`. The MCP never signs; the user's or agent's wallet does. Rate limits 20-60 reads/min/IP.
+- Supported in Nomad 0.5.3 since 2026-11-17 (Nomad's test was a $QHOOKS buy through QHooks with Nomad's referral).
+- Stock tokens: not on the site. A 2026-11-16 build log lists "pairs for 100+ stocks and 100+ tokens on Robinhood Chain" as in progress. Rushr / PONS tokens: not mentioned.
+
+## QProof
+- Public checker for a token, pool, or wallet address. Checks: upgradeable proxy, bytecode scan for 43 risky functions (mint, blacklist, pause, fee change, limits, admin), deepest-pool liquidity, LP burned or locked, buy-and-sell simulation (real tax, honeypot), holder concentration, Solana creator sells. Verdict Passed / Caution / Failed / Not checked. "Not an audit."
+- Via MCP, `qproof_check` returns saved evidence; a fresh check is queued, not inline. Paid scans for agents over x402 are announced. Free use from a server is not stated.
+
+## Fees and referral
+- EVM terminal: 1% fee per trade, 0.3% back to the trader. Referrer gets 0.2% of trade value (the "20% of their fee"). Holders of 100K+ QHOOKS get 40% back. Payout token and duration are not stated; the token page says referrals are paid from the QHOOKS tax slice.
+- For comparison: our live agents swap direct on Uniswap through our own SwapRouter02 executor and pay only the pool fee. Routing them through QHooks would add ~1% per trade for the user.
+
+## Token and team
+- QHOOKS on Robinhood Chain `0x20429af7ca3b0ce4d99edbaa0693f26c5df05195`, launched 2026-11-07, 1B supply, CoinGecko listed. 2% buy/sell tax (platform, buyback-burn, stakers, referrals), staking, 40% cashback for holders, weekly competition prizes in QHOOKS, airdrop to 82 wallets. 21% bought at launch by "early supporters"; 30% in 24-month locks behind a 2-of-2 Safe with 7-day notice.
+- Team anonymous. Terms of use are thin (no entity, jurisdiction, or risk section). No completed audit; @HeyResearch started an independent review 2026-11-16 (found and got a real bug fixed the week before). That review is a good sign.
+
+## Red flags / cautions
+- 6 weeks old, anonymous, token-first marketing (cashback, staking, airdrop, CMC vote pushes by holders). The username change is not explained.
+- The 20% referral is the bait: it pays us from a 1% fee our users would pay. Taking it means steering users to a costlier route for our cut, and payout ties to their token. Skip it (also our "no token tie-ins" rule).
+- "Email/Google embedded wallet": who holds that key is not stated. Never connect our agent wallets (0x235c is agent-only) or approve their fee router.
+- Shipping very fast (daily builds, many features). Claims like "31 tools", "8 chains", "Claude Code plugin" are partly unverified; the chain list is inconsistent on their own site.
+
+## Fit with Zolva
+- **Execution: no.** Hourly agents use our own executor (`runHour`); trench agents may buy only through Rushr's list and checks (`runMinute`, CLAUDE.md rule). QHooks cannot replace either without the owner changing that rule, and it costs users ~1% more.
+- **Referral fee: no** (see above).
+- **QProof as an extra safety signal: maybe, later.** A second opinion (honeypot sim, mint/blacklist functions, LP lock) next to Rushr's safety check could only make trench buys stricter, never looser. Blockers: MCP returns saved evidence (not inline), x402 pricing unknown, and trench agents are paused (11 of 11 closed trades lost; see the research commit 4976ea3). Worth one question now; build nothing yet.
+- **MCP-to-MCP cross-link: low value.** Both are in Nomad and on Robinhood Chain; a docs line "test a strategy on Zolva paper, trade it on QHooks" would send users to a 1% fee venue with a token. Not now.
+
+## Own route vs switching to QHooks (owner asked 2026-11-18)
+Own route = hourly agents swap direct on Robinhood Chain Uniswap pools via our SwapRouter02 executor; trench agents buy through Rushr's builds.
+
+Own route, pros:
+- Cost: pool fee only. QHooks adds 1% per trade (0.7% net after the 0.3% rebate), ~1.4% per round trip, which wipes out most of an hourly agent's edge.
+- Proof: we record every fill ourselves (balances at fixed blocks) and replay-verify agents. A third party in the middle adds a step we can't verify.
+- No dependency on a 6-week-old anonymous service with 20-60 calls/min per IP (our Workers share Cloudflare IPs) and contracts still under review.
+- No token approval to their fee router; supports stock tokens today (they don't yet).
+- Trench rule stays intact (Rushr list + checks only).
+
+Own route, cons:
+- We maintain the executor ourselves; only Robinhood Chain Uniswap pools.
+- No other chains, no Solana, no live perps (Lighter is research only); QHooks has these ready (Hyperliquid perps restrict US persons).
+- No general token scanner; QProof covers that.
+
+Conclusion: switching buys reach (chains, perps) at a 1% fee and a new trust dependency. Not worth it while our agents trade Robinhood Chain only.
+
+## Other collaboration angles (no money, no token)
+1. **QProof as an extra veto** for trench buys (above). Question in the draft.
+2. **"Paper-test first" cross-link.** Their agents/skill.md tell agents to backtest a strategy on Zolva (MCP `backtest`, `validate_rules`, free paper agents) before trading live on QHooks; we link QProof (the free checker) in our developer docs as a token safety tool. Both MCPs, both in Nomad. Low effort, docs only.
+3. **Later, when their stock-token pairs ship:** our public agents' decisions shown as calls on their Community board (timestamped, with a track record). Revisit then; don't pitch yet.
+
+## Verdict
+Interesting builder, not a fit today. Reply friendly, say no to routing/referral for now, and ask one useful question: can QProof be called inline per token address from a server (free or x402 price)? That's the only piece we might use. Revisit when their stock-token pairs ship and the HEY review is public.
+
+## DM draft (owner sends)
+> Hey, thanks for reaching out! Nice pace, and good to see HEY reviewing your contracts. Zolva agents already execute on their own route (stock tokens/ETH/BTC direct on Uniswap, memecoins through Rushr), so we're not switching execution or doing referrals for now.
+>
+> Two things we'd like to explore though:
+> 1. QProof: could our backend call it inline for a fresh token address and get a verdict back (honeypot sim, mint/blacklist, LP lock)? Free or x402, and what's the price? We'd use it as an extra veto only.
+> 2. A docs cross-link: agents paper-test a strategy on Zolva first (our MCP has backtest + free paper agents, zolvaagent.app/mcp), then trade it on QHooks; we point to QProof in our dev docs as a token safety check. Open to that?
+
+Shorter:
+> Thanks! Our agents keep their own execution for now, so no routing/referral on our side. Two ideas: can a backend call QProof inline per token address (free or x402)? And a docs cross-link: paper-test on Zolva's MCP first, trade on QHooks, we point to QProof in our docs?
+
+## Their reply (2026-11-18 10:16)
+> "We're gonna go ahead on both with you - mind if we work this out tomorrow? I need to sleep."
+
+X shows "Username changed recently" on the DM. Identity checked: the DM account is @qHooks_ (id 2107671543488585728), its profile links qhooks.com and qhooks.com links x.com/qHooks_. Same project.
+
+Our answer (owner sends):
+> Sounds good, sleep well! Let's pick it up tomorrow.
+
+## Prep for tomorrow (read from their public docs, don't ask these)
+- QProof HTTP: `GET https://qhooks.com/api/qproof/subject?kind=token&chainId=4663&address=0x…` reads the cache only (never scans; miss = `not_checked`). `POST` the same path starts a check but is same-origin only. Fields: subject, state, report, cached, stale, checkedAt, retryAt, reason. Report schema not published.
+- Limits: new checks 20 globally and 5 per client per hour, one in flight; reports fresh 2 min, cached up to 1 h. "Partner capacity needs a separate integration agreement." No price, no x402 on the docs. MCP `qproof_check` reads saved evidence; `request:true` only queues.
+- Chain 4663 is supported for token subjects. The buy/sell test uses the deepest pool; bonding-curve tokens (Rushr/PONS) with no pool are not clearly covered and may come back "Not checked".
+- Disclaimers to show: not an audit, not financial advice.
+
+Questions that are still open (only these):
+1. Partner access: a key or allowlist so our backend can start a check (POST) per fresh token, what limit (trench may see tens of tokens per hour), and any cost.
+2. Do checks work on PONS bonding-curve tokens on Robinhood Chain before they graduate (honeypot sim, risky functions, holders), or only after a Uniswap pool exists? A real example: a token address from Rushr's list.
+3. Report schema (fields per check) and how we should credit QProof when we show a result.
+For the cross-link: offer our wording; ask where they'd put it (skill.md / agent guides) and that they keep "paper trading" wording for Zolva. Our side: one line in developer docs pointing to qhooks.com/qproof, no fee/referral links.
+
+## Status
+- [x] Owner sends the reply to @qHooks_ (SENT by the owner 2026-11-18, draft v2)
+- [ ] Wait for their reply; continue in this note
+- [ ] If QProof is callable inline: note price and latency here; owner decides whether trench gets it as an extra veto (needs a CLAUDE.md rule note, Development builds)
+- [ ] Revisit when their stock-token pairs ship and the HEY report is public

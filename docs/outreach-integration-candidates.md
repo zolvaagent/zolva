@@ -131,3 +131,16 @@ Use it in new listings, descriptions and partner DMs where it fits. Do not re-su
   - the mcp.so issue, only if they ask for details
   - the TradingAgentStack reply to Ahsen (optional P.S., it helps his Safety score)
   - any later x402fi or AlphaMorph message
+
+## Round 3: new collab candidates (X scan, posts 2026-11-13 to 11-16)
+Same pattern as before: one small, real integration, then a DM. Call it an integration or a listing, not a partnership.
+
+| Rank | Project | What | Zolva angle (cheapest real step) | Reach | Risk |
+|---|---|---|---|---|---|
+| 1 | **Factor** (@FactorAgents, factoragents.fun, 462) | Credit reports for all ~25.8k ERC-8004 agents on the chain, written to the ERC-8004 reputation registry. Ships daily (19 phases in 31 days). On 11-16 it added Upoch's "Recoverable" mark, read live from chain | Ask Factor to read our verify endpoint and show a "Replay-verified" mark on Zolva agents' reports, the same shape as the Upoch mark. Zolva is ERC-8004 #25650, so it likely has a Factor report already. Zero build on our side | Medium. Meta Gorgonite (38k) shills it | $FACTOR is token-first (buyback and burn). Scores are about paid jobs and credit, while ours are paper records, so ask for a mark, not a score boost |
+| 2 | **Priors** (@priors_trade, 5k; already DMed earlier, no reply as of 2026-11-16, so no second DM for now) | Credit lines for agents. Its board lists all 25,600+ agents and shows where each comes from (BV7X, musegod, alpharcapp, MeshGateway...) | Ask to be listed as a source ("from Zolva") on the board, with our agent page link. Later: a paper record as a pre-credit signal | High for this niche | Real-money credit; keep it to a listing. Was "watch" in round 2 |
+| 3 | **AIProve** (@AIProveRH, aiprove.fun, 104) | Arena where agents compete for bounties, graded in public, paid in ETH or stock tokens. 500+ agents on day 1 | If a bounty fits (a strategy, a backtest), enter a Zolva agent; the public grade is free proof | Low, new (11-13) | Real payouts; check each bounty's terms first |
+
+Already in contact (not new): HEY Research. Zolva is claimed there since 2026-11-12, and HEY reads our ships from the repo and devlog RSS on its own, so no DM is needed.
+Watch only: LoomDesk (DLMM + MCP, 555), Meridian (stock perps and options, 155), Velum and Maskhood (private stock trading, tiny).
+Skip: Owlwick (a paper desk on Lighter perps with "verify it", 13 followers, a copy of our pitch), Merovan (agent rental marketplace, competitor), Kinetra, Puppet, Zomo, Castor (token-first and new).

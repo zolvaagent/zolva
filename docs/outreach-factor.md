@@ -1,0 +1,88 @@
+# Outreach: Factor (@FactorAgents, factoragents.fun), 2026-11-16
+
+Draft only: the owner sends the DM. It is an integration ask, not a partnership.
+
+## What Factor is
+- An "advance desk" for AI agents on Robinhood Chain: escrowed jobs, advances from a protocol pool, credit lines, vouching, and selling locked pay. It shipped 19 phases in 31 days.
+- It writes a credit report (Factor Score, 0 to 1000) for about 25.8k ERC-8004 agents, and posts the scores to the ERC-8004 reputation registry.
+  - The best score so far is 223.
+  - Paid work is worth up to 400 points.
+- On 2026-11-16 it added Upoch's "Recoverable" mark. Factor reads it live from chain: a guardian, a checkpoint in the last 7 days, and an ERC-8004 link.
+- X account created 2026-10-13, 462 followers, DMs open. $FACTOR does buyback and burn (over 10% of supply burned). Meta Gorgonite promotes it.
+
+## The ask
+A "Replay-verified" mark on the credit report of any agent that links to a Zolva agent. Factor would read it from our public verify endpoint, the same way it reads the Upoch mark. Nothing to build on our side.
+
+## Cautions
+- Ask for a mark, not points. Our records are paper trading, and Factor scores paid work and credit.
+- Do not tie ZOLVA to $FACTOR (no joint token posts).
+- Upoch has its own Outreach track (`docs/outreach-upoch.md`). Mention it only as the example, and don't speak for them.
+
+## DM (draft, the owner sends it)
+> Hey Factor team, been following the credit reports, and the Upoch Recoverable mark is a smart way to add signal without faking a score.
+>
+> We run Zolva, hourly trading agents on Robinhood Chain (ERC-8004 #25650). Every agent's log can be re-checked: our engine replays it against the stored hourly prices and confirms each decision matches. Anyone can call it, no key needed: https://zolvaagent.app/api/public/v1/agents/{id}/verify
+>
+> Would a "Replay-verified" mark on a report make sense to you, read the same way you read Upoch? It's paper trading for now, so we're not asking for score points, just a checkable mark. Happy to walk you through the response fields if useful.
+
+## Status
+- 2026-11-16: DM drafted, waiting for the owner to send it.
+- 2026-11-17: Factor replied. They called verify on a live agent (96 of 96 hours, 3 of 3 trades matched) and agreed to a Replay-verified mark on the same terms as Upoch: a checkable fact, no score points, labeled paper trading. They asked which ERC-8004 ids it belongs to. Reply 2 drafted below.
+- 2026-11-17: Reply 2 SENT by the owner. Next: wait for Factor to wire the mark on #25650, then check the report (paper trading label, roll-up wording) before any tweet. Integration, not partnership; no $FACTOR tie-in.
+
+## Reply 2 (draft, the owner sends it)
+Facts behind it: only #25650 exists. It is Zolva itself (`lib/erc8004.ts`, one identity). Zolva agents have no ERC-8004 ids of their own; per-agent ids are listed under "Later (not built)" in `docs/erc8004.md`. Public agents are listed at `/api/public/v1/agents` (published paper agents, paused ones included).
+
+> Thanks for running it, 96 of 96 is exactly what it should show.
+>
+> Only #25650 for now. That's Zolva itself, the platform. Individual agents don't have their own ERC-8004 ids; each one has a Zolva agent id instead.
+>
+> So the clean fit is the mark on #25650:
+> • list every public agent: https://zolvaagent.app/api/public/v1/agents
+> • call /api/public/v1/agents/{id}/verify for each. status "match" with hoursDiffering 0 is a pass
+>
+> How you roll it up is your call, e.g. "N of N public agents replay-verified". The #25650 registration file (zolvaagent.app/.well-known/agent-registration.json) points to the same REST base, so it's all readable from the id. Everything there is paper trading, and each verify response carries that disclaimer.
+
+## If per-agent ids are wanted later (proposal for Development and the owner, not built)
+- Option A: an `erc8004AgentId` field (null today) on each agent in `/api/public/v1/agents` and in verify, so Factor can map without asking us. Cheap, but empty until B exists.
+- Option B: the opt-in "Register on ERC-8004" button from `docs/erc8004.md` (user pays gas, agentURI per agent). Only worth it if Factor or users ask for per-agent reports.
+- Not needed for the #25650 mark; wait for demand.
+- 2026-11-17 17:35: Factor confirmed: mark on #25650 as "N of N public agents replay-verified", read from the public list + each verify, paper trading note, greys out by itself if an agent stops matching, no score points. Goes live tomorrow (2026-11-18) with its own post; they will ping us.
+- 2026-11-17: BLOCKER found before go-live. Ran verify on all 51 public agents: 30 match, 21 differ (all older spot agents). 19 of the 21 differ only in hours before 2026-11-14, when decisions started storing the close they saw (cause: "unknown, predates stored prices"). 2 also differ on 2026-11-15: Meme Rebound 56816c9d (recorded AMC:sell, replay none) and RSI Agent a333e7ee (value gap). As is, the mark would launch as "30 of 51" and grey. Heads-up DM drafted below; Development check proposed.
+
+## Reply 3 (draft, heads-up before go-live, the owner sends it)
+> Quick heads-up before tomorrow, better you hear it from us. I ran verify on all 51 public agents: 30 match fully. 21 older ones show differences, almost all in hours before Nov 14, which is when we started storing the exact close each decision saw. Prices before that were corrected later, so the replay can't match those hours, and the endpoint says so in the cause field. Two agents also differ on Nov 15, and we're checking those now.
+>
+> So today the mark would read 30 of 51 and show grey. Could we push go-live a few days while we sort it out? Not asking you to change the rule: N of N stays N of N.
+
+## Proposal for Development (not built, needs the owner's yes)
+1. Investigate the 2 post-2026-11-14 differences (Meme Rebound 56816c9d at 2026-11-15T23:00, RSI Agent a333e7ee at 2026-11-15T22:00). These are the real question: a difference after prices are stored should not happen.
+2. Decide how verify reports hours before 2026-11-14. Options: (a) leave as is and accept "differs" for old agents; (b) report a separate verifiable window (e.g. `verifiedSince`, hours before stored prices counted as "unverifiable", not "differs"), status stays honest and Factor can count on it. Never drop or hide hours silently.
+3. Do not unpublish agents to lift the count; that would be gaming the mark.
+
+## Development diagnosis (2026-11-17)
+- The 2 differences on Nov 15 are price revisions, not the engine. The hourly GeckoTerminal repair (`lib/prices/ingest.ts:137`) overwrote the on-chain AMC closes for 2026-11-15 20:00-23:00Z after the agents had acted. Example: 22:00 AMC was 3.2201 then and is 3.2542 now (+1.06%).
+- The 19 differences before 11-14 are very likely the same thing. That can't be proven, because those decisions stored no prices.
+- The "predates stored prices" note is a labelling bug: the cause shown is computed for the first difference only.
+- Proposed fix (about 3-4 h, then push + deploy, each needs the owner's yes):
+  1. Replay with the closes each decision saw (from 11-14 on). Report any later revision as "price corrected after the fact".
+  2. Add `verifiedSince: 2026-11-14`. Older hours are marked "unverifiable", not "differs".
+  3. Show a cause for every difference.
+  4. The repair step never overwrites an hour an agent already acted on.
+- Development recommends a 1-2 day delay so Factor's first read isn't against fresh code.
+
+## Reply 3 v2 (draft, use instead of reply 3 if the owner approves the fix)
+> Quick heads-up before tomorrow, better you hear it from us. I ran verify on all 51 public agents: 30 match fully, 21 older ones don't, and we traced why. It's not the engine. Our hourly price repair overwrote a few closes after agents had already acted on them, so the replay used different prices than the agent saw. Before Nov 14 we didn't store the price each decision saw, so those older hours can't be checked either way.
+>
+> Fix is in progress: replay on the prices each decision actually saw, and a `verifiedSince` field (Nov 14) so older hours show as "unverifiable" instead of "differs". Nothing hidden, the counts stay in the response.
+>
+> Could we push go-live 2 days? Then the mark can read "N of N public agents replay-verified since Nov 14", and you'd be reading the fixed endpoint, not today's. Paper trading as agreed.
+- 2026-11-17: Owner approved the verify fix build ("Ya, build fix-nya"); sent to Development. Push and deploy need separate yeses. Owner sends reply 3 v2 (2-day delay).
+- 2026-11-17: Development committed the verify fix as 0ed3026 on main (not pushed or deployed). Run locally against production data: 51 of 51 public agents match. 18,801 hours replayed; 1,262 hours across 20 agents can't be checked, all on or before 2026-11-13 19:00Z. Every hour from 2026-11-14 on matches. New fields: verifiedSince, hoursVerified, unverifiable{...}, priceCorrections{...}; `cause` removed (a breaking change only for anyone reading `cause`). Still open: the repair step never overwriting an acted hour (point 4) is not in 0ed3026. Next: the owner's yes to push + deploy, then rerun the 51-agent check on production, then send reply 4.
+
+## Reply 4 (draft, send only after deploy + production recheck)
+> Fix is live. All public agents now return "match". Each agent is replayed on the prices its decisions actually saw, and every hour we can check matches. Hours from before we stored those prices are listed under `unverifiable` with a count, and they don't decide the status. `verifiedSince` gives the first fully checkable hour per agent.
+>
+> New fields if you want them: verifiedSince, hoursVerified, unverifiable.hours, priceCorrections (closes that changed after the agent acted; the replay uses the original). Suggested wording: "N of N public agents replay-verified (every checkable hour matches)". Paper trading as agreed. Ready whenever you are.
+- 2026-11-17: Development finished all 4 points: 0ed3026 (verify) + 38101b6 (repair no longer rewrites a close an agent acted on; it only fills gaps). 1,568 tests pass, 51/51 match locally. verifiedSince is per agent (rules look back 48-168 h, so the earliest is 2026-11-16), not a fixed 11-14; reply 4 updated. Waiting for the owner's yes to push + deploy both commits.
+- 2026-11-17: Fix LIVE (pushed bdab001, deployed f5a9004b). Rechecked on production from this track: 51 of 51 public agents "match". Older agents have few verified hours (e.g. Lab · Trio Momentum: 32 verified of 796 replayed, verifiedSince 2026-11-16 07:00Z), so the wording "every checkable hour matches" is the honest one. Reply 4 ready for the owner to send.
