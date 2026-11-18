@@ -32,6 +32,8 @@ Options, cheapest first:
 >
 > We run Zolva, no-code trading agents on Robinhood Chain (ERC-8004 #25650). Every agent's decisions can be replayed and checked hour by hour against stored prices, through a public verify endpoint.
 >
+> Reading how Raeto seals what an agent spends and earns, it felt like the other half of what we do: we prove why an agent traded, you prove what it paid and earned. Put together, an agent's record would show both. So we've been thinking about how Zolva could plug in.
+>
 > Two ideas:
 > 1. List Zolva's API on Raeto Pay, so agents can pay per call to backtest a strategy or verify another agent's trading record. Then #25650 earns on your rails and its record fills up.
 > 2. Put #25650 on Raeto by number as a first step.
