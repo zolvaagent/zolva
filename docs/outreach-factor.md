@@ -101,3 +101,4 @@ Facts behind it: only #25650 exists. It is Zolva itself (`lib/erc8004.ts`, one i
 > The honest part: the first full run had 21 that didn't. Our price repair job had rewritten closes after agents had already acted on them. We fixed the repair, not the agents.
 >
 > No score points. Paper trading. Check any agent yourself: zolvaagent.app/api/public/v1/agents/{id}/verify
+- 2026-11-18: Reply 5 SENT by the owner. Next: Factor sends the mark link; check the mark (paper trading label, wording, count), re-run the 51-agent count, then the owner posts the joint post right after Factor.
