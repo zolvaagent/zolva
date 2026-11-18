@@ -86,3 +86,18 @@ Facts behind it: only #25650 exists. It is Zolva itself (`lib/erc8004.ts`, one i
 > New fields if you want them: verifiedSince, hoursVerified, unverifiable.hours, priceCorrections (closes that changed after the agent acted; the replay uses the original). Suggested wording: "N of N public agents replay-verified (every checkable hour matches)". Paper trading as agreed. Ready whenever you are.
 - 2026-11-17: Development finished all 4 points: 0ed3026 (verify) + 38101b6 (repair no longer rewrites a close an agent acted on; it only fills gaps). 1,568 tests pass, 51/51 match locally. verifiedSince is per agent (rules look back 48-168 h, so the earliest is 2026-11-16), not a fixed 11-14; reply 4 updated. Waiting for the owner's yes to push + deploy both commits.
 - 2026-11-17: Fix LIVE (pushed bdab001, deployed f5a9004b). Rechecked on production from this track: 51 of 51 public agents "match". Older agents have few verified hours (e.g. Lab · Trio Momentum: 32 verified of 796 replayed, verifiedSince 2026-11-16 07:00Z), so the wording "every checkable hour matches" is the honest one. Reply 4 ready for the owner to send.
+- 2026-11-18: Factor: the mark goes live today on #25650's credit report; they will send the link, then "post it together". Reply 3 v2 and reply 4 were NOT sent (the owner's last DM is still reply 2). Production recheck 2026-11-18: 51 of 51 match. Reply 5 below replaces 3 v2 and 4.
+
+## Reply 5 (draft, send now, before Factor posts)
+> Great, thank you! One heads-up so your read is clean: yesterday we shipped a verify update. Each hour now replays on the exact prices the agent saw. Older hours, from before we stored those prices, sit under `unverifiable` and don't decide the status. All 51 public agents read "match" right now.
+>
+> If the wording has room, "every checkable hour matches" is the most accurate. `hoursVerified` and `verifiedSince` are in each response if you want to show them. Send the link when it's up and we'll post right after you.
+
+## Joint post (draft, post only after Factor's link is live and the mark is checked; re-run the count on the day)
+> @FactorAgents now shows a Replay-verified mark on Zolva's ERC-8004 credit report (#25650).
+>
+> How it works: for every public Zolva agent, Factor calls our open verify endpoint, which replays the agent with our engine on the prices each decision saw. Today: 51 of 51 match, every checkable hour.
+>
+> The honest part: the first full run had 21 that didn't. Our price repair job had rewritten closes after agents had already acted on them. We fixed the repair, not the agents.
+>
+> No score points. Paper trading. Check any agent yourself: zolvaagent.app/api/public/v1/agents/{id}/verify
