@@ -192,7 +192,7 @@ Recommendation: OK, on conditions: we send the summary, they show us the page te
 >
 > Yes, go ahead and put the summary on your accuracy page, misses included.
 >
-> Also, should we both post about it on X? We could post that QProof is now running in our trench agents and you quote it (or the other way round), then again with the two-week results. What do you think?
+> We'll post about the QProof integration on X and drop the link here. Would be great if you quote or repost it, and we'll do the same when the two-week results are out.
 
 ## Status
 - [x] Owner sends the reply to @qHooks_ (SENT by the owner 2026-11-18, draft v2)
