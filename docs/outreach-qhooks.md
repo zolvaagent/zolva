@@ -220,6 +220,10 @@ The 3 flagged = the 3 stop-loss exits. Caveats: scanned after the trades (holder
 >
 > 7 tokens is not proof. So QProof now checks every token our trench agents pick, log only, no veto. In two weeks we publish how often it was right, misses included.
 
+### Video for the X post (2026-11-20, owner asked "spesialkan" QHooks)
+- `video/demo/zolva-qhooks-qproof-1920x1080.mp4` (21.5 s, 16:9, One-Take Light, SFX only, $0). Source `video/remotion/src/QHooksQProof.tsx` (composition QHooksQProof); capture script `video/demo/record/qhooks-capture.mjs` (real TAURO report page, public/qhooks/report.png); QHooks mark = their X avatar (public/qhooks/qhooks-logo.jpg). `video/` is gitignored, so these stay local.
+- Scenes: hook "all 7 closed at a loss" → QHooks intro in their black/gold ("QProof by QHooks", logo in a gold ring) → real TAURO report, gold frame on "Insiders hold at least 27.7%", camera pushes in → 7-row table, the 3 flagged rows light up, "the 3 it flagged were our 3 stop losses" → "7 tokens isn't proof / now QProof checks every pick" → Zolva end card "safety checks by [QHooks] · QProof", footer "real trades on Robinhood Chain, Nov 17 · QProof scans run afterwards · not investment advice". No "×", no "partnership", no token.
+
 ## Status
 - [x] Owner sends the reply to @qHooks_ (SENT by the owner 2026-11-18, draft v2)
 - [ ] Wait for their reply; continue in this note
