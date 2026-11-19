@@ -84,3 +84,13 @@ Not done: we did not run their code (it is third-party; `pnpm install` would run
 ## Timing reply 2026-11-19 (owner sends)
 At 11:16 UTC on 2026-11-19: PR #11 still open (not merged), npm `thenomad` latest is 0.7.0 (the PR bumps to 0.7.1). 1 PM UTC today is under 2 hours away, so ask which day.
 > Sounds good, 1 PM UTC works for us. Today or tomorrow (Nov 20)? Tomorrow gives us time to try 0.7.1 once it's on npm, but we're fine with today if you're ready. Either way, ping us when it's published and we'll post and quote yours.
+
+## Launch 2026-11-19
+- Nomad posted at 13:00 UTC: https://x.com/thenomadlabs/status/2123401149084553260 ("Zolva is now integrated into Nomad", video). PR #11 merged 12:24 UTC; npm thenomad 0.7.1 is live (checked 2026-11-20).
+
+### Quote of Nomad's post (owner posts)
+> Your Zolva setup now moves with you. One command takes our MCP from Claude Code to Codex, Cursor or Gemini CLI, and the key stays in ZOLVA_KEY, never in a config file.
+> We read the adapter before it shipped. Clean work, @thenomadlabs.
+
+Shorter:
+> We read this adapter line by line before release. Key stays in ZOLVA_KEY, keyless setups stay keyless. Thanks @thenomadlabs.
