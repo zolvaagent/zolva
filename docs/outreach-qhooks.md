@@ -187,10 +187,12 @@ Recheck after their re-scan (2026-11-19): Intercept, HYLIT, OLVREN still incompl
 
 Recommendation: OK, on conditions: we send the summary, they show us the page text before it goes live, it says pilot/integration (not partnership), no token mentions, and it links our data (decision log) rather than restating our agents' P&L.
 
-### Reply draft (owner sends)
+### Reply draft v2 (owner sends; owner: no text review, go straight to posting on X together)
 > Thanks for digging in, and for the quick fix! Looking forward to the re-run links.
 >
-> Yes, happy for the summary to go on your accuracy page, misses included, that's the honest way to do it. One small ask: could we see the text before it goes live, so the numbers and wording match on both sides? Does that work for you?
+> Yes, go ahead and put the summary on your accuracy page, misses included.
+>
+> Also, should we both post about it on X? We could post that QProof is now running in our trench agents and you quote it (or the other way round), then again with the two-week results. What do you think?
 
 ## Status
 - [x] Owner sends the reply to @qHooks_ (SENT by the owner 2026-11-18, draft v2)
