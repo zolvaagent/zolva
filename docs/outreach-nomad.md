@@ -69,11 +69,10 @@ Checked against our code, all correct:
 - Seven keyless tools incl. get_consensus and verify_agent (lib/public-api/tools.ts).
 - Wrong or empty key is a 401 (app/mcp/route.ts), so an unset `ZOLVA_KEY` breaks the keyless tools too. Their preview warns about it and says to drop the key setting for keyless use. Fine.
 
-Small asks (non-blocking): their guide says "The Zolva team ... has not reviewed this guide yet"; ask them to change it once we OK. Not checked by them: keyed tools with a real key. Same header our docs use, so low risk; the owner can try it after release with a key that has only the default scopes.
+Owner chose to skip the guide wording ask. Not checked by them: keyed tools with a real key. Same header our docs use, so low risk; the owner can try it after release with a key that has only the default scopes.
 
 Not done: we did not run their code (it is third-party; `pnpm install` would run their dependencies). Ask the owner before running it here.
 
 ### Reply (owner sends)
 > Went through the PR, really clean work. Key shape, scopes, the seven keyless tools and the 401 on a wrong key all match our server, and keeping the key in ZOLVA_KEY is exactly what we hoped for. Good to ship from our side.
-> One small thing: the guide still says we haven't reviewed it, feel free to change that to reviewed.
 > For the announcement, we can post the same day as your release and quote yours, or line up both posts at a set time. What works best for you?
