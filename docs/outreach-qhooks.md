@@ -170,6 +170,17 @@ Next on our side (needs owner yes, Development builds): (1) shadow-mode QProof l
   - HOLBRIC, watch: https://qhooks.com/qproof/87766403-edc0-4976-b159-9c068754527e
 - The shadow log itself (table trench_qproof) is internal; no public page.
 
+### Combined reply (replaces the 10:12 and follow-up drafts; the owner had not replied since their 10:12 message)
+Recheck after their re-scan (2026-11-19): Intercept, HYLIT, OLVREN still incomplete ("Top holders not ranked · 7-8 other checks incomplete"); ROTHERA and TAURO now "unavailable" (no report). ORRY and HOLBRIC watch.
+
+> Perfect, thanks! The curve profile is exactly what we wanted for Pons tokens. We went with the MCP route, so no wallet needed on our side.
+>
+> Quick update: QProof is now live in our trench agents in shadow mode (log only, no veto), and our line is up on our guardrails docs: zolvaagent.app/docs/guardrails
+>
+> On the 7 reports: ORRY and HOLBRIC came back as watch (insider holdings). Intercept, HYLIT and OLVREN still say "Not fully checked" (top holders not ranked, 7-8 checks incomplete) after the re-scan, and ROTHERA and TAURO now show no report. Is that expected for Pons curve tokens, or something on your side we could help test?
+>
+> After the two weeks, would a short summary from us be useful (how often QProof flagged something vs what the tokens did)? Happy to share it if so.
+
 ## Status
 - [x] Owner sends the reply to @qHooks_ (SENT by the owner 2026-11-18, draft v2)
 - [ ] Wait for their reply; continue in this note
