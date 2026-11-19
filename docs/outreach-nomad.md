@@ -44,8 +44,9 @@ Shorter:
 ## Status
 - [x] Owner sends the DM to @thenomadlabs (SENT by the owner 2026-11-16)
 - [x] They replied (DM, Mon 2026-11-16 evening): open to Zolva support, they build the adapter, want our docs to map and test it, and propose both teams announce it when ready. Follow-up 2026-11-19: "are you still interested in this?" (we had not answered yet)
-- [ ] Owner sends the reply below
-- [ ] Review their adapter PR (key handling, URL) before anyone announces
+- [x] Owner sent the reply below (2026-11-19 10:04)
+- [x] They opened the adapter PR 2026-11-19 13:30: https://github.com/kadiri-seer/nomad/pull/11 ("feat: move Zolva setups", branch feat/zolva, 4 commits, 18 tests). Reviewed below: good to ship
+- [ ] Owner sends the PR review reply below
 - [ ] Co-announcement: X drafts our post when the adapter ships; the owner posts. Wording "Zolva support in Nomad" / "integration", not "partnership"
 
 ## Reply 2026-11-19 (owner sends)
@@ -58,3 +59,21 @@ Shorter:
 
 Facts behind the reply (checked 2026-11-19): /docs/mcp, /llms.txt and /docs/public-api return 200; /mcp is up (406 to a plain GET, as expected for MCP). Docs cover Claude Code, Claude Desktop (via mcp-remote, key in an env value because of a Windows quoting issue), Cursor, VS Code, Codex, Hermes.
 - [ ] If they build it: review the adapter PR before they announce
+
+## PR #11 review (2026-11-19, code read, not run)
+What it does: recognises only `https://zolvaagent.app/mcp` (https, default port, no user info); anything else, `www.` included, moves as an ordinary server. The key is never copied: the destination reads it from `ZOLVA_KEY` (Codex `bearer_token_env_var`, `Bearer ${ZOLVA_KEY}` in Claude Code / Gemini CLI / Hermes, `${env:ZOLVA_KEY}` in Cursor, a printed `openclaw config set` step for OpenClaw). Keyless stays keyless. A `zk_` key pasted into notes or instructions is redacted (new secret rule). Their check script calls our live `/mcp` keyless (initialize, tools/list, one wrong-key call), no tool calls, fake key only.
+
+Checked against our code, all correct:
+- Key shape `zk_` + 43 base64url (lib/api-keys/keys.ts KEY_PATTERN).
+- Scopes read:private, compute, ai, agents:write, live:stop; new keys default to read:private + compute (keys.ts).
+- Seven keyless tools incl. get_consensus and verify_agent (lib/public-api/tools.ts).
+- Wrong or empty key is a 401 (app/mcp/route.ts), so an unset `ZOLVA_KEY` breaks the keyless tools too. Their preview warns about it and says to drop the key setting for keyless use. Fine.
+
+Small asks (non-blocking): their guide says "The Zolva team ... has not reviewed this guide yet"; ask them to change it once we OK. Not checked by them: keyed tools with a real key. Same header our docs use, so low risk; the owner can try it after release with a key that has only the default scopes.
+
+Not done: we did not run their code (it is third-party; `pnpm install` would run their dependencies). Ask the owner before running it here.
+
+### Reply (owner sends)
+> Went through the PR, really clean work. Key shape, scopes, the seven keyless tools and the 401 on a wrong key all match our server, and keeping the key in ZOLVA_KEY is exactly what we hoped for. Good to ship from our side.
+> One small thing: the guide still says we haven't reviewed it, feel free to change that to reviewed.
+> For the announcement, we can post the same day as your release and quote yours, or line up both posts at a set time. What works best for you?
