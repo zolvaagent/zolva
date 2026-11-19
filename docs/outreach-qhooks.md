@@ -149,6 +149,15 @@ Next on our side (needs owner yes, Development builds): (1) shadow-mode QProof l
 - Docs line on /docs/guardrails, section "Checking a token yourself", links qhooks.com/qproof (no ?ref).
 - Correction: trench is not paused; the owner resumed both agents on exit v2 on 2026-11-18. Shadow mode is unaffected.
 
+## Live (2026-11-19, Development)
+- Pushed b2dbd5d, deployed 917ad19d, migration trench_qproof applied. New trench candidates queue automatically.
+- 7 baseline reports (QHooks' scans 03:08-03:13 UTC): 2 watch (ORRY "Insiders hold at least 8.6%", HOLBRIC "Insiders hold at least 10.0%"); 5 incomplete, "Not fully checked: Top holders not ranked · 7-8 other checks incomplete" (Intercept, HYLIT, OLVREN, ROTHERA, TAURO); none block-level. Their docs say gaps show as "Not checked" but don't say why curve tokens would be incomplete.
+
+### Reply draft (owner sends; follows the 10:12 reply or replaces it if not sent yet)
+> Quick update from our side: QProof is now live in our trench agents in shadow mode (log only, no veto), and our guardrails docs link to QProof.
+>
+> The 7 pilot reports are in: ORRY and HOLBRIC came back as watch (insider holdings), but the other 5 (Intercept, HYLIT, OLVREN, ROTHERA, TAURO) say "Not fully checked": top holders not ranked, 7-8 other checks incomplete. Is that expected for Pons curve tokens, or would a re-scan complete them? If a re-scan helps, would you rather run it on your side, or should we queue it through qproof_check?
+
 ## Status
 - [x] Owner sends the reply to @qHooks_ (SENT by the owner 2026-11-18, draft v2)
 - [ ] Wait for their reply; continue in this note
