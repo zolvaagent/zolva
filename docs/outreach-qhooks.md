@@ -127,6 +127,22 @@ Ours (developer docs; Development places it, ships with the next deploy):
 >
 > On coordination: we're happy to keep it here in DMs, but what works best for you? If you'd rather use a Telegram group, we're in.
 
+## Their answer (2026-11-19 10:12): pilot running
+- Running QProof on all 7 now; links to the 7 reports will follow in DMs. On the PONS curve the report shows a curve profile, not a pool sim: the curve's own sell quote, curve fee plus creator tax, ETH in the curve, progress to graduation, holders with the curve's balance excluded.
+- Shadow mode for a couple of weeks: yes. Pilot is free through the MCP (`https://qhooks.com/mcp?ref=zolva`, tool `qproof_check`, `request:true` queues a fresh scan), no key or payment. Or send a payer wallet to allowlist the x402 endpoint at no charge.
+- Both doc lines OK; they add ours to their docs this week.
+
+Our call: use the MCP route (no wallet, no money, nothing to allowlist). `request:true` only queues, so shadow mode = queue on candidate, read the stored report on a later minute; public limit 5 new checks per client per hour, enough for a few candidates a day. `?ref=zolva` is only their attribution tag; keep it out of our public docs link (link qhooks.com/qproof).
+
+Next on our side (needs owner yes, Development builds): (1) shadow-mode QProof logging for trench candidates, no veto; (2) our docs line in developer docs, next deploy.
+
+### Reply draft (owner sends)
+> Perfect, thanks! The curve profile is exactly what we wanted to see for Pons tokens. We'll use the MCP route for the pilot, so no wallet needed on our side for now.
+>
+> We'll look at the 7 reports when they land and set up shadow mode next (log only, no veto). Our docs line goes out with our next update too.
+>
+> Would a short summary from us after the two weeks be useful for you (how often QProof flagged something vs what the tokens did)? Happy to share it if so.
+
 ## Status
 - [x] Owner sends the reply to @qHooks_ (SENT by the owner 2026-11-18, draft v2)
 - [ ] Wait for their reply; continue in this note
