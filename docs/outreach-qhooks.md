@@ -158,6 +158,18 @@ Next on our side (needs owner yes, Development builds): (1) shadow-mode QProof l
 >
 > The 7 pilot reports are in: ORRY and HOLBRIC came back as watch (insider holdings), but the other 5 (Intercept, HYLIT, OLVREN, ROTHERA, TAURO) say "Not fully checked": top holders not ranked, 7-8 other checks incomplete. Is that expected for Pons curve tokens, or would a re-scan complete them? If a re-scan helps, would you rather run it on your side, or should we queue it through qproof_check?
 
+### Proof links (checked 2026-11-19, all HTTP 200)
+- Our docs: https://zolvaagent.app/docs/guardrails (section "Checking a token yourself", links qhooks.com/qproof)
+- QProof reports (from `GET qhooks.com/api/qproof/subject?kind=token&chainId=4663&address=…`; report ids change when QHooks re-scans, 6 of 7 were "refreshing" at check time):
+  - Intercept, incomplete: https://qhooks.com/qproof/bb2cf851-07c1-4d77-bab7-3292bc3bbde4
+  - ORRY, watch: https://qhooks.com/qproof/973a07dc-10bd-4886-8e98-d16f41da1793
+  - HYLIT, incomplete: https://qhooks.com/qproof/46b28fb3-58d4-470b-bb6e-181e5e559912
+  - OLVREN, incomplete: https://qhooks.com/qproof/4aea6770-5710-48bb-964d-23e8f11671bd
+  - ROTHERA, incomplete: https://qhooks.com/qproof/82c54b0c-1ce0-4af2-9eea-3a58823fbe4d
+  - TAURO, incomplete: https://qhooks.com/qproof/980dd739-c4c2-4ecc-8d29-89a962e37c0b
+  - HOLBRIC, watch: https://qhooks.com/qproof/87766403-edc0-4976-b159-9c068754527e
+- The shadow log itself (table trench_qproof) is internal; no public page.
+
 ## Status
 - [x] Owner sends the reply to @qHooks_ (SENT by the owner 2026-11-18, draft v2)
 - [ ] Wait for their reply; continue in this note
