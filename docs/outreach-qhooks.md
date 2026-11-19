@@ -181,6 +181,17 @@ Recheck after their re-scan (2026-11-19): Intercept, HYLIT, OLVREN still incompl
 >
 > After the two weeks, would a short summary from us be useful (how often QProof flagged something vs what the tokens did)? Happy to share it if so.
 
+## Their answer (2026-11-19 11:09)
+- Incomplete reports are on their side: tokens 1-2 days old need more than one holder-history pass; they are raising that limit so one pass completes. ROTHERA and TAURO losing their reports is a bug they are fixing. They will re-run all 7 and send the links in DMs.
+- Two-week summary: "really useful"; with our OK they'd add it to their public accuracy page, misses included.
+
+Recommendation: OK, on conditions: we send the summary, they show us the page text before it goes live, it says pilot/integration (not partnership), no token mentions, and it links our data (decision log) rather than restating our agents' P&L.
+
+### Reply draft (owner sends)
+> Thanks for digging in, and for the quick fix! Looking forward to the re-run links.
+>
+> Yes, happy for the summary to go on your accuracy page, misses included, that's the honest way to do it. One small ask: could we see the text before it goes live, so the numbers and wording match on both sides? Does that work for you?
+
 ## Status
 - [x] Owner sends the reply to @qHooks_ (SENT by the owner 2026-11-18, draft v2)
 - [ ] Wait for their reply; continue in this note
