@@ -102,3 +102,8 @@ Facts behind it: only #25650 exists. It is Zolva itself (`lib/erc8004.ts`, one i
 >
 > No score points. Paper trading. Check any agent yourself: zolvaagent.app/api/public/v1/agents/{id}/verify
 - 2026-11-18: Reply 5 SENT by the owner. Next: Factor sends the mark link; check the mark (paper trading label, wording, count), re-run the 51-agent count, then the owner posts the joint post right after Factor.
+- 2026-11-18 18:34: Factor said the mark is live at factoragents.fun/reports/25650 ("51 of 51 public agents, every checkable hour matches, with hours verified and verified since shown"). They post first, and we quote.
+- 2026-11-19 check: NOT visible. The page shows no replay mark, and the JSON /api/v1/reports/agent/25650 has `"replay": null` (also with a cache-buster). Our side is fine: 53 of 53 public agents match, and /api/public/v1/agents returns 200 in 0.2 s. Note the count changed from 51 to 53 (new published agents). Hold the quote until the mark shows. Reply 6 drafted below.
+
+## Reply 6 (draft)
+> Thanks! Just opened factoragents.fun/reports/25650 and don't see the mark yet. The report JSON shows "replay": null. On our side everything reads fine right now: 53 of 53 public agents return "match" (two new ones were published since). Could your reader have hit an error or a cache? Happy to check anything on our end.
