@@ -49,6 +49,8 @@ Shorter:
 - [x] Owner sent the PR review reply (plus the X session's 22s video) 2026-11-19
 - [x] Nomad 2026-11-19 18:13 local: both teams post our own announcement at the same time, 1 PM UTC, then quote each other's post. Day not stated
 - [x] Owner chose today, 2026-11-19 1 PM UTC; the timing reply below was not needed. Drafts: docs/x/tweets-3.md P108b (main, video video/demo/zolva-nomad-move-1920x1080.mp4) and P108c (quote of Nomad). Check npm shows thenomad 0.7.1 before posting
+- [x] Owner DM'd Nomad 2026-11-19, before 1 PM UTC: our post is scheduled for 1 PM UTC today; npm still shows thenomad 0.7.0; please merge PR #11 and publish 0.7.1 before then. The X session checked the 0.7.0 tarball: no Zolva code, so a new npm version is required
+- [ ] At 1 PM UTC: if npm is still 0.7.0, the owner pulls the scheduled P108b (docs/x/tweets-3.md)
 - [ ] Co-announcement: X drafts our post (brief sent to the X session 2026-11-19); the owner posts at 1 PM UTC (20:00 WIB), then quotes Nomad's post. Wording "Zolva support in Nomad" / "integration", not "partnership"
 
 ## Reply 2026-11-19 (owner sends)
