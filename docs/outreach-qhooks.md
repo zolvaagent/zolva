@@ -143,6 +143,12 @@ Next on our side (needs owner yes, Development builds): (1) shadow-mode QProof l
 >
 > Would a short summary from us after the two weeks be useful for you (how often QProof flagged something vs what the tokens did)? Happy to share it if so.
 
+## Built (2026-11-19, Development)
+- b2dbd5d (not pushed or deployed; push/deploy waits for the owner's yes in Development): table `trench_qproof` (migration 20261119000100), `lib/trench/qproof.ts`. Log only: a token is noted when a trench agent emits a buy (passed Rushr + rules), before the buy, errors swallowed. At most one free `qproof_check` call per trench minute, 1 in flight, max 4 queued scans/hour, reads stored report after 3 min then every 2 min, gives up at 2 h. Never `qproof_scan` (paid), never a wallet. Only Zolva's trench agents, not the VPS Lab agent.
+- 7 baseline tokens seeded; QHooks scanned them 2026-11-19 03:08-03:13 UTC. First reads: ORRY = watch "Insiders hold at least 8.6%", HOLBRIC = watch "Insiders hold at least 10.0%".
+- Docs line on /docs/guardrails, section "Checking a token yourself", links qhooks.com/qproof (no ?ref).
+- Correction: trench is not paused; the owner resumed both agents on exit v2 on 2026-11-18. Shadow mode is unaffected.
+
 ## Status
 - [x] Owner sends the reply to @qHooks_ (SENT by the owner 2026-11-18, draft v2)
 - [ ] Wait for their reply; continue in this note
