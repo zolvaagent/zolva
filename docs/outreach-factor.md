@@ -105,5 +105,9 @@ Facts behind it: only #25650 exists. It is Zolva itself (`lib/erc8004.ts`, one i
 - 2026-11-18 18:34: Factor said the mark is live at factoragents.fun/reports/25650 ("51 of 51 public agents, every checkable hour matches, with hours verified and verified since shown"). They post first, and we quote.
 - 2026-11-19 check: NOT visible. The page shows no replay mark, and the JSON /api/v1/reports/agent/25650 has `"replay": null` (also with a cache-buster). Our side is fine: 53 of 53 public agents match, and /api/public/v1/agents returns 200 in 0.2 s. Note the count changed from 51 to 53 (new published agents). Hold the quote until the mark shows. Reply 6 drafted below.
 
-## Reply 6 (draft)
-> Thanks! Just opened factoragents.fun/reports/25650 and don't see the mark yet. The report JSON shows "replay": null. On our side everything reads fine right now: 53 of 53 public agents return "match" (two new ones were published since). Could your reader have hit an error or a cache? Happy to check anything on our end.
+## Reply 6 (draft, v2)
+> Thanks! Just opened factoragents.fun/reports/25650 and don't see the mark yet. The report JSON shows "replay": null. On our side everything reads fine: 53 of 53 public agents return "match" right now (two new ones were published since).
+>
+> One thing that could bite your reader: our keyless API allows about 60 calls a minute per IP, and a full read is 54 calls now (list + 53 verifies). Retries or a second run in the same minute would get a 429. A free API key (zolvaagent.app/settings#api-keys) raises that to 120 a minute, or just spread the calls out. Happy to check anything on our end.
+
+Possible cause on our side (2026-11-19): the per-IP limit (PUBLIC_API_LIMITER, 60/min). One full Factor read = 1 + N calls, so it fails at N >= 60 even with no retries. Proposal for Development (not built): a single endpoint that returns the verify summary for every public agent (e.g. GET /api/public/v1/agents/verify, cached), so a reader needs one call. Only if Factor confirms the reader hit 429s.
