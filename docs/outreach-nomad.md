@@ -43,5 +43,18 @@ Shorter:
 
 ## Status
 - [x] Owner sends the DM to @thenomadlabs (SENT by the owner 2026-11-16)
-- [ ] Wait for their reply; continue the discussion in this note
+- [x] They replied (DM, Mon 2026-11-16 evening): open to Zolva support, they build the adapter, want our docs to map and test it, and propose both teams announce it when ready. Follow-up 2026-11-19: "are you still interested in this?" (we had not answered yet)
+- [ ] Owner sends the reply below
+- [ ] Review their adapter PR (key handling, URL) before anyone announces
+- [ ] Co-announcement: X drafts our post when the adapter ships; the owner posts. Wording "Zolva support in Nomad" / "integration", not "partnership"
+
+## Reply 2026-11-19 (owner sends)
+> Hey, yes, very much, sorry for the slow reply! Everything you need:
+> • MCP docs (every client's config, tool list): https://zolvaagent.app/docs/mcp
+> • Server: https://zolvaagent.app/mcp, remote Streamable HTTP, nothing to install
+> • No key = read-only tools. Optional key (free account, Settings > API keys, scoped, paper agents only) goes in the header: Authorization: Bearer zk_...
+> • Overview for agents: https://zolvaagent.app/llms.txt, Public API: https://zolvaagent.app/docs/public-api
+> One ask: keep the key out of logs and files where the client supports env vars/secrets (Codex bearer_token_env_var, VS Code inputs), and send us the PR before release so we can test it too. Happy to announce together when it's live.
+
+Facts behind the reply (checked 2026-11-19): /docs/mcp, /llms.txt and /docs/public-api return 200; /mcp is up (406 to a plain GET, as expected for MCP). Docs cover Claude Code, Claude Desktop (via mcp-remote, key in an env value because of a Windows quoting issue), Cursor, VS Code, Codex, Hermes.
 - [ ] If they build it: review the adapter PR before they announce
