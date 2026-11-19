@@ -111,3 +111,8 @@ Facts behind it: only #25650 exists. It is Zolva itself (`lib/erc8004.ts`, one i
 > One thing that could bite your reader: our keyless API allows about 60 calls a minute per IP, and a full read is 54 calls now (list + 53 verifies). Retries or a second run in the same minute would get a 429. A free API key (zolvaagent.app/settings#api-keys) raises that to 120 a minute, or just spread the calls out. Happy to check anything on our end.
 
 Possible cause on our side (2026-11-19): the per-IP limit (PUBLIC_API_LIMITER, 60/min). One full Factor read = 1 + N calls, so it fails at N >= 60 even with no retries. Proposal for Development (not built): a single endpoint that returns the verify summary for every public agent (e.g. GET /api/public/v1/agents/verify, cached), so a reader needs one call. Only if Factor confirms the reader hit 429s.
+- 2026-11-19 19:48: Factor: the mark "was switched off on our side", now on, "53 of 53 public agents, every checkable hour matches". They post and send the link; "Tell us when you are ready". (The owner sent reply 6 v1, without the rate-limit note.)
+- 2026-11-20 check: STILL NOT visible. The report page has no replay text, and the JSON /api/v1/reports/agent/25650 still has "replay": null (cache-buster used). Our side: 53 of 53 match. Do not say ready yet. Reply 7 below.
+
+## Reply 7 (draft)
+> We're ready on our side, and thanks for flipping it on! One thing before you post: we just reloaded factoragents.fun/reports/25650 and still don't see the mark, and /api/v1/reports/agent/25650 still returns "replay": null. Maybe it's a cache, or the switch didn't stick? Once it shows, post and send us the link, and we'll quote it right away. Or if you'd rather, send a screenshot of what you see and we'll compare.
