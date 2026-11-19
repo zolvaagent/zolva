@@ -90,6 +90,43 @@ Questions that are still open (only these):
 3. Report schema (fields per check) and how we should credit QProof when we show a result.
 For the cross-link: offer our wording; ask where they'd put it (skill.md / agent guides) and that they keep "paper trading" wording for Zolva. Our side: one line in developer docs pointing to qhooks.com/qproof, no fee/referral links.
 
+## Their answer (2026-11-19 08:22): yes to both
+- QProof veto: "inline fresh scans over x402 are live", $0.25 per fresh scan, $0.02 per stored read (USDG on Robinhood Chain, USDC on Base). Free pilot offered for Zolva; they ask which tokens to start with.
+- Docs: they'll point builders to Zolva to paper-test and backtest before trading on QHooks; we link QProof as the safety check. They ask for our line to mirror. Then "Who should we coordinate with?"
+
+Checked against their docs (skill.md 8.1.0): `GET /api/x402/v1/qproof/scan?chain=<id>&address=<0x>` $0.25 and `GET /api/x402/v1/qproof?chain=…` $0.02 (cached only), "RH USDG/Base USDC". Not documented: whether the verdict comes back in the same call ("Scan after settlement"), the response schema, PONS curve coverage. Failed scans: "manual refund review, no automatic refund".
+
+### Pilot plan (proposal, nothing built)
+1. Batch first (no code): the 7 PONS curve tokens our trench agents actually bought 2026-11-17 (all closed at a loss): Intercept `0xd893177bfe31e786b3e13734c3d7eabc6f786cb4`, ORRY `0x2c30e8e77b752bf9f945a9bf99427ee0b60c50be`, HYLIT `0x97720cc1daa1ffbfa9d68f3081b2389c5dd9d67d`, OLVREN `0xf975e076a44b3ab2fb89ea8311fd025f822bcf56`, ROTHERA `0xbcd104d018e94a4f1bb199340aacf365479124f0`, TAURO `0x872d5f4b6c765a9d6551f2cc1cdce33bab1705d5`, HOLBRIC `0xe8d6ae09757769968d17eab44998a03e196217e7`. Shows what QProof returns on curve tokens before graduation. Honest note: these losses came from price moves and our exits, not honeypots, so QProof would likely pass most of them. The value is catching the bad ones we haven't met yet.
+2. Shadow mode later (Development builds, owner yes): scan every token that passes Rushr's check + our rules, log the verdict next to the decision, veto nothing for ~2 weeks, then decide. Trench is paused anyway, so this fits the dry-run gate.
+3. Cost after the pilot: only candidates that pass our rules get scanned (a few per day, not every Rushr token), so ~$1-3/day at $0.25. Needs owner yes and an x402 payer wallet; never the agent wallet 0x235c. Pilot open question: how free access works technically (allowlist/key instead of x402).
+
+### Docs lines
+For QHooks to mirror (their side):
+> Paper-test first: backtest a strategy and run it as a free paper-trading agent on Zolva (zolvaagent.app, MCP: zolvaagent.app/mcp) before trading it live on QHooks.
+
+Ours (developer docs; Development places it, ships with the next deploy):
+> Token safety check: QProof by QHooks (qhooks.com/qproof) checks a token for sells that fail, risky contract functions, LP lock and holder concentration. Not an audit.
+
+### Reply draft (owner sends)
+> Love it, thanks! 🙌
+>
+> 1. Pilot: let's start with the 7 Rushr curve tokens our trench agents bought on Robinhood Chain on Nov 17. Real trades, so we can line the verdicts up with what happened:
+> 0xd893177bfe31e786b3e13734c3d7eabc6f786cb4
+> 0x2c30e8e77b752bf9f945a9bf99427ee0b60c50be
+> 0x97720cc1daa1ffbfa9d68f3081b2389c5dd9d67d
+> 0xf975e076a44b3ab2fb89ea8311fd025f822bcf56
+> 0xbcd104d018e94a4f1bb199340aacf365479124f0
+> 0x872d5f4b6c765a9d6551f2cc1cdce33bab1705d5
+> 0xe8d6ae09757769968d17eab44998a03e196217e7
+> They're still on the PONS bonding curve (not graduated to Uniswap), so we're curious what the buy/sell sim does there. After that we'd run QProof in shadow mode on new candidates (log only, no veto) for a couple of weeks. For the free pilot, does it work through an allowlist/key, or x402 with credit on your side?
+>
+> 2. Docs, here's the line for your side:
+> "Paper-test first: backtest a strategy and run it as a free paper-trading agent on Zolva (zolvaagent.app, MCP: zolvaagent.app/mcp) before trading it live on QHooks."
+> And ours: "Token safety check: QProof by QHooks (qhooks.com/qproof) checks a token for sells that fail, risky contract functions, LP lock and holder concentration. Not an audit."
+>
+> Coordinate with me, right here in DMs works best.
+
 ## Status
 - [x] Owner sends the reply to @qHooks_ (SENT by the owner 2026-11-18, draft v2)
 - [ ] Wait for their reply; continue in this note
