@@ -125,7 +125,7 @@ Ours (developer docs; Development places it, ships with the next deploy):
 > "Paper-test first: backtest a strategy and run it as a free paper-trading agent on Zolva (zolvaagent.app, MCP: zolvaagent.app/mcp) before trading it live on QHooks."
 > And ours: "Token safety check: QProof by QHooks (qhooks.com/qproof) checks a token for sells that fail, risky contract functions, LP lock and holder concentration. Not an audit."
 >
-> Coordinate with me, right here in DMs works best.
+> On coordination: we're happy to keep it here in DMs, but what works best for you? If you'd rather use a Telegram group, we're in.
 
 ## Status
 - [x] Owner sends the reply to @qHooks_ (SENT by the owner 2026-11-18, draft v2)
