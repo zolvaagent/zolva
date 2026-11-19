@@ -48,7 +48,7 @@ Shorter:
 - [x] They opened the adapter PR 2026-11-19 13:30: https://github.com/kadiri-seer/nomad/pull/11 ("feat: move Zolva setups", branch feat/zolva, 4 commits, 18 tests). Reviewed below: good to ship
 - [x] Owner sent the PR review reply (plus the X session's 22s video) 2026-11-19
 - [x] Nomad 2026-11-19 18:13 local: both teams post our own announcement at the same time, 1 PM UTC, then quote each other's post. Day not stated
-- [ ] Owner sends the timing reply below (confirms 1 PM UTC, asks which day, asks for the release on npm first)
+- [x] Owner chose today, 2026-11-19 1 PM UTC; the timing reply below was not needed. Drafts: docs/x/tweets-3.md P108b (main, video video/demo/zolva-nomad-move-1920x1080.mp4) and P108c (quote of Nomad). Check npm shows thenomad 0.7.1 before posting
 - [ ] Co-announcement: X drafts our post (brief sent to the X session 2026-11-19); the owner posts at 1 PM UTC (20:00 WIB), then quotes Nomad's post. Wording "Zolva support in Nomad" / "integration", not "partnership"
 
 ## Reply 2026-11-19 (owner sends)
