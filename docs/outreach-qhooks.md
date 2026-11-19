@@ -194,6 +194,32 @@ Recommendation: OK, on conditions: we send the summary, they show us the page te
 >
 > We'll post about the QProof integration on X and drop the link here. Would be great if you quote or repost it, and we'll do the same when the two-week results are out.
 
+## Re-run done (2026-11-19 19:17) + they said "Yes, please do, and tag @qHooks_ so we can repost it"
+Re-run report links (their DM): ORRY qhooks.com/qproof/490fb953-7626-43ea-8022-90e8d9170449 · TAURO qhooks.com/qproof/040f42c6-e29b-43d4-9005-9899f4a31f10 · HOLBRIC qhooks.com/qproof/66271569-b51d-41bd-a8a2-215c12cdb64a · Intercept qhooks.com/qproof/68ec9b9c-ed8d-4940-906c-e7489d328e0d · HYLIT qhooks.com/qproof/4f6aab6c-823f-4a0a-ba5e-612fe69fadeb · OLVREN qhooks.com/qproof/f27678ac-1bf7-4e82-bcb8-89b1beb267f0 · ROTHERA qhooks.com/qproof/fb3bea8f-b36c-4714-94bc-217ddd90594e. ROTHERA/TAURO bug fixed (a failed re-scan keeps the last good report).
+
+Checked via their API 2026-11-20 against our trades (trench-lab-trades.csv; ROTHERA from the corrected trench_trades row):
+| Token | QProof | Our exit | P&L |
+|---|---|---|---|
+| ORRY | watch, insiders >= 6.5% | stop -28.6% | -$3.10 |
+| TAURO | watch, insiders >= 27.7% | stop -25.5% | -$2.59 |
+| HOLBRIC | watch, insiders >= 18.6% | stop -25.7% | -$5.14 (2 buys) |
+| Intercept | no flag (insiders >= 1.8%, optional rows unknown) | invalidated | -$0.53 |
+| HYLIT | no flag (>= 4.8%) | invalidated | -$1.19 |
+| OLVREN | no flag (insiders not read) | invalidated | -$0.73 |
+| ROTHERA | no flag (>= 0.0%) | sold | -$1.13 |
+The 3 flagged = the 3 stop-loss exits. Caveats: scanned after the trades (holder data is current, not at buy time), 7 tokens only, insider % changed between scans (ORRY 8.6% then 6.5%).
+
+### X post draft (owner posts, tags @qHooks_; then drop the link in the DM)
+> Our memecoin agents bought 7 tokens on Robinhood Chain on Nov 17. All 7 closed at a loss.
+>
+> Afterwards we ran them through QProof by @qHooks_.
+>
+> • It flagged 3 for insider concentration (6.5% to 27.7% held by linked wallets)
+> • Those 3 were exactly the ones that hit our -25% stop loss
+> • The other 4 we exited early, -$0.53 to -$1.19 each
+>
+> 7 tokens is not proof. So QProof now checks every token our trench agents pick, log only, no veto. In two weeks we publish how often it was right, misses included.
+
 ## Status
 - [x] Owner sends the reply to @qHooks_ (SENT by the owner 2026-11-18, draft v2)
 - [ ] Wait for their reply; continue in this note
