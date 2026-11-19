@@ -46,8 +46,10 @@ Shorter:
 - [x] They replied (DM, Mon 2026-11-16 evening): open to Zolva support, they build the adapter, want our docs to map and test it, and propose both teams announce it when ready. Follow-up 2026-11-19: "are you still interested in this?" (we had not answered yet)
 - [x] Owner sent the reply below (2026-11-19 10:04)
 - [x] They opened the adapter PR 2026-11-19 13:30: https://github.com/kadiri-seer/nomad/pull/11 ("feat: move Zolva setups", branch feat/zolva, 4 commits, 18 tests). Reviewed below: good to ship
-- [ ] Owner sends the PR review reply below
-- [ ] Co-announcement: X drafts our post when the adapter ships; the owner posts. Wording "Zolva support in Nomad" / "integration", not "partnership"
+- [x] Owner sent the PR review reply (plus the X session's 22s video) 2026-11-19
+- [x] Nomad 2026-11-19 18:13 local: both teams post our own announcement at the same time, 1 PM UTC, then quote each other's post. Day not stated
+- [ ] Owner sends the timing reply below (confirms 1 PM UTC, asks which day, asks for the release on npm first)
+- [ ] Co-announcement: X drafts our post (brief sent to the X session 2026-11-19); the owner posts at 1 PM UTC (20:00 WIB), then quotes Nomad's post. Wording "Zolva support in Nomad" / "integration", not "partnership"
 
 ## Reply 2026-11-19 (owner sends)
 > Hey, yes, very much, sorry for the slow reply! Everything you need:
@@ -76,3 +78,7 @@ Not done: we did not run their code (it is third-party; `pnpm install` would run
 ### Reply (owner sends)
 > Went through the PR, really clean work. Key shape, scopes, the seven keyless tools and the 401 on a wrong key all match our server, and keeping the key in ZOLVA_KEY is exactly what we hoped for. Good to ship from our side.
 > For the announcement, we can post the same day as your release and quote yours, or line up both posts at a set time. What works best for you?
+
+## Timing reply 2026-11-19 (owner sends)
+At 11:16 UTC on 2026-11-19: PR #11 still open (not merged), npm `thenomad` latest is 0.7.0 (the PR bumps to 0.7.1). 1 PM UTC today is under 2 hours away, so ask which day.
+> Sounds good, 1 PM UTC works for us. Today or tomorrow (Nov 20)? Tomorrow gives us time to try 0.7.1 once it's on npm, but we're fine with today if you're ready. Either way, ping us when it's published and we'll post and quote yours.
