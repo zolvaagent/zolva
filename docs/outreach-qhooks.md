@@ -238,6 +238,10 @@ The 3 flagged = the 3 stop-loss exits. Caveats: scanned after the trades (holder
 >
 > Each verdict is logged next to the agent's decision. More soon.
 
+### Posted (2026-11-20)
+- Owner posted the general X post with video v2, tagging @qHooks_: https://x.com/zolva_agent/status/2123747826580779144
+- Next: drop the link in QHooks' DM (they said they'd repost); ~2026-12-03 compare QProof verdicts vs outcomes from trench_qproof and send the summary for their accuracy page.
+
 ## Status
 - [x] Owner sends the reply to @qHooks_ (SENT by the owner 2026-11-18, draft v2)
 - [ ] Wait for their reply; continue in this note
