@@ -116,3 +116,7 @@ Possible cause on our side (2026-11-19): the per-IP limit (PUBLIC_API_LIMITER, 6
 
 ## Reply 7 (draft)
 > We're ready on our side, and thanks for flipping it on! One thing before you post: we just reloaded factoragents.fun/reports/25650 and still don't see the mark, and /api/v1/reports/agent/25650 still returns "replay": null. Maybe it's a cache, or the switch didn't stick? Once it shows, post and send us the link, and we'll quote it right away. Or if you'd rather, send a screenshot of what you see and we'll compare.
+- 2026-11-20: The owner chose to reply "ready" without raising the missing mark. Reply 7 replaced by reply 7b. Check the report again right after Factor's post before quoting.
+
+## Reply 7b (draft, the owner sends it)
+> Thanks for switching it on! We're ready. Post whenever suits you and send us the link, and we'll quote it right away.
