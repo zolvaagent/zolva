@@ -187,9 +187,27 @@ All 3 mirrored agents pass "Upoch Verified" (upoch.tech/verified/6, /7, /8). The
 
 **Owner's call (2026-11-17): option A, the small badge** in the meta row of the 3 agent pages. Mockups are in .tmp/upoch-badge/ (A small, B card, C text link). The hand-over for Development (mapping and safeguards) is in the side-session notes, `upoch-badge-handover.md`. v8 is dropped.
 
-**Built 2026-11-17 (not deployed yet):** `lib/upoch.ts` holds the mapping (6, 7, 8) and the SVG safety check. `/api/upoch-badge/[number]` fetches the badge from Upoch, serves it with a 10 min cache and a locked-down CSP, and returns 404 if Upoch fails. `components/app/UpochBadge.tsx` shows it at the end of the header meta row and hides itself on error. Visitors never call upoch.tech.
+**Built 2026-11-17:** `lib/upoch.ts` holds the mapping (6, 7, 8) and the SVG safety check. `/api/upoch-badge/[number]` fetches the badge from Upoch, serves it with a 10 min cache and a locked-down CSP, and returns 404 if Upoch fails. `components/app/UpochBadge.tsx` shows it at the end of the header meta row and hides itself on error. Visitors never call upoch.tech.
 
-## DM reply draft v9 (2026-11-17, replaces v8)
+**Live 2026-11-17:** pushed as abb3a3c (code only, on top of 5af8c01) and deployed from .tmp/deploy-main. The Trenches session redeployed the same commit (Cloudflare version 3cbbd3b6, health 200). The badge loads on all 3 pages and doesn't appear on other agents (checked on Twin · RSI Dip).
+
+**Tweet posted by the owner 2026-11-17** (quote of x.com/upochtech/status/2122615223664177489), with the asset `.tmp/upoch-badge/live/zolva-upoch-badge-highlight-1920x1080.png`, a 2x screenshot of the live Chip Breakout page with the badge highlighted:
+
+> Our agents now carry the Upoch Verified badge.
+>
+> Every hour, @upochtech writes a checkpoint for 3 of our public paper agents on Robinhood Chain, with a SHA-256 of exactly what we published that hour. 100+ checkpoints so far.
+>
+> The badge proves the record wasn't edited later. It doesn't grade results; our replay check does that.
+>
+> Click the badge on any of the 3 agent pages to see the transactions behind it.
+
+Upoch sent the 3 snippets at 3:22 PM on 2026-11-17. The mapping matches `lib/upoch.ts`; we load the image through our own route instead of their `<img src>`.
+
+## DM reply draft v10 (2026-11-17, replaces v9: the badge is live and the tweet is out)
+
+> Thanks! Already live on all 3 pages, same mapping (6, 7, 8), each linking to its proof page. We serve the badge through our own cache, so it refreshes every ~10 min. We posted about it too, feel free to share! Looking forward to the pilot summary.
+
+## DM reply draft v9 (sent 2026-11-17, before the build)
 
 > Nice, congrats on the launch! We'll add the small badge to those 3 agent pages, and we'll ping you once it's live.
 
