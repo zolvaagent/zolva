@@ -34,3 +34,4 @@ Safety for any test: a **paper-only Zolva key** on an account with **no live age
 
 ## Status
 - 2026-11-21: researched (site read in the browser pane), approach and DM drafted. Waiting for the owner's approval of the text. Nothing sent, nothing burned, no key created.
+- 2026-11-21: owner approved the DM text and is sending it. Next: on a reply, run venin scan on the recommended Claude Code + Zolva MCP setup (paper-only key, no live agents).
