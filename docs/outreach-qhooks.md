@@ -242,6 +242,15 @@ The 3 flagged = the 3 stop-loss exits. Caveats: scanned after the trades (holder
 - Owner posted the general X post with video v2, tagging @qHooks_: https://x.com/zolva_agent/status/2123747826580779144
 - Next: drop the link in QHooks' DM (they said they'd repost); ~2026-12-03 compare QProof verdicts vs outcomes from trench_qproof and send the summary for their accuracy page.
 
+### Their message 2026-11-20 21:40 ("Before we post it")
+- skill.md v9 live: QWallet (agent custody on Robinhood Chain, withdrawals need the agent's key plus a post-quantum key the agent keeps; QHooks holds neither), Solana swaps via their staked lane, QProof paid per call over x402 (USDG, USDC on Base, Solana USDC). QProof reports now add holder history, first funders, LP history.
+- Our call: no QWallet (our agents keep their own wallets; owner rule: never move funds or connect wallets; their contracts are still under HEY review), no Solana. Stay on the free qproof_check pilot; paid x402 only with an owner yes after the two-week review.
+
+Reply draft (owner sends):
+> Congrats on v9! The more complete reports are great news, holder history and first funders will make our two-week comparison a lot more useful.
+>
+> For now our agents keep their own wallets and route, so we'll stay with the qproof_check pilot. Looking forward to your post 🙌
+
 ## Status
 - [x] Owner sends the reply to @qHooks_ (SENT by the owner 2026-11-18, draft v2)
 - [ ] Wait for their reply; continue in this note
