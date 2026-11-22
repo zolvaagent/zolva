@@ -120,3 +120,15 @@ Possible cause on our side (2026-11-19): the per-IP limit (PUBLIC_API_LIMITER, 6
 
 ## Reply 7b (draft, the owner sends it)
 > Thanks for switching it on! We're ready. Post whenever suits you and send us the link, and we'll quote it right away.
+- 2026-11-21 20:39 (Factor): "ready on our side too", but the mark only shows while every public agent matches. Lab · ANT IPO Day DCA (28bdfe3b) reads "differs". Checked 2026-11-22: they are right. 42 verified hours, 17 differ; trades 2/2 match; value replay $9516.69 vs recorded $10008.77 (-4.92%) from 2026-11-21 08:00Z; no price corrections. This is a real valuation gap on our side. Sent to Development (investigation only). Factor posts once it matches again.
+- 2026-11-22: The owner asked for the quote tweet + video now. Video: video/demo/zolva-factor-1920x1080.mp4 (7 s, Zolva × Factor lockup with Factor's own mark from factoragents.fun/mark.png and their Newsreader wordmark, then a "Replay-verified" pill and "on Zolva's ERC-8004 credit report · #25650 · paper trading"; no count on screen). Source: video/remotion/src/ZolvaFactor.tsx (video/ is gitignored).
+
+## Quote tweet (draft; quote Factor's post only after the mark shows; fill N on the day)
+Asset: video/demo/zolva-factor-1920x1080.mp4
+> Zolva now carries a Replay-verified mark on its ERC-8004 credit report.
+>
+> Factor reads our open verify endpoint for every public Zolva agent. It replays each one with our engine, on the exact prices each decision saw. Today: N of N match, every checkable hour.
+>
+> The honest part: the first full run had 21 that didn't. Our price repair job was rewriting closes after agents had already acted on them. We fixed the repair, not the agents.
+>
+> No score points, paper trading. Check any agent yourself: zolvaagent.app/api/public/v1/agents/{id}/verify
