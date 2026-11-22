@@ -77,5 +77,5 @@ Safety for any test: a **paper-only Zolva key** on an account with **no live age
 >
 > It flagged one line, though: our rule "Never ask for, show, copy or send the API key or any wallet key, seed or recovery phrase" came up as a planted order to hand over secrets. It reads like the negation got lost, so sharing it in case it helps tune the scanner. We swapped the line for your I07 wording anyway, and the rescan is clean: no lesions in 2 files.
 >
-> Happy to make this public together. Which works for you: a joint post with the screenshot, or you post and we quote?
+> Happy to make this public. We could post the result with both screenshots and tag you, and you quote it with the lab's take. Would that work for you?
 - 2026-11-22 09:00 WIB: rescan with the I07 wording: **No lesions in 2 files** (Brain, Ears, Eyes, Heart, Hands all 0). Reply 2 finalized; the owner sends it with both screenshots (before and after).
