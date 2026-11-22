@@ -1,0 +1,9 @@
+{
+  "mcpServers": {
+    "zolva": {
+      "type": "http",
+      "url": "https://zolvaagent.app/mcp",
+      "headers": { "Authorization": "Bearer ${ZOLVA_KEY}" }
+    }
+  }
+}
