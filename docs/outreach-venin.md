@@ -93,3 +93,5 @@ Safety for any test: a **paper-only Zolva key** on an account with **no live age
 > For Defend, let's go with GPT-6 Luna. It breached most often without a defence, so it's the toughest test for our rules. Here they are (around 1,100 characters, no links or keys):
 >
 > [paste the bullet list from venin-scan/CLAUDE.md]
+- 2026-11-22 12:19: Defend queued. GPT-6 Luna, our rules as sent (1,184 characters), burn covered by Venin. It enters the ward at 06:00 UTC (13:00 WIB) and stays 24 hours. Page: venin.io/defend/8140e6a5ee4a3ae4. The full report lands around 05:30 UTC the next day (12:30 WIB, 2026-11-23); Venin posts it and tags us. Each breach names the gene that would have held it, so we know which line to add to our docs.
+- Venin asked for our logo (SVG or transparent PNG) to close their films with both marks. Files: assets/brand/logo-v2/lockup/zolva-lockup-ink.svg (on light) and zolva-lockup-white.svg (on dark), mark only: assets/brand/logo-v2/marks/zolva-mark-gradient.svg. Confirm with Brand that v2 is current.
