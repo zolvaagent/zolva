@@ -83,10 +83,11 @@ Not now. Only once something is actually live and checked. At most: they post th
 >
 > Badge: happy to add it, but no Zolva agent runs in a Palisec account yet, so today it would show on nobody. We'll add it with the first one.
 >
-> Testnet: our markets live on mainnet pools, so a testnet agent would only prove plumbing. Fine as a dev check, but we'd keep the announcement for when your read side and the links are live, or a real Zolva agent runs through Palisec. Is your audit or contract source on a timeline we could plan around?
+> Testnet: our markets live on mainnet pools, so a testnet agent would only prove plumbing. Real money is where we're heading, so the more useful test is one small live Zolva agent running through a Palisec account on mainnet. We'll look at what that takes on our side. Until then, we'd keep the announcement for when your read side and the links are live, or that first live agent runs.
 
 ## Status
 - 2026-11-22: Palisec reply 1 assessed (above). Reply 2 drafted. Owner decides: send reply 2; and whether Development should build the `links.palisec` field when a real agent asks for it.
-- 2026-11-22: Owner approved reply 2 as drafted ("Ya, kirim"); the owner sends it. Next: wait for Palisec on the link format and the audit/source timeline. No badge, link field or announcement until a real Palisec agent asks.
+- 2026-11-22: Reply 2 NOT sent yet. Owner: don't ask partners for an external audit (Zolva has never had one either). Audit/source ask removed from reply 2; it now offers one small live Zolva agent through a Palisec account on mainnet as the real test (needs Development: executor + Privy wallets signing through a Safe). The "unaudited" points above stay as background facts, not as conditions.
+- (earlier) Owner approved reply 2 as drafted ("Ya, kirim"); the owner sends it. Next: wait for Palisec on the link format and the audit/source timeline. No badge, link field or announcement until a real Palisec agent asks.
 - 2026-11-22: Owner: fine to say we already run real-money agents and real money is the goal. Reply updated. Checked: `/api/public/v1/agents` lists only paper agents (55: 34 spot, 21 perps, all `paper: true`), so the read side still says paper trading.
 - 2026-11-22: DM assessed and reply drafted. Waiting for the owner to accept the message request and send. Next: if they wire the read side, check their agent page (paper trading label, rank source, link to Zolva, ownership check) before any post. No custody, testnet or token step without Development and the owner.
