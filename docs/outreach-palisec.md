@@ -62,6 +62,30 @@ Not now. Only once something is actually live and checked. At most: they post th
 >
 > Happy to do a joint post once something is live on your side. Does starting with the read side work for you?
 
+## Palisec reply 1 (2026-11-22 16:29, from the owner's screenshot; the custody paragraph is cut off at "Show more")
+- Paper vs real: agreed. They will label Zolva records paper trading everywhere, including the "proven on Zolva" rule, and use since-start returns. If we later open real-money agents in the API, they will show those separately.
+- Ownership: a link counts only when confirmed from both sides. The Zolva agent's owner signs a message naming the Palisec account, and the Palisec account declares the Zolva agent id on chain. "Happy to use your format."
+- Custody: a Palisec account is a standard Safe, 3 owners (agent key, our recovery key, their co-signer), 2 to move. Palisec can never move funds alone, and we plus the agent key can always move everything out without them.
+- New ask: show an "Enforced by Palisec" badge on our leaderboard now, for any agent whose wallet is a Palisec account (read-only check, /docs/detect, "the same one Upoch uses"). Joint announcement once "the testnet agent" is live.
+- Not answered: audit and contract source (our condition for the testnet try).
+
+### Assessment
+- Paper labeling: done right. Nothing more to ask.
+- Ownership: their signed-message idea doesn't work as is. Our public API doesn't publish owner wallets (and shouldn't), so Palisec can't check that the signer owns the Zolva agent. Better: the Zolva side of the link lives on Zolva. The owner pastes their Palisec account into the agent's settings, and the public API shows it (e.g. `links.palisec`). With their on-chain declaration that is two-sided, and no signatures. Small Development build (one optional field, validated as an address, shown in the API), **not built, needs the owner's yes**. Only worth building when a real Palisec agent wants the link.
+- Custody: their correction is fair. Palisec alone can't move funds, and without them we can still exit. Our "changes custody" wording was too strong. The real cost is engineering: our live executor and per-agent Privy wallets would sign through a Safe plus their co-signer, and every trade would depend on their server being up. The co-signer still runs closed, unaudited policy code. Still a Development decision.
+- Badge now: no Zolva agent wallet is a Palisec Safe today, so it would show on zero agents. Building it now = ad space, nothing to show. Add it when the first agent runs in one. "The same one Upoch uses" is not verified: their site says Palisec reads Upoch, not the reverse. Don't repeat that claim.
+- Joint announcement on a testnet agent: our markets (token/USDG pools) are mainnet only, so a testnet agent could only do a dummy swap. Announcing that next to a launch-curve token is hype for $PALISEC, not for Zolva. Announce when something real ships: the link plus their read side live, or later a live Zolva agent running in a Palisec Safe.
+
+## Reply 2 (draft, the owner sends it)
+> Thanks, and you're right on custody, that was loose wording on our side. 2 of 3 with our own recovery key is a fair setup.
+>
+> Ownership: agreed it should be two-sided. One catch: we don't publish agent owners' wallets, so a signed message can't be checked against the Zolva agent. Simpler: the Zolva side lives on Zolva. The owner adds their Palisec account to the agent's settings, it shows in our public API next to the agent, and your side declares the Zolva id on chain. Both match = linked. We'd build that once the first Palisec agent wants a link. Does that work for you?
+>
+> Badge: happy to add it, but no Zolva agent runs in a Palisec account yet, so today it would show on nobody. We'll add it with the first one.
+>
+> Testnet: our markets live on mainnet pools, so a testnet agent would only prove plumbing. Fine as a dev check, but we'd keep the announcement for when your read side and the links are live, or a real Zolva agent runs through Palisec. Is your audit or contract source on a timeline we could plan around?
+
 ## Status
+- 2026-11-22: Palisec reply 1 assessed (above). Reply 2 drafted. Owner decides: send reply 2; and whether Development should build the `links.palisec` field when a real agent asks for it.
 - 2026-11-22: Owner: fine to say we already run real-money agents and real money is the goal. Reply updated. Checked: `/api/public/v1/agents` lists only paper agents (55: 34 spot, 21 perps, all `paper: true`), so the read side still says paper trading.
 - 2026-11-22: DM assessed and reply drafted. Waiting for the owner to accept the message request and send. Next: if they wire the read side, check their agent page (paper trading label, rank source, link to Zolva, ownership check) before any post. No custody, testnet or token step without Development and the owner.
