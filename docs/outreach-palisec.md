@@ -85,7 +85,23 @@ Not now. Only once something is actually live and checked. At most: they post th
 >
 > Testnet: our markets live on mainnet pools, so a testnet agent would only prove plumbing. We'd rather start with the read side: once Zolva records and the links are live on your agent pages, that's a good moment for a joint post. Running our live agents through Palisec is something we can look at after that.
 
+## Palisec reply 2 (2026-11-22 19:50)
+- Agreed: the Zolva-side link plus their on-chain declaration. They build the read side now (Zolva records on their agent pages, labeled paper trading, returns since start, two-sided link check) and will ping us so we add the Palisec account field, then line up the joint post.
+- Ask: a free API key, so their page refreshes don't hit the keyless limit.
+
+### Assessment
+- Keys are self-serve and free: sign in at zolvaagent.app, Settings → API keys (`/settings#api-keys`). 120 reads/min per key vs 60/min per IP keyless (`lib/public-api/limits.ts`).
+- **Do not give them a key from our account.** A key acts for its owner: default scopes are `read:private` + `compute`, so ours would expose our private agents; other scopes could change our paper agents or stop our live ones. They make their own account; they only need the default scopes, and for public data even no scope matters.
+- Our public list is cached 5 min (`TTL.agents = 300`), so polling faster gains nothing. Tell them.
+- New build for Development when they ping (owner's yes needed): the `links.palisec` field (owner-set Palisec account per agent, shown in the public API). Small. Proposed spec above under "Assessment" of reply 1.
+
+## Reply 3 (draft, the owner sends it)
+> Great, sounds good. Keys are free and self-serve: sign in at zolvaagent.app, then Settings → API keys. A key gets 120 reads a minute (keyless is about 60 per IP), and the default scopes are all you need for the read side.
+>
+> One tip: the agent list is cached for 5 minutes on our side, so refreshing more often than that won't get you newer data. Ping us when your side is ready and we'll ship the Palisec account field.
+
 ## Status
+- 2026-11-22: Reply 2 SENT. Palisec agreed and is building the read side; asked for a free API key. Reply 3 drafted (self-serve key, not ours). Next: when they ping, Development builds `links.palisec` (owner's yes), then check their agent pages (paper label, since-start returns, link check) before the joint post.
 - 2026-11-22: Palisec reply 1 assessed (above). Reply 2 drafted. Owner decides: send reply 2; and whether Development should build the `links.palisec` field when a real agent asks for it.
 - 2026-11-22: Reply 2 NOT sent yet. Owner: don't ask partners for an external audit (Zolva has never had one either). Audit/source ask removed from reply 2; it now offers one small live Zolva agent through a Palisec account on mainnet as the real test (needs Development: executor + Privy wallets signing through a Safe). The "unaudited" points above stay as background facts, not as conditions.
 - 2026-11-22: Owner: read-only first ("ya saya setuju dengan read only dulu"). Reply 2 no longer offers a live agent test; live agents through Palisec come after the read side is live.
