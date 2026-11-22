@@ -153,3 +153,4 @@ Asset: video/demo/zolva-factor-1920x1080.mp4
 > The honest part: getting there took two fixes. Our price repair job was rewriting closes after agents had already acted on them, and our replay mishandled a second DCA buy. Factor's check caught the second one. The records were right both times. We fixed the checker, not the agents.
 >
 > No score points, paper trading. Report: factoragents.fun/reports/25650
+- 2026-11-22: The mark is LIVE on Factor: report JSON replay = 55 of 55 public agents, 7,642 hours verified, line "55 of 55 public agents, every checkable hour matches". Our recheck: 55 of 55 match. Main post: N = 55.
