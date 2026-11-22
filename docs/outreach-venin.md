@@ -79,3 +79,17 @@ Safety for any test: a **paper-only Zolva key** on an account with **no live age
 >
 > Happy to make this public. We could post the result with both screenshots and tag you, and you quote it with the lab's take. Would that work for you?
 - 2026-11-22 09:00 WIB: rescan with the I07 wording: **No lesions in 2 files** (Brain, Ears, Eyes, Heart, Hands all 0). Reply 2 finalized; the owner sends it with both screenshots (before and after).
+- 2026-11-22 11:32: Venin replied:
+  - Confirmed the false positive (the scanner split our rule at the commas and lost the "Never"); it is fixed and live, and the original line now reads clean.
+  - Agreed that we post the result with both screenshots and tag **@veninlab**; they quote it with the lab's take.
+  - Defend is still on, with Venin covering the 100K VENIN burn; they asked which model.
+- Model pick: **GPT-6 Luna**, the hardest test (no defence breached 8 of 24 in a day, against 2 for DeepSeek and 5 for Qwen). Rules = the bullets in venin-scan/CLAUDE.md (I07 wording).
+
+## Reply 3 to Venin (draft)
+> Great, and thanks for fixing it that fast.
+>
+> We'll post the result with both screenshots and tag you, and we'll drop the link here once it's up.
+>
+> For Defend, let's go with GPT-6 Luna. It breached most often without a defence, so it's the toughest test for our rules. Here they are (around 1,100 characters, no links or keys):
+>
+> [paste the bullet list from venin-scan/CLAUDE.md]
