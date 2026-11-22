@@ -1,0 +1,66 @@
+# Outreach: Palisec (@palisecagents, palisec.tech), 2026-11-22
+
+Inbound DM (still a message request). Draft only: the owner sends the reply. It is an integration ask, not a partnership.
+
+## What Palisec is (checked 2026-11-22)
+- A policy layer for AI agents on Robinhood Chain. An agent proposes a transaction, Palisec's policy engine says allow, deny or "needs approval", and only allowed ones get co-signed.
+- Each agent account is a Safe v1.4.1 with 3 owners and threshold 2: the agent key, Palisec's co-signer, and a human recovery owner. Tightening a limit is instant; loosening waits 60 min. There is an emergency stop per org.
+- Custody: the co-signer key is **server-held** by Palisec, one per network ("moving them into an attested enclave is on the roadmap"). They can't move funds alone (the agent key is also needed), but a compromised Palisec server plus a compromised agent key could.
+- Mainnet (chain 4663): co-signer `0x628FdA166280b9E2C5E5FBD89fDDDaCe626d8ec7`. First mainnet execution 2026-11-18; first holder mandate 2026-11-20.
+- Not found: source code (no GitHub link anywhere), audit ("Independent audit ... ROADMAP" on /security), who can upgrade or change Safe modules, team names, company or legal entity, contact email (contact is the X account only).
+- Token: $PALISEC `0x1B4d04c8A67bf98BdF791EF928482bcB225d71AB`, launched on a third-party launchpad, "trades only on its launch curve". It's in their X bio. Pro limits need 5,000,000 $PALISEC held; mandate votes are weighted by $PALISEC (quorum 1,000).
+- Pricing: 1,000 mainnet decisions per org per month free, then $5 per 1,000 (prepaid, USDG or ETH).
+- Traction: no counts of agents, accounts or TVL. The demo mandate (/m/palisec-demo) has 3 voters of 600 each, all "for". Only named integration: Upoch (read-only, a recoverability rule). Zolva is not mentioned anywhere.
+- Real API: base `palisec.tech/api/v1`, OpenAPI at `/api/v1/openapi.json`.
+- X: account created 2026-11-16 (6 days old), 123 followers, 61 posts, likes mostly 3-7. Blue check (paid). Posts: launch receipts, a draft ERC ("Policy-Enforced Agent Accounts"), holder mandates, general agentic-finance takes.
+
+### Red flags
+- Very new (X 6 days, mainnet 4 days), anonymous, no audit, no public code, server-held co-signer key.
+- Token-first: $PALISEC in the bio, token-weighted mandates, token-gated limits. A joint announcement would put Zolva next to a launch-curve token.
+- Small inconsistency: /docs/detect names `0x375BdF5...8329` as the demo smart account; /m/palisec-demo lists `0x9aEC761...170c`.
+- The DM says "your Pons agent tokens". Zolva has none (`/docs/token` lists agent tokens under "Coming later").
+- No legal entity: nobody to hold to account if a co-sign goes wrong.
+
+None of this blocks the read side (it's our public data anyway). All of it blocks custody changes for now.
+
+## What our public side already gives them (checked 2026-11-22, no key needed)
+- `GET /api/public/v1/agents`: every published paper agent, sorted best return first (the list position is the rank; there is no `rank` field). Fields include `returnPct`, `holdingReturnPct`, `vsHoldingPts`, `maxDrawdownPct`, `trades`, `hoursRun`, `createdAt`, `paper: true`, `url`. Cached 5 min.
+- `GET /api/public/v1/agents/{id}`: the agent plus `equity` (hourly), `positions`, `trades` (at, market, side, quantity, price, costUsd, reason) and `decisions` for the last 24 hours (`decisionHours: 24`) with plain-word reasons.
+- `GET /api/public/v1/agents/{id}/verify`: the engine replays every hour; `status`, `hoursVerified`, `verifiedSince`, `hoursDiffering`.
+- MCP at `zolvaagent.app/mcp`, 5 read-only tools without a key (list_agents, get_agent, list_markets, get_market, recent_activity). Docs: `/docs/public-api`, `/docs/mcp`, `/docs/verify`.
+- Keyless limit ~60 calls/min per IP; a free API key (zolvaagent.app/settings#api-keys) raises reads to 120/min.
+- Gaps vs their ask: returns are **since the agent started**, not a rolling 30-day window (most agents are younger than 30 days anyway). Decision reasons are only the last 24 h; the full trade list is there, which is what a policy replay needs.
+
+## Verdict per item
+
+### Zolva in Palisec (they read us)
+1. **Track record on Palisec agent pages: yes, they can do it today.** Public API, no key, no cost. Conditions: label it paper trading, link to the agent on Zolva, and read the rank from the list rather than invent one. Open question that their docs don't answer: how a Palisec agent gets linked to a Zolva agent. Zolva agents are built on Zolva, not on Palisec, so today the link is just a claim. Anyone could point their Palisec agent at our best agent. They need an ownership proof before showing it.
+2. **"Proven on Zolva" unlocks higher limits: careful.** A paper record unlocking real-money limits is their call, but it must say paper trading, and the same ownership problem applies (copying a top agent's id would unlock limits). We don't endorse it as a safety signal.
+3. **Replay a Palisec policy against an agent's trades: fine.** The `trades` array has what they need. Their tool, their claim.
+
+### Palisec in Zolva (we use them)
+1. **Live agents in a Palisec smart account: not now.** It changes custody and signing for real-money live and trench agents (today Privy server wallets, our own executor, Rushr builds). Unaudited, closed source, server-held co-signer, 4 days on mainnet, anonymous team. That's a Development + owner decision and a security review, not an outreach yes. Smallest honest first step, later: once they publish source and an audit, Development could try one small live agent on testnet (46630) in a Palisec Safe. No money, no mainnet.
+2. **Holder mandates for "Pons agent tokens": not applicable.** We have no agent tokens. Also, their mandates are weighted by $PALISEC, which would be a token tie-in. No.
+3. **"Enforced by Palisec" badge: only if item 1 ever happens.** The detection is clean (read from chain, no API), but no Zolva agent would pass it today.
+
+### Joint announcement
+Not now. Only once something is actually live and checked. At most: they post the read-side integration, labeled paper trading, and we decide then whether to quote. No token in our posts.
+
+## Reply (draft, the owner sends it after accepting the request)
+> Hey Palisec, thanks for reaching out, and for actually looking at the replay side.
+>
+> The read side you can start today, no key needed:
+> • https://zolvaagent.app/api/public/v1/agents lists every public agent, best return first, with returnPct, vsHoldingPts and maxDrawdownPct
+> • /api/public/v1/agents/{id} has the hourly equity, the full trade list and the last 24h of decisions with reasons
+> • /api/public/v1/agents/{id}/verify replays the agent hour by hour
+> • the same data is on our MCP: zolvaagent.app/mcp
+> Docs: zolvaagent.app/docs/public-api. Keyless is about 60 calls/min per IP; a free key raises it.
+>
+> Two things on that side. Everything on Zolva is paper trading, so please label it that way, especially for a "proven on Zolva" limit rule. And returns run since the agent started, not a fixed 30 days. How are you thinking of linking a Palisec agent to a Zolva agent? Today anyone could point at our top agent's id, so we'd want some ownership proof before a rank unlocks anything.
+>
+> On running our live agents in a Palisec account: interesting, but it changes custody for real money, so it's not something we'd move on yet. Once your audit and the contract source are out, we'd be happy to try one agent on testnet first. Holder mandates don't fit for now: we don't have agent tokens.
+>
+> Happy to do a joint post once something is live on your side. Does starting with the read side work for you?
+
+## Status
+- 2026-11-22: DM assessed and reply drafted. Waiting for the owner to accept the message request and send. Next: if they wire the read side, check their agent page (paper trading label, rank source, link to Zolva, ownership check) before any post. No custody, testnet or token step without Development and the owner.
