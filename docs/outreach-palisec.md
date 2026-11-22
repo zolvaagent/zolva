@@ -101,6 +101,7 @@ Not now. Only once something is actually live and checked. At most: they post th
 > One tip: the agent list is cached for 5 minutes on our side, so refreshing more often than that won't get you newer data. Ping us when your side is ready and we'll ship the Palisec account field.
 
 ## Status
+- 2026-11-23: Owner chose reply 3 (self-serve key) and sends it. Option weighed and dropped: a read-only key from a separate empty Zolva account (never from the main account).
 - 2026-11-22: Reply 2 SENT. Palisec agreed and is building the read side; asked for a free API key. Reply 3 drafted (self-serve key, not ours). Next: when they ping, Development builds `links.palisec` (owner's yes), then check their agent pages (paper label, since-start returns, link check) before the joint post.
 - 2026-11-22: Palisec reply 1 assessed (above). Reply 2 drafted. Owner decides: send reply 2; and whether Development should build the `links.palisec` field when a real agent asks for it.
 - 2026-11-22: Reply 2 NOT sent yet. Owner: don't ask partners for an external audit (Zolva has never had one either). Audit/source ask removed from reply 2; it now offers one small live Zolva agent through a Palisec account on mainnet as the real test (needs Development: executor + Privy wallets signing through a Safe). The "unaudited" points above stay as background facts, not as conditions.
