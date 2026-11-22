@@ -56,11 +56,12 @@ Not now. Only once something is actually live and checked. At most: they post th
 > • the same data is on our MCP: zolvaagent.app/mcp
 > Docs: zolvaagent.app/docs/public-api. Keyless is about 60 calls/min per IP; a free key raises it.
 >
-> Two things on that side. Everything on Zolva is paper trading, so please label it that way, especially for a "proven on Zolva" limit rule. And returns run since the agent started, not a fixed 30 days. How are you thinking of linking a Palisec agent to a Zolva agent? Today anyone could point at our top agent's id, so we'd want some ownership proof before a rank unlocks anything.
+> Two things on that side. We already run a few small real-money agents and that's where we're heading, but the public API lists the paper-trading agents only, so please label those records that way, especially for a "proven on Zolva" limit rule. And returns run since the agent started, not a fixed 30 days. How are you thinking of linking a Palisec agent to a Zolva agent? Today anyone could point at our top agent's id, so we'd want some ownership proof before a rank unlocks anything.
 >
-> On running our live agents in a Palisec account: interesting, but it changes custody for real money, so it's not something we'd move on yet. Once your audit and the contract source are out, we'd be happy to try one agent on testnet first. Holder mandates don't fit for now: we don't have agent tokens.
+> On running our live agents in a Palisec account: interesting, and limits matter more as we grow real money. But it changes custody for funds that are live today, so it's not something we'd move on yet. Once your audit and the contract source are out, we'd be happy to try one agent on testnet first. Holder mandates don't fit for now: we don't have agent tokens.
 >
 > Happy to do a joint post once something is live on your side. Does starting with the read side work for you?
 
 ## Status
+- 2026-11-22: Owner: fine to say we already run real-money agents and real money is the goal. Reply updated. Checked: `/api/public/v1/agents` lists only paper agents (55: 34 spot, 21 perps, all `paper: true`), so the read side still says paper trading.
 - 2026-11-22: DM assessed and reply drafted. Waiting for the owner to accept the message request and send. Next: if they wire the read side, check their agent page (paper trading label, rank source, link to Zolva, ownership check) before any post. No custody, testnet or token step without Development and the owner.
