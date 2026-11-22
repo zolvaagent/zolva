@@ -87,5 +87,6 @@ Not now. Only once something is actually live and checked. At most: they post th
 
 ## Status
 - 2026-11-22: Palisec reply 1 assessed (above). Reply 2 drafted. Owner decides: send reply 2; and whether Development should build the `links.palisec` field when a real agent asks for it.
+- 2026-11-22: Owner approved reply 2 as drafted ("Ya, kirim"); the owner sends it. Next: wait for Palisec on the link format and the audit/source timeline. No badge, link field or announcement until a real Palisec agent asks.
 - 2026-11-22: Owner: fine to say we already run real-money agents and real money is the goal. Reply updated. Checked: `/api/public/v1/agents` lists only paper agents (55: 34 spot, 21 perps, all `paper: true`), so the read side still says paper trading.
 - 2026-11-22: DM assessed and reply drafted. Waiting for the owner to accept the message request and send. Next: if they wire the read side, check their agent page (paper trading label, rank source, link to Zolva, ownership check) before any post. No custody, testnet or token step without Development and the owner.
