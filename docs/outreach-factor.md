@@ -137,3 +137,19 @@ Asset: video/demo/zolva-factor-1920x1080.mp4
 
 ## Reply 8 (draft)
 > Thanks for catching that, you were right. The record was fine: our verify replay was mishandling a second DCA buy of the same market. It's fixed and live now, and all 54 public agents read "match", including the ANT DCA agent. Whenever your reader picks it up and the mark shows, post and send us the link, and we'll quote it.
+- 2026-11-22: The owner changed the plan: Zolva posts first and Factor quotes. The mark is still not visible ("replay": null), so the post waits until it shows. Reply 8 v2 and the main post below replace reply 8 and the quote tweet.
+
+## Reply 8 v2 (draft)
+> Thanks for catching that, you were right. The record was fine: our verify replay was mishandling a second DCA buy of the same market. It's fixed and live now, and all 54 public agents read "match", including the ANT DCA agent.
+>
+> One change on our side, if it works for you: we'd like to post first, tagging you and linking the report, and you quote it. Once your reader picks up the fix and the mark shows on #25650, give us a nudge and we'll post right away. Does that work?
+
+## Main post (draft; post only after the mark shows on factoragents.fun/reports/25650; fill N on the day)
+Asset: video/demo/zolva-factor-1920x1080.mp4
+> Zolva now carries a Replay-verified mark on its ERC-8004 credit report, from @FactorAgents.
+>
+> Factor reads our open verify endpoint for every public Zolva agent. It replays each one with our engine, on the exact prices each decision saw. Today: N of N match, every checkable hour.
+>
+> The honest part: getting there took two fixes. Our price repair job was rewriting closes after agents had already acted on them, and our replay mishandled a second DCA buy. Factor's check caught the second one. The records were right both times. We fixed the checker, not the agents.
+>
+> No score points, paper trading. Report: factoragents.fun/reports/25650
