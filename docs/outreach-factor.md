@@ -133,3 +133,7 @@ Asset: video/demo/zolva-factor-1920x1080.mp4
 >
 > No score points, paper trading. Check any agent yourself: zolvaagent.app/api/public/v1/agents/{id}/verify
 - 2026-11-22: Development diagnosis: the record is right, the verify replay was wrong. Verify rebuilt state assuming one buy = one whole position, so a second DCA buy of the same market replaced the first instead of adding to it. Fix 748c9f8 (lib/agents/verify.ts only, DCA test added; engine untouched). Locally on production data: ANT DCA match (42/42), all 54 public agents match. Waiting for the owner yes to push + deploy; after deploy, open Verify on 28bdfe3b once to refresh it right away (otherwise ~9 h rotation).
+- 2026-11-22: The DCA verify fix is LIVE (748c9f8 + 97a37db, deploy e97e8fc0). Production recheck: 54 of 54 public agents match, including 28bdfe3b. The Factor report JSON still has "replay": null right after the deploy (their reader has not refreshed yet). Reply 8 below.
+
+## Reply 8 (draft)
+> Thanks for catching that, you were right. The record was fine: our verify replay was mishandling a second DCA buy of the same market. It's fixed and live now, and all 54 public agents read "match", including the ANT DCA agent. Whenever your reader picks it up and the mark shows, post and send us the link, and we'll quote it.
