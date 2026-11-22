@@ -132,3 +132,4 @@ Asset: video/demo/zolva-factor-1920x1080.mp4
 > The honest part: the first full run had 21 that didn't. Our price repair job was rewriting closes after agents had already acted on them. We fixed the repair, not the agents.
 >
 > No score points, paper trading. Check any agent yourself: zolvaagent.app/api/public/v1/agents/{id}/verify
+- 2026-11-22: Development diagnosis: the record is right, the verify replay was wrong. Verify rebuilt state assuming one buy = one whole position, so a second DCA buy of the same market replaced the first instead of adding to it. Fix 748c9f8 (lib/agents/verify.ts only, DCA test added; engine untouched). Locally on production data: ANT DCA match (42/42), all 54 public agents match. Waiting for the owner yes to push + deploy; after deploy, open Verify on 28bdfe3b once to refresh it right away (otherwise ~9 h rotation).
