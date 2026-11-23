@@ -161,3 +161,8 @@ Asset: video/demo/zolva-factor-1920x1080.mp4
 > We're live: [link to our post]
 >
 > Thanks for catching the DCA case and for building this so carefully. Quote it whenever suits you. If anything on the mark ever looks off, ping us and we'll check our side first.
+
+## Reply 9 v2 (draft, replaces reply 9)
+> Sorry this took a bit longer than planned, but it's posted now: [link to our post]
+>
+> Thanks for catching the DCA case and for building this so carefully. Quote it whenever suits you. If anything on the mark ever looks off, ping us and we'll check our side first.
