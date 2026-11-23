@@ -155,3 +155,9 @@ Asset: video/demo/zolva-factor-1920x1080.mp4
 > No score points, paper trading. Report: factoragents.fun/reports/25650
 - 2026-11-22: The mark is LIVE on Factor: report JSON replay = 55 of 55 public agents, 7,642 hours verified, line "55 of 55 public agents, every checkable hour matches". Our recheck: 55 of 55 match. Main post: N = 55.
 - 2026-11-23: Recheck before posting: 54 of 54 match on our side, and the Factor mark reads "54 of 54 public agents, every checkable hour matches" (8,852 hours verified). Main post: N = 54. The count moves as agents are published or unpublished; recheck right before any repost.
+- 2026-11-23: Main post PUBLISHED by the owner (N = 54, video attached). DM to Factor drafted below so they can quote it. Next: watch for their quote, then mark this track done.
+
+## Reply 9 (draft, after our post)
+> We're live: [link to our post]
+>
+> Thanks for catching the DCA case and for building this so carefully. Quote it whenever suits you. If anything on the mark ever looks off, ping us and we'll check our side first.
