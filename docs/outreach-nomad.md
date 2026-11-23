@@ -94,3 +94,29 @@ At 11:16 UTC on 2026-11-19: PR #11 still open (not merged), npm `thenomad` lates
 
 Shorter:
 > We read this adapter line by line before release. Key stays in ZOLVA_KEY, keyless setups stay keyless. Thanks @thenomadlabs.
+
+## Nomad AI pitch (DM, 2026-11-23 17:27 WIB / 10:27 UTC)
+They launch "Nomad AI" (Nomad's own native agents) today at 15:00 UTC (22:00 WIB) and say those agents would use Zolva every day. They want to "extend our partnership beyond the existing integration". Their list of what Zolva gets: build/backtest/run agents for stocks, ETFs, crypto; paper or real-money runs with public decisions; read-only market, activity and consensus tools; scoped API key tools; daily usage and exposure; recurring usage; "opportunities to provide sponsored credits"; agent bounties they will launch to drive usage. Ask: quote-tweet their Nomad AI launch at 15:00 UTC.
+
+Checked:
+- Items 1, 3 and 4 are our existing features, restated. Item 2 is wrong for them: through MCP/API an agent only runs paper. Real money is invite-only, set up in the browser, and the only real-money MCP tool is pause_live_agent.
+- Limits that apply if Nomad AI runs on one key: 120 requests/min, 30 writes/min per key, max 5 keys per account (lib/public-api/limits.ts, lib/api-keys/keys.ts). Many agents on one account would also all show as one owner if published.
+- "Sponsored credits" = we pay for their agents' usage (AI credits). That costs us money; owner decides. Nothing in their message says what they offer in return beyond exposure.
+- Context on X (2026-11-22/23): $NOMAD is in a "TeamConnect" group of token projects cross-promoting each other ($ODD, $OOBE, $MEMORIA, $KOG); holder tweets like "only hold projects in my TeamConnect group". Their post: partnerships "wouldn't stop at integrations". So the ask is partly token marketing.
+
+Verdict: quoting the launch is fine and cheap (factual, paper trading, no $NOMAD, no "partnership"). Hold on sponsored credits and bounties until they say how their agents use Zolva (users' own keys vs one Nomad account) and what exactly they propose. Don't let their benefit list (real-money runs) become our public claim.
+
+### DM reply (owner sends)
+> Love this, congrats on Nomad AI! Happy to quote the launch at 15:00 UTC.
+> One fix before anything goes public: agents reach Zolva through MCP/API on paper only. Real money is invite-only and set up in the browser, so please keep real-money runs out of the Nomad AI copy.
+> Two questions so we can plan the rest: will Nomad AI agents use each user's own Zolva key, or one Nomad account? (A key does 120 requests and 30 writes a minute.) And for credits and bounties, what did you have in mind: amounts, and who pays what? We'd rather start with a small test run and grow it from real usage. Does that work for you?
+
+### Quote of the Nomad AI launch (owner posts at 15:00 UTC, check their post first)
+> Nomad AI agents can now build and backtest trading agents on Zolva, on paper, with every hourly decision public. Same MCP, same scoped keys.
+
+Before posting: read their launch post. If it says Zolva runs real money for Nomad AI, or mentions $NOMAD price/holding, don't quote it as is; ask them to fix it first.
+
+Status:
+- [ ] Owner sends the DM reply
+- [ ] Owner checks the launch post at 15:00 UTC, then quotes
+- [ ] Credits/bounties: wait for their answer; any spend needs the owner's yes
