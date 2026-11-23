@@ -108,8 +108,13 @@ Verdict: quoting the launch is fine and cheap (factual, paper trading, no $NOMAD
 
 ### DM reply (owner sends)
 > Love this, congrats on Nomad AI! Happy to quote the launch at 15:00 UTC.
-> One fix before anything goes public: agents reach Zolva through MCP/API on paper only. Real money is invite-only and set up in the browser, so please keep real-money runs out of the Nomad AI copy.
+> One fix before anything goes public: Zolva is paper trading only for now. Real money isn't live yet, we're still testing on paper, so please keep real-money runs out of the Nomad AI copy.
 > Two questions so we can plan the rest: will Nomad AI agents use each user's own Zolva key, or one Nomad account? (A key does 120 requests and 30 writes a minute.) And for credits and bounties, what did you have in mind: amounts, and who pays what? We'd rather start with a small test run and grow it from real usage. Does that work for you?
+
+Short version (owner's pick if skipping the questions):
+> Love this, congrats on Nomad AI! Happy to quote the launch at 15:00 UTC. One fix: Zolva is paper trading only for now (real money isn't live yet, we're still testing on paper), so please keep real-money runs out of the copy. On credits and bounties, let's pick that up after the launch.
+
+Owner 2026-11-23: real money is not live, Zolva is still testing on paper. Public wording: paper only for now.
 
 ### Quote of the Nomad AI launch (owner posts at 15:00 UTC, check their post first)
 > Nomad AI agents can now build and backtest trading agents on Zolva, on paper, with every hourly decision public. Same MCP, same scoped keys.
