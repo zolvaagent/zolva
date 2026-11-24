@@ -178,10 +178,21 @@ Not now. Only once something is actually live and checked. At most: they post th
 
 Notes: no $PALISEC, no "partnership". Re-check the agent's return on the day and update the number. If their post uses the "15 of 36 blocked" replay, it must say paper trades and "would have".
 
-## Line for Palisec about our video (draft, the owner sends it)
-> Heads-up: our post will carry a short video showing your demo page and our agent page, with your logo. Happy to send it over first if you'd like a look.
+## Palisec's post text (received 2026-11-24, 13:39 owner time)
+They OK'd our draft with no changes. They post at 17:30 UTC and quote ours. Their text, summarized: "Palisec × @zolva_agent"; Zolva publishes agents' records (every trade, reasons, hourly replay against the open-source engine), now shown on the agent's Palisec page; the link is proven from both sides; a Palisec policy can be replayed on an agent's recorded trades ("On Zolva's Lab agent, our demo policy would have allowed 21 of 36 trades and blocked 15, each with its reason"); an agent can start on smaller limits and unlock bigger ones once its Zolva record checks out; "Paper trading with virtual money: Zolva's records are labelled that way everywhere, and their trades don't run through Palisec." Links: their page, our agent, the tx.
+
+### Check
+- Paper trading line: yes. "Would have" on the replay: yes. No $PALISEC, no "partnership". Nothing runs through Palisec: said. Facts true (engine is open source: github.com/zolvaagent/zolva).
+- "Palisec × @zolva_agent" is collab shorthand, not partnership wording. Acceptable.
+- One small tweak worth asking: "once its Zolva **paper** record checks out". That bullet is about unlocking real-money limits, and it's the one place a reader could take a paper record as a real-money track record. Optional; the paper line right after covers it.
+
+## DM before posting (draft, the owner sends it; replaces the earlier video line)
+> Reads great, thanks. One tiny tweak if you're open to it: "once its Zolva paper record checks out" in the third arrow, since that one's about limits. All good otherwise.
+>
+> Heads-up: our post will carry a short 26-second video, with your logo next to ours (your own mark from palisec.tech, nothing redrawn). Here's a frame [attach]. OK to use? Happy to send the full clip first.
 
 ## Status
+- 2026-11-24: Video ready from X: video/demo/zolva-palisec-link-1920x1080.mp4 (26 s, 16:9; logos, their Zolva section with $PALISEC cropped, the link, the tx, the paper line). Post drafted as P129 in docs/x/tweets-3.md. Palisec's post text received and checked (OK, one optional tweak). DM drafted asking OK for their logo + the tweak. Owner sends; post at 17:30 UTC only after Palisec OKs the logo (else post without the video).
 - 2026-11-24: Owner asked for a video for the joint post with Palisec's logo; brief sent to X (zolva-x). Palisec agreed "links only, no video" for their side, so the owner tells them about our video + logo (line above). Deadline 17:30 UTC.
 - 2026-11-24: Owner approved our joint post text (mention at the end of the headline line). Still to do: read Palisec's text, recheck -5.91% just before 17:30 UTC.
 - 2026-11-24: Owner changed to Palisec's slot: Mon 2026-11-24 17:30 UTC (Tue 00:30 WIB). Reply 5b replaces reply 5. Agent rechecked: -5.91%, +0.42 pts vs holding, 36 trades, palisecAccount set. Next: read their text, send ours, recheck the number just before posting.
