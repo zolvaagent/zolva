@@ -160,6 +160,9 @@ Not now. Only once something is actually live and checked. At most: they post th
 ## Reply 5 (draft, the owner sends it)
 > Page looks great, the wording is exactly right. Today's a bit tight for us, could we keep your first slot, Wed Nov 25 at 15:00 UTC? Links only works. Send your text whenever it's ready and we'll send ours back so they line up.
 
+## Reply 5b (use instead of reply 5; owner accepted today's slot)
+> Page looks great, the wording is exactly right. Today at 17:30 UTC works for us, links only. Send your text when it's ready and we'll send ours back so they line up.
+
 ## Our joint post (draft, post only at the agreed time and after reading their text)
 > Our Lab agent is down 5.91%. It just got its own page on someone else's site anyway.
 >
@@ -174,6 +177,7 @@ Not now. Only once something is actually live and checked. At most: they post th
 Notes: no $PALISEC, no "partnership". Re-check the agent's return on the day and update the number. If their post uses the "15 of 36 blocked" replay, it must say paper trades and "would have".
 
 ## Status
+- 2026-11-24: Owner changed to Palisec's slot: Mon 2026-11-24 17:30 UTC (Tue 00:30 WIB). Reply 5b replaces reply 5. Agent rechecked: -5.91%, +0.42 pts vs holding, 36 trades, palisecAccount set. Next: read their text, send ours, recheck the number just before posting.
 - 2026-11-24: Owner picked Wed 2026-11-25 15:00 UTC (22:00 WIB) and sends reply 5. Next: read Palisec's post text, send ours back, re-check the agent's return on the day.
 - 2026-11-24: Palisec page checked, clean. They asked for a joint post today 17:30 UTC (first proposal Wed 15:00 UTC). Reply 5 (keep Wed) and our post drafted. Owner decides the time.
 - 2026-11-24: Reply 4 SENT by the owner. Waiting for Palisec's page link.
