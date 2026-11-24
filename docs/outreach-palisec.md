@@ -120,7 +120,30 @@ Not now. Only once something is actually live and checked. At most: they post th
 4. Optional: show the line only when `linkOf` on AgentLinks `0x737f1AcF46acE6d403977eB4944845fD251fC8C6` returns this agent id (cache it); otherwise show "pending".
 5. Tests for the validation and the API field. Push and deploy each need the owner's yes.
 
+## Palisec reply 3, rest (from the owner's second screenshot)
+- Condition 3: the account passes the public check at palisec.tech/docs/detect.
+- Demo ask: set `palisecAccount = { chainId: 4663, address: 0x9aEC761B2F0FdA08C683e8388478C9A2F7C9170c }` on our house agent "Lab · Trio Mean Reversion" (`8a0ab89f-8224-4500-a346-eeda707dbea9`). That is their demo smart account (/m/palisec-demo); its on-chain declaration is tx `0x17f340536b4ecd12f812680c43c18322a358d19f336f2ae6ce449c1337197bd7`.
+- They built a policy replay on our recorded trades: on that agent, a loss-limit policy would have allowed 21 of 36 trades and blocked 15, each with a reason. Once both sides match, their public page shows the record (paper trading, link back), then the joint post.
+
+### Checked on chain and in our API (2026-11-24)
+- The tx succeeded (status 1). It is a Safe `execTransaction` from `0x9aEC...170c` to AgentLinks calling `setLink(0x8e867b3e...781e, "8a0ab89f-8224-4500-a346-eeda707dbea9")`. `0x8e867b3e...781e` = keccak256("zolva") (computed with viem). The agent id is exactly our house agent's.
+- `0x9aEC...170c` is a Safe with 3 owners and threshold 2; one owner is their mainnet co-signer `0x628FdA...8ec7`. So condition 3 looks right (modules and guard not checked).
+- That earlier "inconsistent demo address" red flag is resolved: 0x9aEC is the demo agent's account.
+- Our agent: by Zolva, active, 36 trades (matches their 36), return -5.91%, vs holding -0.21 pts, max drawdown 11.04%, started 2026-10-15.
+
+### Assessment
+- Fine to do. It's our own Lab agent, the label is neutral and honest, and it's the only way to demo the link before real Palisec users exist.
+- Cost: our house agent shows "Palisec account" pointing at their demo Safe, whose limits are voted by $PALISEC holders. The line on our page stays neutral, and the joint post must not mention $PALISEC.
+- Their "blocked 15 of 36" replay is their claim on their page. Before the joint post, check its wording: paper trades, "would have", and no claim that Palisec improved real returns.
+- Order: Development builds the field (brief above, plus setting it on this agent), deploy, the owner sets it in the agent's settings, then we reply.
+
+## Reply 4 (draft, send after the field is live and set)
+> Done: Lab · Trio Mean Reversion now shows your demo account, and GET /api/public/v1/agents/8a0ab89f-8224-4500-a346-eeda707dbea9 returns palisecAccount. We checked your setLink tx on chain too, both sides match.
+>
+> Send us the page link when it's up and we'll take a look before lining up the post. The policy replay is a nice touch: 15 of 36 blocked on a paper agent is a fun one to show.
+
 ## Status
+- 2026-11-24: Rest of reply 3 read: condition 3 = passes /docs/detect; demo ask = link our Lab · Trio Mean Reversion to their demo Safe 0x9aEC...170c. Their on-chain side checked and correct. Waiting for the owner's yes to send the brief (field + set on this agent) to Development. Reply 4 drafted for after it's live.
 - 2026-11-24: Owner: the key sent to Palisec is from a dedicated empty account (safe, nothing to revoke).
 - 2026-11-24: Palisec reply 3: their side of the link is live, field spec received (above). Waiting on the owner: (a) the cut-off condition 3, (b) which account the key in the DM came from, (c) yes to the Development brief.
 - 2026-11-23: Owner chose reply 3 (self-serve key) and sends it. Option weighed and dropped: a read-only key from a separate empty Zolva account (never from the main account).
