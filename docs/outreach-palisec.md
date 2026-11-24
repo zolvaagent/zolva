@@ -100,7 +100,28 @@ Not now. Only once something is actually live and checked. At most: they post th
 >
 > One tip: the agent list is cached for 5 minutes on our side, so refreshing more often than that won't get you newer data. Ping us when your side is ready and we'll ship the Palisec account field.
 
+## Palisec reply 3 (2026-11-24 00:58, from the owner's screenshot; condition 3 is cut off at "Show more")
+- Their side of the link is live.
+- What they read from us: on `GET /api/public/v1/agents/{id}`, inside `agent`, a new optional field `"palisecAccount": { "chainId": 4663, "address": "0x..." }`, set by the agent's owner on Zolva; null or absent = not set. They read it at most once per 5 min per agent, with their key.
+- Our agent page: label "Palisec account", the address linked to palisec.tech/docs/detect, and a line like "Linked to a Palisec smart account: each side names the other. Trades shown here are paper trades on Zolva." They ask us not to suggest the agent's trades run through Palisec.
+- Verified only when: (1) the Palisec account declares our agent id on chain, `setLink(keccak256("zolva"), "<agent id>")` on AgentLinks `0x737f1AcF46acE6d403977eB4944845fD251fC8C6` (readable with `linkOf`); (2) our `palisecAccount` names that account; (3) cut off.
+
+### Assessment
+- Fits what we agreed (two-sided, Zolva side lives on Zolva, paper label). Their copy is honest and even guards against overclaiming. Good.
+- AgentLinks checked on chain 2026-11-24: bytecode exists, small, 3 functions, no proxy pattern seen. Not verified on Blockscout (API 404). Fine for a read.
+- **The owner sent a key in the DM** (reply 3 went out as the "here's a key" version, not self-serve). Need to know which account made it. If it came from the main account with default scopes, it can read our private and real-money agents: revoke it and send one from an empty account with only `read:private`.
+- Wording note: reply 1 said "we already run a few small real-money agents". The owner's rule since 2026-11-23 is "paper only for now" in outreach. Don't repeat the real-money line to Palisec.
+- One addition worth making: our page shows "Linked" only when their on-chain `linkOf` returns this agent id, so an owner can't display an association Palisec never confirmed. Optional, Development's call.
+
+### Development brief (not built, needs the owner's yes)
+1. Agent settings (owner only): optional "Palisec account" address input. Validate as an EVM address, store checksummed, chainId fixed to 4663. Clearing it sets null.
+2. Public API: `agent.palisecAccount = { chainId: 4663, address } | null` on `GET /api/public/v1/agents/{id}` (additive; list endpoint optional). Document it in /docs/public-api.
+3. Agent page: label "Palisec account", the address linked to palisec.tech/docs/detect, and the line "Linked to a Palisec smart account: each side names the other. Trades shown here are paper trades on Zolva." Nothing implying trades run through Palisec.
+4. Optional: show the line only when `linkOf` on AgentLinks `0x737f1AcF46acE6d403977eB4944845fD251fC8C6` returns this agent id (cache it); otherwise show "pending".
+5. Tests for the validation and the API field. Push and deploy each need the owner's yes.
+
 ## Status
+- 2026-11-24: Palisec reply 3: their side of the link is live, field spec received (above). Waiting on the owner: (a) the cut-off condition 3, (b) which account the key in the DM came from, (c) yes to the Development brief.
 - 2026-11-23: Owner chose reply 3 (self-serve key) and sends it. Option weighed and dropped: a read-only key from a separate empty Zolva account (never from the main account).
 - 2026-11-22: Reply 2 SENT. Palisec agreed and is building the read side; asked for a free API key. Reply 3 drafted (self-serve key, not ours). Next: when they ping, Development builds `links.palisec` (owner's yes), then check their agent pages (paper label, since-start returns, link check) before the joint post.
 - 2026-11-22: Palisec reply 1 assessed (above). Reply 2 drafted. Owner decides: send reply 2; and whether Development should build the `links.palisec` field when a real agent asks for it.
