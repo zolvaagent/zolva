@@ -138,11 +138,14 @@ Not now. Only once something is actually live and checked. At most: they post th
 - Order: Development builds the field (brief above, plus setting it on this agent), deploy, the owner sets it in the agent's settings, then we reply.
 
 ## Reply 4 (draft, send after the field is live and set)
-> Done: Lab · Trio Mean Reversion now shows your demo account, and GET /api/public/v1/agents/8a0ab89f-8224-4500-a346-eeda707dbea9 returns palisecAccount. We checked your setLink tx on chain too, both sides match.
+> Done, the field is live. Lab · Trio Mean Reversion now names your demo account: GET /api/public/v1/agents/8a0ab89f-8224-4500-a346-eeda707dbea9 returns palisecAccount (cached 5 min), and it's documented on /docs/public-api.
 >
-> Send us the page link when it's up and we'll take a look before lining up the post. The policy replay is a nice touch: 15 of 36 blocked on a paper agent is a fun one to show.
+> On our agent page the link shows as "Linked" only when your AgentLinks linkOf returns that agent id on chain, otherwise "Pending". Yours reads correctly, so both sides match.
+>
+> Send us your page link when it's up and we'll take a look before lining up the post. The policy replay is a nice touch: 15 of 36 blocked on a paper agent is a fun one to show.
 
 ## Status
+- 2026-11-24: palisecAccount LIVE (Development commit 520eaf0, deploy 198605ea; owner set it on Lab · Trio Mean Reversion). Checked live from Outreach: API returns {"chainId":4663,"address":"0x9aEC761B2F0FdA08C683e8388478C9A2F7C9170c"}; agent page shows "Palisec account" and the agreed line; /docs/public-api documents it. Our page shows "Linked" only when linkOf on chain matches (else "Pending"). Reply 4 final, owner sends. Next: Palisec's page link; check its wording (paper trading, "would have", no $PALISEC) before the joint post.
 - 2026-11-24: Owner: "Ya, kirim brief". Brief sent to Development (zolva-dev). Next: Development builds palisecAccount, owner's yes to push + deploy, owner sets it on Lab · Trio Mean Reversion, then send reply 4.
 - 2026-11-24: Rest of reply 3 read: condition 3 = passes /docs/detect; demo ask = link our Lab · Trio Mean Reversion to their demo Safe 0x9aEC...170c. Their on-chain side checked and correct. Waiting for the owner's yes to send the brief (field + set on this agent) to Development. Reply 4 drafted for after it's live.
 - 2026-11-24: Owner: the key sent to Palisec is from a dedicated empty account (safe, nothing to revoke).
