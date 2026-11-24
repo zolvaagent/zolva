@@ -49,3 +49,4 @@ Low to medium. A friendly docs cross-link is worth one DM; skip anything that ne
 > Yes to docs on both sides. Here's our note as a draft: [paste the note above]. Happy to adjust the wording once we see yours.
 >
 > The example agent sounds good too. Let's do it after both notes are live.
+- 2026-11-24: reply 2 SENT by the owner (our docs note draft included). Next: wait for Memoria's draft, then Development adds our note to /docs/mcp once the owner says yes in the Development session.
