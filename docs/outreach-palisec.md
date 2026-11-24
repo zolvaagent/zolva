@@ -145,6 +145,7 @@ Not now. Only once something is actually live and checked. At most: they post th
 > Send us your page link when it's up and we'll take a look before lining up the post. The policy replay is a nice touch: 15 of 36 blocked on a paper agent is a fun one to show.
 
 ## Status
+- 2026-11-24: Reply 4 SENT by the owner. Waiting for Palisec's page link.
 - 2026-11-24: palisecAccount LIVE (Development commit 520eaf0, deploy 198605ea; owner set it on Lab · Trio Mean Reversion). Checked live from Outreach: API returns {"chainId":4663,"address":"0x9aEC761B2F0FdA08C683e8388478C9A2F7C9170c"}; agent page shows "Palisec account" and the agreed line; /docs/public-api documents it. Our page shows "Linked" only when linkOf on chain matches (else "Pending"). Reply 4 final, owner sends. Next: Palisec's page link; check its wording (paper trading, "would have", no $PALISEC) before the joint post.
 - 2026-11-24: Owner: "Ya, kirim brief". Brief sent to Development (zolva-dev). Next: Development builds palisecAccount, owner's yes to push + deploy, owner sets it on Lab · Trio Mean Reversion, then send reply 4.
 - 2026-11-24: Rest of reply 3 read: condition 3 = passes /docs/detect; demo ask = link our Lab · Trio Mean Reversion to their demo Safe 0x9aEC...170c. Their on-chain side checked and correct. Waiting for the owner's yes to send the brief (field + set on this agent) to Development. Reply 4 drafted for after it's live.
