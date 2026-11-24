@@ -164,7 +164,9 @@ Not now. Only once something is actually live and checked. At most: they post th
 > Page looks great, the wording is exactly right. Today at 17:30 UTC works for us, links only. Send your text when it's ready and we'll send ours back so they line up.
 
 ## Our joint post (draft, post only at the agreed time and after reading their text)
-> @palisecagents now shows Zolva track records on their agent pages. First one up: our Lab agent, down 5.91% and listed anyway.
+> Zolva track records are now live on agent pages at @palisecagents
+>
+> First one up: our Lab agent, down 5.91% and listed anyway.
 >
 > It's read straight from our public API, and the link is two-sided: they declared our agent id on chain, we name their account on ours.
 >
