@@ -191,7 +191,11 @@ They OK'd our draft with no changes. They post at 17:30 UTC and quote ours. Thei
 >
 > Heads-up: our post will carry a short 26-second video, with your logo next to ours (your own mark from palisec.tech, nothing redrawn). Here's a frame [attach]. OK to use? Happy to send the full clip first.
 
+## DM before posting, final (owner: "cukup setujui saja"; replaces the draft above)
+> Reads great, no changes from us. See you at 17:30 UTC. Our post carries a short clip with your logo next to ours, hope that's fine.
+
 ## Status
+- 2026-11-24: Owner approves Palisec's text as is (no "paper record" tweak). Short approval DM final, with a one-line logo heads-up.
 - 2026-11-24: Video ready from X: video/demo/zolva-palisec-link-1920x1080.mp4 (26 s, 16:9; logos, their Zolva section with $PALISEC cropped, the link, the tx, the paper line). Post drafted as P129 in docs/x/tweets-3.md. Palisec's post text received and checked (OK, one optional tweak). DM drafted asking OK for their logo + the tweak. Owner sends; post at 17:30 UTC only after Palisec OKs the logo (else post without the video).
 - 2026-11-24: Owner asked for a video for the joint post with Palisec's logo; brief sent to X (zolva-x). Palisec agreed "links only, no video" for their side, so the owner tells them about our video + logo (line above). Deadline 17:30 UTC.
 - 2026-11-24: Owner approved our joint post text (mention at the end of the headline line). Still to do: read Palisec's text, recheck -5.91% just before 17:30 UTC.
