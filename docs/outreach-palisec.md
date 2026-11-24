@@ -144,7 +144,37 @@ Not now. Only once something is actually live and checked. At most: they post th
 >
 > Send us your page link when it's up and we'll take a look before lining up the post. The policy replay is a nice touch: 15 of 36 blocked on a paper agent is a fun one to show.
 
+## Palisec reply 4 (2026-11-24, ~05:05 UTC)
+- Their page reads our field; the link shows on palisec.tech/m/palisec-demo ("Track record from Zolva").
+- Joint post: first proposed Wed 2026-11-25 15:00 UTC, then asked for today, Mon 2026-11-24 17:30 UTC. Links only, no video (their demo page, our agent page, the on-chain declaration). They send their text beforehand so the wording matches.
+
+### Their page checked (2026-11-24, fetched)
+- "Track record from Zolva", label "Paper trading, virtual money". Linked to Lab · Trio Mean Reversion (our URL). "Each side names the other..." and "The Zolva agent's trades are paper trades on Zolva; they do not run through Palisec."
+- Shows return since start -5.91%, vs holding +0.42 pts, worst drop 11.04%, 36 trades, "Zolva's replay check: Match, 190 hours verified", 5 recent decision lines, and our full disclaimer with "From Zolva's public API".
+- No $PALISEC in the Zolva section (only in the mandate block above it). No partner wording. The "15 of 36 blocked" replay is not on the page.
+- Verdict: clean, matches everything agreed.
+
+### Timing
+- 17:30 UTC today is 00:30 WIB for the owner, and the switch to "today" adds urgency for no reason we know of. Wed 15:00 UTC (22:00 WIB) was their own first proposal. Recommend Wed, after we've read their text.
+
+## Reply 5 (draft, the owner sends it)
+> Page looks great, the wording is exactly right. Today's a bit tight for us, could we keep your first slot, Wed Nov 25 at 15:00 UTC? Links only works. Send your text whenever it's ready and we'll send ours back so they line up.
+
+## Our joint post (draft, post only at the agreed time and after reading their text)
+> Our Lab agent is down 5.91%. It just got its own page on someone else's site anyway.
+>
+> @palisecagents now shows Zolva track records on their agent pages, read straight from our public API. The link is two-sided: they declared our agent id on chain, we name their account on ours.
+>
+> Trades stay paper trades on Zolva. Nothing runs through Palisec.
+>
+> Their page: palisec.tech/m/palisec-demo
+> Our agent: zolvaagent.app/agents/8a0ab89f-8224-4500-a346-eeda707dbea9
+> On chain: robinhoodchain.blockscout.com/tx/0x17f340536b4ecd12f812680c43c18322a358d19f336f2ae6ce449c1337197bd7
+
+Notes: no $PALISEC, no "partnership". Re-check the agent's return on the day and update the number. If their post uses the "15 of 36 blocked" replay, it must say paper trades and "would have".
+
 ## Status
+- 2026-11-24: Palisec page checked, clean. They asked for a joint post today 17:30 UTC (first proposal Wed 15:00 UTC). Reply 5 (keep Wed) and our post drafted. Owner decides the time.
 - 2026-11-24: Reply 4 SENT by the owner. Waiting for Palisec's page link.
 - 2026-11-24: palisecAccount LIVE (Development commit 520eaf0, deploy 198605ea; owner set it on Lab · Trio Mean Reversion). Checked live from Outreach: API returns {"chainId":4663,"address":"0x9aEC761B2F0FdA08C683e8388478C9A2F7C9170c"}; agent page shows "Palisec account" and the agreed line; /docs/public-api documents it. Our page shows "Linked" only when linkOf on chain matches (else "Pending"). Reply 4 final, owner sends. Next: Palisec's page link; check its wording (paper trading, "would have", no $PALISEC) before the joint post.
 - 2026-11-24: Owner: "Ya, kirim brief". Brief sent to Development (zolva-dev). Next: Development builds palisecAccount, owner's yes to push + deploy, owner sets it on Lab · Trio Mean Reversion, then send reply 4.
