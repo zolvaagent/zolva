@@ -179,6 +179,7 @@ Not now. Only once something is actually live and checked. At most: they post th
 Notes: no $PALISEC, no "partnership". Re-check the agent's return on the day and update the number. If their post uses the "15 of 36 blocked" replay, it must say paper trades and "would have".
 
 ## Status
+- 2026-11-24: Owner approved our joint post text (mention at the end of the headline line). Still to do: read Palisec's text, recheck -5.91% just before 17:30 UTC.
 - 2026-11-24: Owner changed to Palisec's slot: Mon 2026-11-24 17:30 UTC (Tue 00:30 WIB). Reply 5b replaces reply 5. Agent rechecked: -5.91%, +0.42 pts vs holding, 36 trades, palisecAccount set. Next: read their text, send ours, recheck the number just before posting.
 - 2026-11-24: Owner picked Wed 2026-11-25 15:00 UTC (22:00 WIB) and sends reply 5. Next: read Palisec's post text, send ours back, re-check the agent's return on the day.
 - 2026-11-24: Palisec page checked, clean. They asked for a joint post today 17:30 UTC (first proposal Wed 15:00 UTC). Reply 5 (keep Wed) and our post drafted. Owner decides the time.
