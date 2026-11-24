@@ -174,6 +174,7 @@ Not now. Only once something is actually live and checked. At most: they post th
 Notes: no $PALISEC, no "partnership". Re-check the agent's return on the day and update the number. If their post uses the "15 of 36 blocked" replay, it must say paper trades and "would have".
 
 ## Status
+- 2026-11-24: Owner picked Wed 2026-11-25 15:00 UTC (22:00 WIB) and sends reply 5. Next: read Palisec's post text, send ours back, re-check the agent's return on the day.
 - 2026-11-24: Palisec page checked, clean. They asked for a joint post today 17:30 UTC (first proposal Wed 15:00 UTC). Reply 5 (keep Wed) and our post drafted. Owner decides the time.
 - 2026-11-24: Reply 4 SENT by the owner. Waiting for Palisec's page link.
 - 2026-11-24: palisecAccount LIVE (Development commit 520eaf0, deploy 198605ea; owner set it on Lab · Trio Mean Reversion). Checked live from Outreach: API returns {"chainId":4663,"address":"0x9aEC761B2F0FdA08C683e8388478C9A2F7C9170c"}; agent page shows "Palisec account" and the agreed line; /docs/public-api documents it. Our page shows "Linked" only when linkOf on chain matches (else "Pending"). Reply 4 final, owner sends. Next: Palisec's page link; check its wording (paper trading, "would have", no $PALISEC) before the joint post.
