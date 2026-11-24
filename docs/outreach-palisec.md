@@ -121,6 +121,7 @@ Not now. Only once something is actually live and checked. At most: they post th
 5. Tests for the validation and the API field. Push and deploy each need the owner's yes.
 
 ## Status
+- 2026-11-24: Owner: the key sent to Palisec is from a dedicated empty account (safe, nothing to revoke).
 - 2026-11-24: Palisec reply 3: their side of the link is live, field spec received (above). Waiting on the owner: (a) the cut-off condition 3, (b) which account the key in the DM came from, (c) yes to the Development brief.
 - 2026-11-23: Owner chose reply 3 (self-serve key) and sends it. Option weighed and dropped: a read-only key from a separate empty Zolva account (never from the main account).
 - 2026-11-22: Reply 2 SENT. Palisec agreed and is building the read side; asked for a free API key. Reply 3 drafted (self-serve key, not ours). Next: when they ping, Development builds `links.palisec` (owner's yes), then check their agent pages (paper label, since-start returns, link check) before the joint post.
