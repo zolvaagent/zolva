@@ -31,3 +31,21 @@ Low to medium. A friendly docs cross-link is worth one DM; skip anything that ne
 
 ## Status
 - 2026-11-24: researched and DM drafted. Waiting for the owner to send it.
+- 2026-11-24 18:18: Memoria replied yes:
+  - They already ran the loop as a practice test: they read and verified one of our published paper agents through our MCP, saved the verdict to Memoria as a signed memory and recorded its outcome. Everything came back verified.
+  - They agreed to a "use Zolva with Memoria" note in both sets of docs. They will write theirs and share a draft.
+  - Later: a small example agent that runs the loop end to end, as a joint post.
+
+## Our docs note (draft for /docs/mcp; Development adds it only after the owner says yes)
+> **Use Zolva with Memoria.** Memoria (memoriaagent.site) gives AI agents shared, signed memory over MCP. Add both servers to your assistant, then:
+> 1. research a strategy with Zolva: backtest it, or verify a published agent's record
+> 2. save the verdict to Memoria with save_memory, signed by your agent
+> 3. once the paper run has hours behind it, log how it went with record_outcome
+> Memories with good outcomes rank higher, so the next research starts from what worked. Zolva results are paper trading, not investment advice.
+
+## Reply 2 to Memoria (draft)
+> Love that you already ran the loop, that's the best possible start.
+>
+> Yes to docs on both sides. Here's our note as a draft: [paste the note above]. Happy to adjust the wording once we see yours.
+>
+> The example agent sounds good too. Let's do it after both notes are live.
