@@ -36,3 +36,10 @@ Ideas, cheapest first:
 
 ## Status
 - 2026-11-25: researched (docs read) and DM drafted. Waiting for the owner to send it. Before ideas 1-2 are built: the owner says yes in the Development session, and an owner wallet is picked for the integrator key.
+
+## DM v2: intro first (owner: "perkenalan dulu baik baik"; use this one, and keep the ideas above for the follow-up)
+> Hey Rialto team, congrats on the raise, that's a big one for the whole chain.
+>
+> We're Zolva, also building on Robinhood Chain. People describe a trading strategy in plain words, backtest it, and run it as an agent on paper, with a reason for every decision and a record anyone can replay hour by hour. Paper trading only for now.
+>
+> We've been reading your docs and really like the best-execution approach. It feels close to what we care about on the testing side. Would love to stay in touch and swap notes as you roll out. Happy to share what we're seeing from agents too.
