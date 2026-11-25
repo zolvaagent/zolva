@@ -43,3 +43,12 @@ Ideas, cheapest first:
 > We're Zolva, also building on Robinhood Chain. People describe a trading strategy in plain words, backtest it, and run it as an agent on paper, with a reason for every decision and a record anyone can replay hour by hour. Paper trading only for now.
 >
 > We've been reading your docs and really like the best-execution approach. It feels close to what we care about on the testing side. Would love to stay in touch and swap notes as you roll out. Happy to share what we're seeing from agents too.
+
+## DM v3: intro plus one concrete ask (owner: we are the ones asking, they are the big project; we propose, not ask them for ideas). Use this one.
+> Hey Rialto team, congrats on the raise. Huge news for everyone building on Robinhood Chain.
+>
+> We're Zolva, a small team on the same chain. People describe a trading strategy in plain words, backtest it, and run it as an agent on paper, with a reason for every decision and a record anyone can replay hour by hour. Paper trading only for now.
+>
+> We have a small idea we'd love to build on top of Rialto, if you're open to it. Right now our paper trades are priced from a single pool's hourly close. We'd like to price them from your quotes instead, so a strategy's record already reflects real best-execution prices before anyone trades. Our market pages would then show "best price on Rialto" with a link to trade there. When live trading opens on our side, routing those trades through you would be the natural next step.
+>
+> It needs nothing from your team beyond an integrator key, which we'd apply for through your onboarding flow. Would you be okay with us building it? Happy to share it with you before it goes live.
