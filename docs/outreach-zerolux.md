@@ -113,3 +113,13 @@ Rules:
 
 ## Reply to Zero Lux (draft, owner sends)
 > Thank you, appreciate it! We'll put a post up and tag you. On our side we'll call it "built on Zero Lux" for now rather than a partnership: a real agent people can run, with books open on your side and replay on ours. If you post too, feel free to use the same line. Want us to send you the draft first so you can quote it, or just tag you when it's live?
+- 2026-11-26 22:27: owner sent the short "thank you, we'll post" reply. Zero Lux quoted our post ("love what you built. Great use of the bring-your-own-MCP feature") and asked for anything that would make building on Zero Lux easier. Feedback reply drafted below (three real findings from this build).
+
+## Reply with feedback (draft, owner sends)
+> Thanks for the quote, means a lot! A few things we hit while building, in case they help:
+>
+> 1. Long MCP answers seem to get cut around 15K characters. Our get_agent answer is about 75K, so the agent never saw the last part and said so. Showing the limit on the "Its own tools" panel (or in the run's receipt) would make that easy to spot.
+> 2. On the create page we couldn't edit the drafted instructions before launch, so the first version mentioned tools we had switched off. We fixed it with a version 2 right after, but editing at build time would save a step.
+> 3. Our agent's receipt says wallet_version 3, while the docs say agents built since Nov 22 get version 4. Probably just the docs, but worth a look.
+>
+> Happy to keep supporting each other. If a short write-up of the build would be useful for your docs, we can send one over.
