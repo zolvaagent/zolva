@@ -123,3 +123,22 @@ Rules:
 > 3. Our agent's receipt says wallet_version 3, while the docs say agents built since Nov 22 get version 4. Probably just the docs, but worth a look.
 >
 > Happy to keep supporting each other. If a short write-up of the build would be useful for your docs, we can send one over.
+
+## Next stage: collaboration ideas (2026-11-26)
+The owner reads Zero Lux's "happy to keep supporting each other" as an opening for deeper work. What fits both sides, best first:
+1. **Paid x402 tools for Zero Lux agents.** Our premium API already sells per call in USDG on Robinhood Chain (GET /api/x402/v1: scan $0.02, backtest $0.03). Zero Lux tools cannot move money today ("agents hiring agents" is on their not-built list). If an agent could pay an x402 tool from its own wallet, inside the run's cost limit, a "Strategy backtester" agent would need no Zolva key at all, and Zero Lux would get paid data sources as a feature. This is the real joint build.
+2. **More Zolva agents on Zero Lux, keyless, now**: for example a "Market dip scanner" (list_markets + get_market). Shows the MCP feature to their builders.
+3. **"Connect Zolva" as a preset or example** in their "Its own tools" panel or skill.md: a listing.
+4. **Write-up of the build** for their docs (bring-your-own-MCP example), with our three findings.
+Labels: publicly "collab" / "built on Zero Lux"; "partnership" only if the owner decides, best after idea 1 ships. Still no token tie-ins ($LUX or $ZOLVA), still "paper trading only for now".
+
+## Reply with feedback and ideas (draft, replaces the feedback-only draft; owner sends)
+> Thanks for the quote, means a lot! Two things, feedback first:
+>
+> 1. Long MCP answers seem to get cut around 15K characters (our get_agent answer is ~75K, so the agent missed the last part). Showing the limit in the "Its own tools" panel would help.
+> 2. The create page didn't let us edit the drafted instructions before launch, so we fixed them in version 2.
+> 3. Our receipt says wallet_version 3, while the docs say version 4 for agents built since Nov 22. Probably just the docs.
+>
+> And ideas, since you asked: we already sell a backtest ($0.03) and a market scan ($0.02) per call over x402, in USDG on Robinhood Chain. If Zero Lux agents could pay x402 tools from their own wallet, within the run's cost limit, anyone could build a strategy backtester on Zero Lux with no keys at all, and your builders would get paid data sources as a feature. We'd happily be the first test case. Meanwhile we can add a couple more Zolva agents and write up this build as a bring-your-own-MCP example for your docs.
+>
+> Which of these sounds most useful to you?
