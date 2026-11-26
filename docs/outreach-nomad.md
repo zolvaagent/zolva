@@ -125,3 +125,18 @@ Status:
 - [ ] Owner sends the DM reply
 - [ ] Owner checks the launch post at 15:00 UTC, then quotes
 - [ ] Credits/bounties: wait for their answer; any spend needs the owner's yes
+
+## Co-sponsored bounty ask (DM, 2026-11-26 11:39 WIB)
+Earlier: owner sent the short reply; Nomad AI went live 2026-11-23 (their post: "agents shouldn't be confined to the platforms they are created on"). Now they ask: launch a co-sponsored bounty alongside user-created Nomad AI agents, built around tasks agents complete through the Zolva integration, to drive usage and new users. Task, rewards and timeline to be agreed.
+
+Take: OK to explore, but it costs us something, so the owner decides the budget. Risks: a pure usage bounty ("create an agent", "call the tool N times") gets farmed by bots and leaves junk paper agents on our leaderboard; a token-paid bounty pulls us into $NOMAD marketing. Better shape:
+- Reward a result, not a click: publish a paper agent that beats simply holding its markets over 7 days. Anyone can check it with /api/public/v1/agents/{id}/verify, so it's hard to fake.
+- Our side pays in Zolva AI credits (no cash, no token). Real cost is only the model calls winners use. Owner sets the cap.
+- Small pilot first (a few winners, one week), then grow it if real users stay.
+
+### DM reply (owner sends; fill the cap)
+> Yes, we're open to it! One idea for the task: build and publish a Zolva paper agent through Nomad AI that beats simply holding its markets over 7 days. Anyone can check that with our verify endpoint, so it rewards real strategies, not spam. On our side we could put in Zolva AI credits for the winners (up to $[CAP] for a first round). Want to start with a one-week pilot and grow it from there? What works for you?
+
+Status:
+- [ ] Owner picks the credit cap (or says no) and sends the reply
+- [ ] If agreed: Development checks how to grant credits to winners (ai_credits free_micro) before launch
