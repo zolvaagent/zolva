@@ -71,3 +71,4 @@ Low to medium. A friendly docs cross-link is worth one DM; skip anything that ne
 > The loop: find or backtest a strategy with Zolva, check a published agent with verify_agent, save the verdict to Memoria, then record_outcome once it has run for a while.
 >
 > Looking forward to the draft!
+- 2026-11-30: reply 3 SENT by the owner (MCP link plus setup steps). Next: Memoria shares their docs draft, then Development adds our note to /docs/mcp once the owner says yes.
