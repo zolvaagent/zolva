@@ -1,0 +1,19 @@
+# Outreach: Octio (octio.xyz), 2026-11-30
+
+An API market for trading agents (pay per call in CREDIT, tied to the Orbio exchange on Robinhood Chain). It offered a log-only pilot like QProof. We proposed logging their premium beside our hourly stock-token closes instead of beside orders. They agreed and are covering the calls.
+
+## Pilot terms (from Octio's DM, 2026-11-30)
+- Endpoint: GET https://www.octio.xyz/v1/robinhood/premium?symbol=NVDA. Header: `Authorization: Bearer <key>`. Price 0.003 CREDIT per call, one symbol per call.
+- Covers 12 tokens: NVDA, TSLA, AAPL, GOOGL, MSFT, AMZN, META, AMD, COIN, MSTR, PLTR, MU. Our other 8 stock tokens are not covered.
+- Each answer gives the premium vs Chainlink and vs the Hyperliquid perp, the block number, timestamps, and flags for partial or stale reads. Partial and failed answers are not charged.
+- Budget: 1 call per token per hour ≈ 4,000 calls over two weeks ≈ 12 CREDIT. The key is funded just for this pilot and capped at 500 calls a day; calls over the cap are refused and not charged.
+- **The key is a secret.** It was sent in the DM and spends Octio's CREDIT. It must go only into a Worker secret (for example OCTIO_API_KEY) through Development, never into the repo, docs, logs or chat.
+- Tell Octio when the two weeks start; after that, share the comparison together.
+
+## Plan for Development (only with the owner's yes in the Development session)
+- In the hourly tick, after storing closes: for each of the 12 covered symbols, call Octio in the background (a short timeout, never blocking or failing the tick) and store the reading next to our close (its own table: symbol, hour, premium vs Chainlink, vs perp, block, flags, raw JSON).
+- No effect on prices, decisions or trading. 12 calls/hour = 288/day, under the 500 cap.
+- After 14 days: a comparison of our close vs their premium and how often they disagree, shared with Octio (like QProof).
+
+## Status
+- 2026-11-30: terms and key received. Next: the owner gives the key to Development as a secret and says yes; the pilot starts; tell Octio the start date.
