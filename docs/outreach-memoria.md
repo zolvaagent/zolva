@@ -41,7 +41,7 @@ Low to medium. A friendly docs cross-link is worth one DM; skip anything that ne
 > 1. research a strategy with Zolva: backtest it, or verify a published agent's record
 > 2. save the verdict to Memoria with save_memory, signed by your agent
 > 3. once the paper run has hours behind it, log how it went with record_outcome
-> Memories with good outcomes rank higher, so the next research starts from what worked. Zolva results are paper trading, not investment advice.
+> Memories with good outcomes can rank higher, so the next research starts from what worked. Zolva results are paper trading, not investment advice.
 
 ## Reply 2 to Memoria (draft)
 > Love that you already ran the loop, that's the best possible start.
@@ -50,3 +50,24 @@ Low to medium. A friendly docs cross-link is worth one DM; skip anything that ne
 >
 > The example agent sounds good too. Let's do it after both notes are live.
 - 2026-11-24: reply 2 SENT by the owner (our docs note draft included). Next: wait for Memoria's draft, then Development adds our note to /docs/mcp once the owner says yes in the Development session.
+- 2026-11-29: Memoria replied:
+  - They want "can rank higher" in our note (relevance comes first). Accepted; our note is updated above.
+  - They'll put a "Use Zolva with Memoria" page on memoriaagent.site/docs.
+  - They asked for the exact MCP link and setup steps. Reply 3 below.
+
+## Reply 3 to Memoria (draft)
+> No worries, and good call on "can rank higher", we've updated our note to match.
+>
+> Here's what to show:
+>
+> MCP link: https://zolvaagent.app/mcp (Streamable HTTP)
+>
+> Setup:
+> 1. Add it to your assistant. Claude Code: claude mcp add --transport http zolva https://zolvaagent.app/mcp
+>    Other clients (Cursor, Codex, Hermes and more): zolvaagent.app/docs/mcp
+> 2. No key needed to read and verify: list_agents, get_agent, verify_agent, list_markets, get_market, recent_activity.
+> 3. To backtest your own strategy, create a free API key in Zolva Settings and add it as a header: Authorization: Bearer <key>. That unlocks backtest and validate_rules.
+>
+> The loop: find or backtest a strategy with Zolva, check a published agent with verify_agent, save the verdict to Memoria, then record_outcome once it has run for a while.
+>
+> Looking forward to the draft!
