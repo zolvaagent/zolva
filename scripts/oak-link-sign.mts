@@ -40,6 +40,12 @@ const request = JSON.parse(pasted) as {
 };
 const { domain, message } = request;
 
+// Oak 0.4.6 prints the request through its log sanitizer, which turns every URL into
+// "[redacted URL]", including the audience it signs over. On mainnet the audience is Oak's server
+// origin (OAK_SERVER_URL default in Oak's code); put it back so the signature matches what Oak checks.
+const OAK_SERVER_ORIGIN = "https://api.oakagentkit.org";
+message.audience = message.audience.split("[redacted URL]").join(OAK_SERVER_ORIGIN);
+
 // Refuse anything that is not exactly the identity request we expect.
 const checks: [string, boolean][] = [
   ["domain name is Oak Identity Link", domain.name === "Oak Identity Link"],
@@ -48,6 +54,7 @@ const checks: [string, boolean][] = [
   ["registry is the ERC-8004 IdentityRegistry", getAddress(domain.verifyingContract) === getAddress(IDENTITY_REGISTRY) && getAddress(message.registry) === getAddress(IDENTITY_REGISTRY)],
   [`agentId is #${ERC8004_AGENT_ID}`, BigInt(message.agentId) === BigInt(ERC8004_AGENT_ID)],
   ["agentWallet is Oak's local wallet", getAddress(message.agentWallet) === getAddress(OAK_AGENT_WALLET)],
+  ["audience is Oak's server", message.audience === OAK_SERVER_ORIGIN || message.audience.startsWith(`["${OAK_SERVER_ORIGIN}",`)],
   ["request has not expired", Number(message.expiresAt) > Date.now() / 1000],
 ];
 for (const [label, ok] of checks) console.log(`${ok ? "ok  " : "FAIL"} ${label}`);
