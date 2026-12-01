@@ -45,7 +45,11 @@ Fallback: `oak setup register` from the Oak wallet 0x6209. Needs a little ETH on
 
 ## DM draft (send after step 4 works)
 
-> Hey Oak team! Quick update: Zolva (ERC-8004 #25650) is now a registered Oak agent. Just ran our first Roots Report, really handy. No ask for now. If your audit-track timing ever lines up for us, we'd love to pick the integration conversation back up. Keep building 🌳
+> Hey Oak team! Quick update: Zolva (ERC-8004 #25650) is now a registered Oak agent. Just ran our first Roots Report, really handy.
+>
+> Small thing we hit on 0.4.6 in case it helps: `oak setup link` prints the EIP-712 request through the log sanitizer, so the audience shows as "[redacted URL]" and a signature over the printed JSON fails with "does not own that agent ID". Signing with https://api.oakagentkit.org as the audience worked. Also on Windows, `oak connect claude` can't launch `oak` (it needs `oak.cmd`).
+>
+> No ask for now. If the timing ever lines up, we'd love to pick the integration chat back up. Keep building 🌳
 
 ## Log
 
@@ -53,3 +57,11 @@ Fallback: `oak setup register` from the Oak wallet 0x6209. Needs a little ETH on
 - 2026-12-01: Owner: "Ya, link #25650". Updated to 0.4.6 (`npm.cmd`; PowerShell blocks `.ps1` shims, so use `npm.cmd` / `oak.cmd`). `oak connect claude` fails on Windows (it spawns `oak` without `.cmd`), so Oak was added by hand at user scope: `claude mcp add oak --scope user -- node <npm root>/@oakagentkit/addon/build/dist/cli.js mcp` (undo: `claude mcp remove oak -s user`). Status: Connected.
 - Signing: #25650's owner key exists only as SWAP_FEE_WALLET_KEY in `.dev.vars`, so `scripts/oak-link-sign.mts` (owner runs it) signs Oak's request. It refuses anything but an Oak Identity Link for #25650 on the IdentityRegistry, bound to Oak wallet 0x6209, unexpired. Prints only the signature. Flow: tab A `oak.cmd setup link 25650` -> copy the JSON -> tab B `node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/oak-link-sign.mts`, paste -> copy signature into tab A's hidden prompt. Within 5 minutes.
 - First try failed ("This wallet does not own that agent ID"): Oak 0.4.6 prints the request through its log sanitizer, which turns the audience (`https://api.oakagentkit.org`) into "[redacted URL]", so the signed message differed. The script now puts the origin back and checks it. Worth mentioning to Oak as a friendly bug report.
+- 2026-12-01: LINKED. Oak: "Your agent ID #25650 is linked on Robinhood Chain" (status not_submitted = no transaction, $0). Zolva is now a registered Oak agent.
+- 2026-12-01: First Roots Report on ZOLVA (`oak call roots_report '{"token":"0x8e04…681f"}'`), free, block 127,083,748:
+  - Early buyers: 30 wallets bought 39.8% in the first 30 s (reference under 10%); 3 brand-new wallets; at least 2 funded from a busy funding wallet.
+  - Creator: no ETH funding in the 30 days before launch; no other Pons launches found (partial scan).
+  - Linked holders: none found (scan incomplete). Sellable: yes (Pons pool). Liquidity custody: not available.
+  - Sell fee 3% (ref ≤3%). Creator share 0% (ref <5%). Top 10 hold 28.2% (ref <30%). Liquidity depth $7k (ref ≥$5k).
+  - Facts only, not a verdict. The early-buyer line is the one number above Oak's reference; don't quote the report publicly without the owner deciding how.
+- Next: owner sends the DM above (not sent yet).
