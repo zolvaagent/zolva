@@ -64,4 +64,5 @@ Fallback: `oak setup register` from the Oak wallet 0x6209. Needs a little ETH on
   - Linked holders: none found (scan incomplete). Sellable: yes (Pons pool). Liquidity custody: not available.
   - Sell fee 3% (ref ≤3%). Creator share 0% (ref <5%). Top 10 hold 28.2% (ref <30%). Liquidity depth $7k (ref ≥$5k).
   - Facts only, not a verdict. The early-buyer line is the one number above Oak's reference; don't quote the report publicly without the owner deciding how.
-- 2026-12-01: Owner approved the DM as drafted (with the bug notes) and is sending it. Next: wait for Oak's reply. No paid audit, no partnership wording, no token tie-in.
+- 2026-12-01: Owner approved the DM as drafted (with the bug notes) and is sending it.
+- 2026-12-01: DM SENT by the owner. Next: wait for Oak's reply. No paid audit, no partnership wording, no token tie-in.
