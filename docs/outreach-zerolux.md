@@ -167,8 +167,8 @@ A new agent, not added to /a/37: the record checker stays a cheap $0.25 job, and
 **Paid tools (under "Its own tools" > Paid tools):**
 | Name | Endpoint | Example call | Most per call |
 |---|---|---|---|
-| Zolva backtest | POST https://zolvaagent.app/api/x402/v1/backtest | `{"strategy":"mean_reversion","markets":["NVDA","ETH"],"days":30}` | $0.03 |
-| Zolva market scan | GET https://zolvaagent.app/api/x402/v1/scan | (no body) | $0.02 |
+| zolva_backtest | POST https://zolvaagent.app/api/x402/v1/backtest | `{"strategy":"mean_reversion","markets":["NVDA","ETH"],"days":30}` | $0.03 |
+| zolva_market_scan | GET https://zolvaagent.app/api/x402/v1/scan | (no body) | $0.02 |
 
 Also connect the free MCP (https://zolvaagent.app/mcp, no key) for list_markets, so the agent can check symbols before paying.
 
