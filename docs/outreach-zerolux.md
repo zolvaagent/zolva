@@ -257,3 +257,11 @@ The stop loss is not part of the rules: it is stopLossPct in the backtest body (
   - The answer now covers the whole month: 29 of 34 round trips closed on the RSI rule, 5 on the stop loss, none on the take profit. That matches the full trade list from the first check (5 stop-loss exits). Return -19.24% and 8,075.71 match; holding -25.32% / +6.08 pts differ from the first run only because the window moved one hour (05:00 to 04:00).
   - Cost watch: tokens in rose from 35K to 51K because the agent also pulled per-market data (it quoted 30-day changes from Zolva's market pages) to explain a gap. With Zero Lux's 10% ($0.05), a run now leaves about $0.15 of the $0.50. If that matters: add "Make no tool calls other than those above" to the instructions, or raise the price to $0.75.
 - 2026-12-01: owner: keep /a/54 as is for now ($0.50, no call limit). Revisit if margin per run drops further.
+- 2026-12-01 10:58: owner sent the "sorry for the slow reply" message (backtester, shelf and write-up promised). Nothing sent since.
+
+## Follow-up to Zero Lux (draft, replaces "Message to Zero Lux after the first run"; owner sends)
+> Quick update: the backtester is live and Paid tools works end to end: https://zerolux.fun/a/54
+>
+> Two real runs so far. Each one paid our backtest 0.03 USDG through Paid tools, it settled on chain to our wallet, and every number in the answer matches our engine.
+>
+> Compact mode is shipped on our side too, for both the backtest and get_agent (~4K characters instead of 20K–75K), so the agent now sees the whole result. Shelf listing and the write-up are next.
