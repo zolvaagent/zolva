@@ -17,3 +17,4 @@ An API market for trading agents (pay per call in CREDIT, tied to the Orbio exch
 
 ## Status
 - 2026-11-30: terms and key received. Next: the owner gives the key to Development as a secret and says yes; the pilot starts; tell Octio the start date.
+- 2026-12-01: pilot LIVE since 2026-11-30 15:00 UTC (commit d8922e3, on main). By 12-01 01:00 UTC: 99 readings, 0 failed, about 0.8 s average. **9 symbols logged** (AAPL AMZN GOOGL META MSTR MU NVDA PLTR TSLA). MSFT, AMD and COIN are not in our token list, so 9 calls/hour (216/day, under the 500 cap). The two weeks end about 2026-12-14 15:00 UTC. Next: tell Octio the start time; compare after day 14.
