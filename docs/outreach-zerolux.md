@@ -268,7 +268,7 @@ The stop loss is not part of the rules: it is stopLossPct in the backtest body (
 - 2026-12-01: follow-up sent by the owner. Next: shelf listing.
 - 2026-12-01: **listed on the Zero Lux tool shelf** (zerolux.fun/tools), signed by the owner with the payTo wallet 0x3042…9c5d: zolva_backtest (id 24972890823af86e, POST, $0.03) and zolva_market_scan (id 984294a2ee976030, GET, $0.02). They are the only two tools on the shelf. Earnings per listing: GET https://zerolux.fun/api/shelf/{id}. Next: the markdown write-up for their docs.
 - 2026-12-01: write-up drafted for Zero Lux docs: docs/outreach-assets/zerolux-writeup.md (both agents, settings, receipts, 7 lessons). Waiting for the owner to review before sending.
-- 2026-12-01: owner approved the write-up as is ("OK, send as is"). Sent as two DMs: a short intro, then the raw markdown.
+- 2026-12-01: owner approved the write-up as is ("OK, send as is"). Sent as one DM: X DMs accept the .md file as an attachment, with the intro as its message.
 
-## Write-up intro DM (owner sends, then pastes docs/outreach-assets/zerolux-writeup.md as the next message)
-> As promised, the write-up. It covers both agents (bring-your-own MCP and paid tools), the settings, real receipt numbers and seven things we learned building them. Markdown below, so you can drop it straight into your docs. Edit anything you like.
+## Write-up intro DM (owner sends with docs/outreach-assets/zerolux-writeup.md attached)
+> As promised, the write-up. It covers both agents (bring-your-own MCP and paid tools), the settings, real receipt numbers and seven things we learned building them. It's markdown, so you can drop it straight into your docs. Edit anything you like.
