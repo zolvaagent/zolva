@@ -13,3 +13,4 @@
 
 ## Status
 - 2026-12-01: researched, DM drafted; the owner is sending it.
+- 2026-12-01: the owner is approaching Wafermap.
