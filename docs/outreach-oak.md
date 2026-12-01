@@ -50,3 +50,5 @@ Fallback: `oak setup register` from the Oak wallet 0x6209. Needs a little ETH on
 ## Log
 
 - 2026-12-01: Docs read, existing install found, link path recommended. Waiting on the owner's yes for steps 1-3.
+- 2026-12-01: Owner: "Ya, link #25650". Updated to 0.4.6 (`npm.cmd`; PowerShell blocks `.ps1` shims, so use `npm.cmd` / `oak.cmd`). `oak connect claude` fails on Windows (it spawns `oak` without `.cmd`), so Oak was added by hand at user scope: `claude mcp add oak --scope user -- node <npm root>/@oakagentkit/addon/build/dist/cli.js mcp` (undo: `claude mcp remove oak -s user`). Status: Connected.
+- Signing: #25650's owner key exists only as SWAP_FEE_WALLET_KEY in `.dev.vars`, so `scripts/oak-link-sign.mts` (owner runs it) signs Oak's request. It refuses anything but an Oak Identity Link for #25650 on the IdentityRegistry, bound to Oak wallet 0x6209, unexpired. Prints only the signature. Flow: tab A `oak.cmd setup link 25650` -> copy the JSON -> tab B `node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/oak-link-sign.mts`, paste -> copy signature into tab A's hidden prompt. Within 5 minutes.
