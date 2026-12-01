@@ -250,3 +250,4 @@ The stop loss is not part of the rules: it is stopLossPct in the backtest body (
 > Quick update: Paid tools works end to end. Our backtester ran a real paid call through it, the 0.03 USDG settled on chain to our wallet, and every number on the receipt and in the answer matches our engine.
 >
 > One rough edge, on our side not yours: our backtest answer is about 20K characters, so the agent only sees the first 8K. It handled it well and said what it could not see. We'll add a compact mode on our end. Agent is here if you want to try it: https://zerolux.fun/a/54
+- 2026-12-01: compact mode for the x402 backtest and get_agent sent to Development (owner: "Yes, send to Dev"). When it ships, switch both Zero Lux agents' instructions to compact (signed save, no gas).
