@@ -267,3 +267,4 @@ The stop loss is not part of the rules: it is stopLossPct in the backtest body (
 > Compact mode is shipped on our side too, for both the backtest and get_agent (~4K characters instead of 20K–75K), so the agent now sees the whole result. Shelf listing and the write-up are next.
 - 2026-12-01: follow-up sent by the owner. Next: shelf listing.
 - 2026-12-01: **listed on the Zero Lux tool shelf** (zerolux.fun/tools), signed by the owner with the payTo wallet 0x3042…9c5d: zolva_backtest (id 24972890823af86e, POST, $0.03) and zolva_market_scan (id 984294a2ee976030, GET, $0.02). They are the only two tools on the shelf. Earnings per listing: GET https://zerolux.fun/api/shelf/{id}. Next: the markdown write-up for their docs.
+- 2026-12-01: write-up drafted for Zero Lux docs: docs/outreach-assets/zerolux-writeup.md (both agents, settings, receipts, 7 lessons). Waiting for the owner to review before sending.
