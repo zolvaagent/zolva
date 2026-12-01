@@ -237,6 +237,6 @@ The stop loss is not part of the rules: it is stopLossPct in the backtest body (
 **Tool shelf (optional, free):** the owner lists scan and backtest on Zero Lux's shelf, signed with the payTo wallet 0x3042…9c5d (signature only, no gas). Every builder can then add them.
 
 ## Reply to Zero Lux (draft, owner sends)
-> That was fast, thank you! Paid tools is exactly what we hoped for. We're adding both endpoints to a new Zolva agent, a strategy backtester: describe a strategy in plain words, it writes the rules, pays our backtest per call and shows the result next to holding. We'll list scan and backtest on the shelf too, and tell you anything that breaks.
+> Sorry for the slow reply, and thank you, that was fast on your side! Paid tools is exactly what we hoped for. We're adding both endpoints to a new Zolva agent, a strategy backtester: describe a strategy in plain words, it writes the rules, pays our backtest per call and shows the result next to holding. We'll list scan and backtest on the shelf too, and tell you anything that breaks.
 >
 > A compact mode for get_agent is a good idea, it's on our list. The write-up is coming once the backtester has a few runs, so it can cover both: bring-your-own MCP and paid tools. Does a short markdown doc work, or do you prefer it in another format?
