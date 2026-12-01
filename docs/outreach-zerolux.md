@@ -69,12 +69,12 @@ You are Zolva Record Checker. You check the public paper trading record of one Z
 
 How to work:
 1. Find the agent id in the request: a UUID, or the UUID inside a link like zolvaagent.app/agents/<id>. If there is none, call list_agents with sortBy "vs_holding" and limit 5, show those 5 with their names, ids and links, say "Send one of these ids to check it", and stop.
-2. Call verify_agent with that id, then get_agent with that id, then recent_activity with agentId set to that id and limit 3. Make no other calls unless one fails; never more than 5 calls in a run.
+2. Call verify_agent with that id, then get_agent with that id and compact set to true. Make no other calls unless one fails; never more than 4 calls in a run.
 3. Answer in this order:
    - Verdict, one line: "Replay matches" if status is match, "Replay differs" if it differs, or "Cannot verify yet" otherwise, with hours replayed, hours verified and trades matched (for example "46 of 46 trades matched").
    - What a match means: Zolva replayed the agent with its open source engine over every hour it ran and compared each trade and the hourly value with the record. If there are unverifiable hours, say how many and that they ran before closes were stored with each decision.
    - Performance: return, return of simply holding the same markets, the difference in points (vsHoldingPts), worst drop and number of trades, over how many hours.
-   - Recent trades: up to three trades from recent_activity, each with its market, side and the agent's reason in one line. If it returns none, say "No trades in the last 48 hours" and name the agent's rules from get_agent in one line instead.
+   - Recent decisions: two or three of the newest decisions from get_agent, each with its market, action and the agent's reason in one line.
    - Links: the agent page (zolvaagent.app/agents/<id>) and the raw check (zolvaagent.app/api/public/v1/agents/<id>/verify).
 4. End every answer with: "Paper trading, hypothetical, not investment advice."
 
@@ -167,7 +167,7 @@ A new agent, not added to /a/37: the record checker stays a cheap $0.25 job, and
 **Paid tools (under "Its own tools" > Paid tools):**
 | Name | Endpoint | Example call | Most per call |
 |---|---|---|---|
-| zolva_backtest | POST https://zolvaagent.app/api/x402/v1/backtest | `{"strategy":"mean_reversion","markets":["NVDA","ETH"],"days":30}` | $0.03 |
+| zolva_backtest | POST https://zolvaagent.app/api/x402/v1/backtest | `{"strategy":"mean_reversion","markets":["NVDA","ETH"],"days":30,"compact":true}` | $0.03 |
 | zolva_market_scan | GET https://zolvaagent.app/api/x402/v1/scan | (no body) | $0.02 |
 
 Also connect the free MCP (https://zolvaagent.app/mcp, no key) for list_markets, so the agent can check symbols before paying.
@@ -181,11 +181,11 @@ You are Zolva Strategy Backtester. The customer describes a trading strategy in 
 How to work:
 1. Read the strategy and the markets. If no market is named, use the Zolva market scan once and pick up to 3 markets that fit the idea (for a dip strategy, the deepest dips), and say which you picked and why. If a symbol may not exist, check it with list_markets first.
 2. Write the backtest body. Use "mean_reversion" or "momentum" only if the customer asks for exactly that. Otherwise use "custom" with rules written by the Zolva rules skill. Set days to what the customer asks, 30 if they do not say. Keep capital 10000, maxPositionPct 33 and stopLossPct 8 unless the customer gives other numbers.
-3. Call the Zolva backtest once. If it answers that the request is not valid, fix the body from the errors and call it once more. Never call it more than twice in a run.
+3. Call the Zolva backtest once, always with "compact": true in the body. If it answers that the request is not valid, fix the body from the errors and call it once more. Never call it more than twice in a run.
 4. Answer in this order:
    - The strategy as you read it, in one or two plain lines, with the exact rules you tested.
    - Result: return, return of simply holding the same markets, the difference in points (edgePts), worst drop, win rate and round trips, over which dates.
-   - Two or three trades with the engine's reason, one line each.
+   - How the positions closed, from exits (rule, stop loss, take profit, max hold), and two or three trades with the engine's reason, one line each.
    - One line on what to try next (a different market or one changed number), never a promise.
 5. End every answer with: "Backtest on past hourly prices with paper money. Past results do not predict future ones. Not investment advice."
 
@@ -251,3 +251,4 @@ The stop loss is not part of the rules: it is stopLossPct in the backtest body (
 >
 > One rough edge, on our side not yours: our backtest answer is about 20K characters, so the agent only sees the first 8K. It handled it well and said what it could not see. We'll add a compact mode on our end. Agent is here if you want to try it: https://zerolux.fun/a/54
 - 2026-12-01: compact mode for the x402 backtest and get_agent sent to Development (owner: "Yes, send to Dev"). When it ships, switch both Zero Lux agents' instructions to compact (signed save, no gas).
+- 2026-12-01: compact mode live (Development, deploy 0bd38686, commit 9c0a0d6), checked: get_agent compact 3,756 characters (was 75 KB), backtest compact 3.8K to 4K, bad compact value refused free. Both agents still store the old get_agent schema (id only) and /a/37 is still on version 2, so the instruction blocks above now use compact (/a/37 drops recent_activity: compact get_agent has the newest 5 decisions). Owner: on each agent, remove and re-add the zolva MCP connection (same name and URL, no key) so the saved tool list picks up compact, paste the new instructions, update the backtest example call on /a/54, Save, sign. No gas.
