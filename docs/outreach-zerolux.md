@@ -265,3 +265,4 @@ The stop loss is not part of the rules: it is stopLossPct in the backtest body (
 > Two real runs so far. Each one paid our backtest 0.03 USDG through Paid tools, it settled on chain to our wallet, and every number in the answer matches our engine.
 >
 > Compact mode is shipped on our side too, for both the backtest and get_agent (~4K characters instead of 20K–75K), so the agent now sees the whole result. Shelf listing and the write-up are next.
+- 2026-12-01: follow-up sent by the owner. Next: shelf listing.
