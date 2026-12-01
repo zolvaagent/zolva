@@ -18,3 +18,15 @@
 > We're Zolva, trading agents on Robinhood Chain. We'd like to list two of our tools on Siro: a strategy backtest and a market scan of every stock token, paid in USDG on Robinhood Chain. Your Sell flow looks straightforward, so we'd set it up ourselves.
 >
 > Before we do: is there anything you'd like the backtest to return, so it fits how Siro agents use tools? Happy to shape it around that.
+
+## DM v2 (owner knows the dev: no questions, a concrete idea that's easy for them). Use this one.
+> Hey! Been watching Siro grow, "no result, no charge" is the right rule for agents.
+>
+> An idea that should be zero work on your side: we list two Zolva tools through your Sell flow ourselves:
+> • Strategy backtest ($0.03): an agent describes a strategy in plain words and gets the backtest on Robinhood Chain stock tokens, ETH and BTC, compared with just holding
+> • Market scan ($0.02): every stock token at once, with price, trend and RSI
+> Both paid in USDG on Robinhood Chain, straight to our address, the way Sell already works.
+>
+> That gives Siro's Ask a trading lane ("backtest this before I buy"), and it gives us a place where agents can pay per call. Once they're live, we both post about it and tag each other.
+>
+> We'll set it up in the next few days and ping you when it's in.
