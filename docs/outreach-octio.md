@@ -24,3 +24,10 @@ An API market for trading agents (pay per call in CREDIT, tied to the Orbio exch
 > Quick update: the pilot is live since Nov 30, 15:00 UTC. One reading per token per hour, and every call has come back clean so far. We're logging 9 of your 12 tokens, since MSFT, AMD and COIN aren't on our list.
 >
 > First 12 hours already tell a story: the average gap between the stock tokens and Chainlink was about 0.21%, the biggest 0.96% on MSTR, all overnight. We'd like to post that now, tagging you, and you quote it. Then a fuller comparison once the two weeks are in. Does that work?
+
+## Reply to Octio v2 (owner: they post, we quote; we are the bigger account here). Use this one.
+> Quick update: the pilot is live since Nov 30, 15:00 UTC. One reading per token per hour, and every call has come back clean so far. We're logging 9 of your 12 tokens, since MSFT, AMD and COIN aren't on our list.
+>
+> First 12 hours already tell a story: the average gap between the stock tokens and Chainlink was about 0.21%, the biggest 0.96% on MSTR, all overnight.
+>
+> Feel free to announce the pilot with those numbers and tag us, we'll quote it. Then a fuller comparison once the two weeks are in.
