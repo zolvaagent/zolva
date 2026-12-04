@@ -38,6 +38,14 @@ const commit = (hash: string) => ({
 
 export const DEVLOG: DevlogEntry[] = [
   {
+    id: "2026-12-04-portfolio-tested-single-coin-proof",
+    date: "2026-12-04",
+    area: "Research",
+    title: "The Vol Trend portfolio is Tested, and single coin agents get proof pages",
+    body: "Research added the Vol Trend portfolio to its Tested list: all six Lighter perps (BTC, ETH, SOL, XRP, NEAR, ZEC) as one portfolio, long only or long and short, at 1x or 2x. 3x stays an Experiment, because its worst drops of 29 to 31% sit at or over the 30% limit. The single coin Vol Trend agents now have proof pages too, each next to Research's fixed backtest figures for its own coin, for example SOL long only: +19% a year, worst drop 20%, 5 of 6 years up. The figures are stored as Research wrote them and never recomputed; agents Research gave no figures for, such as the open interest test agents, have no proof page.",
+    sources: [commit("86855f0"), { label: "Research notes", href: "https://github.com/zolvaagent/zolva/blob/main/docs/perps-research.md" }],
+  },
+  {
     id: "2026-12-03-verified-live-badge",
     date: "2026-12-03",
     area: "Real money",
