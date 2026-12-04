@@ -215,14 +215,14 @@
     const lastIndex = options.toIndex ?? options.tokens[0].closes.length - 1;
     const maxShare = options.maxPositionPct / 100;
     const stopDistance = options.stopLossPct / 100;
-    // Leveraged shorts (bounce short on perps only): a position of leverage x the margin put in,
+    // Leverage (perps only: bounce short's shorts, custom rules' longs and shorts): a position of leverage x the margin put in,
     // stopped at the stop or liquidated earlier at LIQUIDATION_LOSS of the margin.
     // Lab portfolio (custom rules + volatility sizing on perps): equal sleeves, every position margined
     // at `leverage` x its margin, longs and shorts. See AgentParams.portfolio in lib/engine/engine.ts.
     const portfolio = custom && sizing && perps ? options.portfolio : undefined;
     const leverage = portfolio
       ? Math.min(PORTFOLIO_MAX_LEVERAGE, Math.max(1, portfolio.leverage))
-      : options.strategy === "bounce_short" && perps
+      : (options.strategy === "bounce_short" || custom) && perps
         ? Math.max(1, options.leverage || 1)
         : 1;
     const sleeves = portfolio ? Math.max(1, options.tokens.length) : 1;
@@ -230,8 +230,7 @@
       const wanted = wantedShare(sizing, window, maxShare);
       return { share: wanted.share / sleeves, volatility: wanted.volatility };
     };
-    const shortStop = Math.min(stopDistance, LIQUIDATION_LOSS / leverage);
-    const longStop = shortStop;
+    const leveredStop = Math.min(stopDistance, LIQUIDATION_LOSS / leverage);
 
     let cash = options.capital;
     const positions = {}; // symbol -> { quantity, entryPrice, openedIndex, side? "short" }
@@ -296,7 +295,7 @@
           continue;
         }
 
-        if (position && position.side === "short" && price >= (position.stopPrice ?? position.entryPrice) * (1 + (position.margin !== undefined ? shortStop : stopDistance))) {
+        if (position && position.side === "short" && price >= (position.stopPrice ?? position.entryPrice) * (1 + (position.margin !== undefined ? leveredStop : stopDistance))) {
           cash += cover(trades, index, token.symbol, position, price, "stop_loss", cost);
           delete positions[token.symbol];
           const liquidated = position.margin !== undefined && LIQUIDATION_LOSS / leverage < stopDistance;
@@ -310,7 +309,7 @@
           continue;
         }
 
-        if (position && position.side !== "short" && price <= (position.stopPrice ?? position.entryPrice) * (1 - (position.margin !== undefined ? longStop : stopDistance))) {
+        if (position && position.side !== "short" && price <= (position.stopPrice ?? position.entryPrice) * (1 - (position.margin !== undefined ? leveredStop : stopDistance))) {
           cash += sell(trades, index, token.symbol, position, price, "stop_loss", cost);
           delete positions[token.symbol];
           const liquidated = position.margin !== undefined && LIQUIDATION_LOSS / leverage < stopDistance;
@@ -324,8 +323,26 @@
           continue;
         }
 
-        // Custom exits that do not depend on indicators: take profit and max holding time.
-        if (custom && position) {
+        // Custom exits that do not depend on indicators: take profit and max holding time. A short's
+        // take profit is the price this far below its first entry; it is covered, not sold.
+        if (custom && position && position.side === "short") {
+          const takeProfit = options.rules.takeProfitPct;
+          const maxHold = options.rules.maxHoldHours;
+          const base = position.stopPrice ?? position.entryPrice;
+          if (takeProfit && price <= base * (1 - takeProfit / 100)) {
+            cash += cover(trades, index, token.symbol, position, price, "take_profit", cost);
+            delete positions[token.symbol];
+            decisions.push({ symbol: token.symbol, action: "cover", reasoning: `Take profit hit: ${formatPercent(price / base - 1)} from the short entry. Covering everything.` });
+            continue;
+          }
+          if (maxHold && index - position.openedIndex >= maxHold) {
+            cash += cover(trades, index, token.symbol, position, price, "max_hold", cost);
+            delete positions[token.symbol];
+            decisions.push({ symbol: token.symbol, action: "cover", reasoning: `Held for ${maxHold} hours, the maximum. Covering.` });
+            continue;
+          }
+        }
+        if (custom && position && position.side !== "short") {
           const takeProfit = options.rules.takeProfitPct;
           const maxHold = options.rules.maxHoldHours;
           if (takeProfit && price >= position.entryPrice * (1 + takeProfit / 100)) {
@@ -402,7 +419,7 @@
             continue;
           }
           cash -= notional;
-          if (portfolio) {
+          if (portfolio || leverage > 1) {
             const exposure = notional * leverage;
             const quantity = exposure / price;
             positions[token.symbol] = { quantity, entryPrice: price, openedIndex: index, margin: notional - exposure * cost, stopPrice: price };
@@ -676,15 +693,15 @@
 
   const INDICATORS = {
     price: { label: "Price", unit: "price", periods: null },
-    sma: { label: "Average", unit: "price", periods: [12, 24, 48, 72] },
-    high: { label: "Highest", unit: "price", periods: [12, 24, 48, 72] },
-    low: { label: "Lowest", unit: "price", periods: [12, 24, 48, 72] },
-    change: { label: "Change", unit: "pct", periods: [1, 4, 12, 24, 48, 72] },
+    sma: { label: "Average", unit: "price", periods: [12, 24, 48, 72, 168] },
+    high: { label: "Highest", unit: "price", periods: [12, 24, 48, 72, 168] },
+    low: { label: "Lowest", unit: "price", periods: [12, 24, 48, 72, 168] },
+    change: { label: "Change", unit: "pct", periods: [1, 4, 12, 24, 48, 72, 168] },
     zscore: { label: "Z score", unit: "z", periods: [24, 48, 72, 96] },
     rsi: { label: "RSI", unit: "rsi", periods: [14, 24] },
   };
 
-  // Lab only, never offered in the Studio: 7 day average perps funding (% a year) and the open
+  // Perps agents only: 7 day average perps funding (% a year). Lab only, never offered in the Studio: the open
   // interest change over `hours` (%).
   function indicatorMeta(kind) {
     if (kind === "funding7d") return { label: "7d funding", unit: "pct", periods: null };
@@ -823,8 +840,15 @@
     }
     const hasPosition = held === true;
     const group = hasPosition ? rules.exit : rules.entry;
-    if (!group.conditions.length) {
+    const shortsToo = !hasPosition && rules.shortEntry && rules.shortEntry.conditions.length > 0;
+    if (!group.conditions.length && !shortsToo) {
       return { action: "hold", reasoning: "Holding until take profit, stop loss or max holding time." };
+    }
+    // A short only agent (perps) has no buy rules: flat, it only checks its short rules.
+    if (!group.conditions.length) {
+      const onlyShortChecks = rules.shortEntry.conditions.map((condition) => checkCondition(condition, window, inputs));
+      const onlyShortMet = rules.shortEntry.join === "all" ? onlyShortChecks.every((check) => check.met) : onlyShortChecks.some((check) => check.met);
+      return onlyShortMet ? { action: "short", reasoning: "Short rule met. Shorting." } : { action: "hold", reasoning: "Waiting for a short." };
     }
     const checks = group.conditions.map((condition) => checkCondition(condition, window, inputs));
     const met = group.join === "all" ? checks.every((check) => check.met) : checks.some((check) => check.met);
@@ -855,7 +879,8 @@
   function describeSide(side, value, unit) {
     if (side.kind === "value") return formatUnit(unit, value);
     const meta = indicatorMeta(side.kind);
-    const name = side.hours ? `${side.hours}h ${meta.label.toLowerCase()}` : meta.label.toLowerCase();
+    // funding7d carries hours 168 for the lookback only; its label already says 7d.
+    const name = side.hours && side.kind !== "funding7d" ? `${side.hours}h ${meta.label.toLowerCase()}` : meta.label.toLowerCase();
     const offset = side.offsetPct ? ` ${side.offsetPct > 0 ? "+" : "−"}${Math.abs(side.offsetPct)}%` : "";
     return `${name}${offset} ${formatUnit(meta.unit, value)}`;
   }

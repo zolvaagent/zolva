@@ -27,16 +27,23 @@ export function describeAgent(params: AgentParams, options: SummaryOptions): str
   if (params.strategy === "dca") return [...lines, ...dcaLines(params, options)];
   lines.push(...strategyLines(params));
 
-  if (params.rules?.takeProfitPct) lines.push(`Take profit: sells everything ${pct(params.rules.takeProfitPct)} above the entry price.`);
-  if (params.rules?.maxHoldHours) lines.push(`Sells after holding a market for ${hours(params.rules.maxHoldHours)}.`);
-
   const shorts = params.strategy === "spike_fade" || params.strategy === "bounce_short" || params.strategy === "dip_fade" || Boolean(params.rules?.shortEntry?.conditions.length);
-  const longs = params.strategy !== "spike_fade" && params.strategy !== "bounce_short";
+  // Custom rules with short rules and no buy rules only short.
+  const longs = params.strategy !== "spike_fade" && params.strategy !== "bounce_short" && !(params.rules && !params.rules.entry.conditions.length && shorts);
+  const ruleShorts = Boolean(params.rules?.shortEntry?.conditions.length);
+  if (params.rules?.takeProfitPct) {
+    if (longs) lines.push(`Take profit: sells everything ${pct(params.rules.takeProfitPct)} above the entry price.`);
+    if (ruleShorts) lines.push(`Take profit on a short: covers everything ${pct(params.rules.takeProfitPct)} below the short price.`);
+  }
+  if (params.rules?.maxHoldHours) lines.push(`${ruleShorts ? "Closes a position" : "Sells"} after holding a market for ${hours(params.rules.maxHoldHours)}.`);
+
   if (longs) lines.push(`Stop loss: sells everything ${pct(params.stopLossPct)} below the entry price.`);
   if (shorts) lines.push(`Stop loss: covers everything ${pct(params.stopLossPct)} above the short price.`);
-  const leverage = params.strategy === "bounce_short" && perps ? Math.max(1, params.leverage ?? 1) : 1;
+  // Same scope as the engine: bounce short's shorts, and custom rules' longs and shorts, on perps.
+  const leverage = (params.strategy === "bounce_short" || (params.strategy === "custom" && !(params.sizing && params.portfolio))) && perps ? Math.max(1, params.leverage ?? 1) : 1;
   if (leverage > 1) {
-    lines.push(`Shorts at ${leverage}x: a position is ${leverage} times the cash it puts in, and is closed once it has lost ${pct(LIQUIDATION_LOSS * 100)} of that cash (a ${pct((LIQUIDATION_LOSS / leverage) * 100)} move against it).`);
+    const what = params.strategy === "bounce_short" ? "Shorts" : "Positions";
+    lines.push(`${what} at ${leverage}x: a position is ${leverage} times the cash it puts in, and is closed once it has lost ${pct(LIQUIDATION_LOSS * 100)} of that cash (a ${pct((LIQUIDATION_LOSS / leverage) * 100)} move against it).`);
   }
 
   if (params.strategy === "custom" && params.sizing && params.portfolio && perps) {

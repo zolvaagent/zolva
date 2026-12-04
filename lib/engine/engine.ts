@@ -71,8 +71,9 @@ export type AgentParams = {
   /** Where the agent trades: Uniswap stock and crypto tokens (default) or Lighter perps. */
   venue?: Venue;
   /**
-   * Leverage of a short, 1 or more (default 1). Only bounce_short on perps uses it (the database
-   * refuses it elsewhere): a short then opens a position of leverage x the margin it puts in.
+   * Leverage, 1 or more (default 1). Only perps agents use it: bounce_short (its shorts) and custom
+   * rules (longs and shorts); the database refuses it elsewhere and caps user agents at
+   * USER_MAX_LEVERAGE. A position then is leverage x the margin it puts in.
    */
   leverage?: number;
   /**
@@ -127,8 +128,10 @@ function wantedShare(sizing: VolTargetSizing, window: number[], maxShare: number
   return { share: volatility > 0 ? Math.min(maxShare, sizing.targetPct / 100 / volatility) : maxShare, volatility };
 }
 
-/** Share of the margin a leveraged short may lose before it is liquidated. */
+/** Share of the margin a leveraged position may lose before it is liquidated. */
 export const LIQUIDATION_LOSS = 0.95;
+/** Most leverage a user's paper perps agent may use (the Lab's bounce short may use more). */
+export const USER_MAX_LEVERAGE = 3;
 
 export type Position = {
   quantity: number;
@@ -141,9 +144,9 @@ export type Position = {
    */
   side?: "short";
   /**
-   * Set for a leveraged short, and for both sides in a Lab portfolio: the cash it locked after the
-   * opening cost. A short is worth margin + quantity x (entryPrice - price), a long
-   * margin + quantity x (price - entryPrice), never below zero (instead of the unlevered formulas).
+   * Set only for a leveraged position: the cash it locked after the opening cost. A leveraged short
+   * is worth margin + quantity x (entryPrice - price), a leveraged long margin + quantity x
+   * (price - entryPrice), never below zero, instead of the 1x formulas. Funding moves the margin.
    */
   margin?: number;
   /**
@@ -254,7 +257,7 @@ export function runHour(
   const portfolio = rules && sizing && params.venue === "perps" ? params.portfolio : undefined;
   const leverage = portfolio
     ? Math.min(PORTFOLIO_MAX_LEVERAGE, Math.max(1, portfolio.leverage))
-    : params.strategy === "bounce_short" && params.venue === "perps"
+    : (params.strategy === "bounce_short" || params.strategy === "custom") && params.venue === "perps"
       ? Math.max(1, params.leverage ?? 1)
       : 1;
   // Equal sleeves: a portfolio divides each market's share of equity by the number of markets.
@@ -265,8 +268,7 @@ export function runHour(
   };
   // A leveraged position is stopped at the stop, or liquidated earlier when the stop is wider than
   // LIQUIDATION_LOSS of the margin: whichever price comes first. Same distance for both sides.
-  const shortStop = Math.min(stopDistance, LIQUIDATION_LOSS / leverage);
-  const longStop = shortStop;
+  const leveredStop = Math.min(stopDistance, LIQUIDATION_LOSS / leverage);
 
   let cash = state.cash;
   const positions: Record<string, Position> = { ...state.positions };
@@ -337,7 +339,7 @@ export function runHour(
         : {}),
     });
 
-    if (position?.side === "short" && price >= (position.stopPrice ?? position.entryPrice) * (1 + (position.margin !== undefined ? shortStop : stopDistance))) {
+    if (position?.side === "short" && price >= (position.stopPrice ?? position.entryPrice) * (1 + (position.margin !== undefined ? leveredStop : stopDistance))) {
       const fill = coverAll(token, position, price, "stop_loss", cost);
       cash += Math.max(0, shortValue(position, price) - fill.costUsd);
       delete positions[token];
@@ -353,7 +355,7 @@ export function runHour(
       continue;
     }
 
-    if (position && position.side !== "short" && price <= (position.stopPrice ?? position.entryPrice) * (1 - (position.margin !== undefined ? longStop : stopDistance))) {
+    if (position && position.side !== "short" && price <= (position.stopPrice ?? position.entryPrice) * (1 - (position.margin !== undefined ? leveredStop : stopDistance))) {
       const fill = sellAll(token, position, price, "stop_loss", cost);
       cash += longProceeds(position, price, fill.costUsd);
       delete positions[token];
@@ -369,15 +371,28 @@ export function runHour(
       continue;
     }
 
-    // Custom exits that do not depend on indicators.
+    // Custom exits that do not depend on indicators. A short's take profit is the price this far
+    // below its first entry (the stop's base, which funding never moves); it is covered, not sold.
     if (rules && position) {
       const heldHours = position.openedAt === undefined ? 0 : (hourTime - position.openedAt) / 3600;
-      const exit: { reason: Fill["reason"]; reasoning: string } | null =
-        rules.takeProfitPct && price >= position.entryPrice * (1 + rules.takeProfitPct / 100)
-          ? { reason: "take_profit", reasoning: `Take profit hit: ${formatChange(price / position.entryPrice - 1)} from entry. Selling everything.` }
-          : rules.maxHoldHours && heldHours >= rules.maxHoldHours
-            ? { reason: "max_hold", reasoning: `Held for ${rules.maxHoldHours} hours, the maximum. Selling.` }
-            : null;
+      const isShort = position.side === "short";
+      const base = isShort ? (position.stopPrice ?? position.entryPrice) : position.entryPrice;
+      const tookProfit = rules.takeProfitPct ? (isShort ? price <= base * (1 - rules.takeProfitPct / 100) : price >= base * (1 + rules.takeProfitPct / 100)) : false;
+      const exit: { reason: Fill["reason"]; reasoning: string } | null = tookProfit
+        ? isShort
+          ? { reason: "take_profit", reasoning: `Take profit hit: ${formatChange(price / base - 1)} from the short entry. Covering everything.` }
+          : { reason: "take_profit", reasoning: `Take profit hit: ${formatChange(price / position.entryPrice - 1)} from entry. Selling everything.` }
+        : rules.maxHoldHours && heldHours >= rules.maxHoldHours
+          ? { reason: "max_hold", reasoning: `Held for ${rules.maxHoldHours} hours, the maximum. ${isShort ? "Covering" : "Selling"}.` }
+          : null;
+      if (exit && isShort) {
+        const fill = coverAll(token, position, price, exit.reason, cost);
+        cash += Math.max(0, shortValue(position, price) - fill.costUsd);
+        delete positions[token];
+        fills.push(fill);
+        decisions.push({ token, action: "cover", reasoning: exit.reasoning });
+        continue;
+      }
       if (exit) {
         const fill = sellAll(token, position, price, exit.reason, cost);
         cash += longProceeds(position, price, fill.costUsd);
@@ -461,9 +476,9 @@ export function runHour(
         continue;
       }
       cash -= notional;
-      if (portfolio) {
-        // A portfolio sleeve: leverage x the margin put in, the opening cost charged on the whole
-        // position; the stop stays at this price when a resize moves the entry.
+      if (portfolio || leverage > 1) {
+        // A portfolio sleeve or a leveraged custom long: leverage x the margin put in, the opening
+        // cost charged on the whole position; the stop stays at this price when a resize moves the entry.
         const exposure = notional * leverage;
         const quantity = exposure / price;
         positions[token] = { quantity, entryPrice: price, openedAt: hourTime, margin: notional - exposure * cost, stopPrice: price };
@@ -681,7 +696,7 @@ export function equityAt(state: AgentState, prices: Record<string, number | null
 }
 
 /**
- * What an open long is worth: quantity x price, or for a margined long (a Lab portfolio sleeve)
+ * What an open long is worth: quantity x price, or for a margined long (a Lab portfolio sleeve or a leveraged custom long)
  * its margin plus its gain, never below zero.
  */
 export function longValue(position: Position, price: number): number {

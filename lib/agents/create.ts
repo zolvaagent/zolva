@@ -11,6 +11,7 @@ import type { AgentRow } from "@/lib/agents/plan";
 import { aiModel } from "@/lib/ai/models";
 import { PROMPT_MAX_LENGTH } from "@/lib/ai/strategy-writer";
 import { parseRules, rulesLookback, type Rules } from "@/lib/engine/rules";
+import { parsePositionSettings } from "@/lib/agents/position-settings";
 import { LOOKBACK_HOURS } from "@/lib/engine/strategies";
 
 /** The active agent limit named in the database error (it follows the ZOLVA tier: 5, 10 or 20). */
@@ -41,6 +42,10 @@ export type CreateAgentInput = {
   venue?: unknown;
   /** DCA only: { buys: 12 | 26 | 52, everyHours: 24 | 168 }. The first buy is the agent's first hour. */
   dca?: unknown;
+  /** Custom rules, paper only: { targetPct, hours } to size by volatility (lib/agents/position-settings.ts). */
+  sizing?: unknown;
+  /** Custom rules on perps, paper only: 1 to USER_MAX_LEVERAGE. */
+  leverage?: unknown;
 };
 
 /** What a live launch needs from the chain, read by the route: the owner's USDG balance. */
@@ -128,10 +133,15 @@ export async function checkAgentInput(db: SupabaseClient, owner: string, input: 
 
   let rules: Rules | undefined;
   if (strategy === "custom") {
-    const parsed = parseRules(input.rules);
+    // Short rules and the 7d funding filter are accepted on perps only.
+    const parsed = parseRules(input.rules, { venue: perps ? "perps" : "spot" });
     if (!parsed.rules) throw new AgentInputError(parsed.errors[0]);
     rules = parsed.rules;
   }
+
+  const positionSettings = parsePositionSettings({ sizing: input.sizing, leverage: input.leverage }, { strategy, perps, live: mode === "live" });
+  if (!positionSettings.ok) throw new AgentInputError(positionSettings.error);
+  const { sizing, leverage } = positionSettings.value;
 
   const strategyPrompt = strategy === "custom" && typeof input.strategyPrompt === "string" ? input.strategyPrompt.trim().slice(0, PROMPT_MAX_LENGTH) || null : null;
 
@@ -176,7 +186,8 @@ export async function checkAgentInput(db: SupabaseClient, owner: string, input: 
   const market = await getMarket(db, { perps });
   const lastIndex = market.hours - 1;
   // DCA needs no history, only a price.
-  const lookback = rules ? rulesLookback(rules) : strategy === "dca" ? 0 : LOOKBACK_HOURS;
+  // Volatility sizing reads its own window of closes too (as engine paramsLookback does).
+  const lookback = rules ? Math.max(rulesLookback(rules), sizing ? sizing.hours + 1 : 0) : strategy === "dca" ? 0 : LOOKBACK_HOURS;
   // Live agents swap on Uniswap v3 pools only (what SwapRouter02 and the wallet policy allow).
   if (mode === "live") {
     const { data: v3 } = await db.from("tokens").select("address").eq("enabled", true).eq("pool_kind", "v3").in("address", tokens);
@@ -205,6 +216,8 @@ export async function checkAgentInput(db: SupabaseClient, owner: string, input: 
       start_prices: startPrices,
       ...(rules ? { rules } : {}),
       ...(perps ? { venue: "perps" } : {}),
+      ...(sizing ? { sizing } : {}),
+      ...(leverage ? { leverage } : {}),
       // The first buy is the first hour the agent decides on: the hour after the newest close.
       ...(dcaChoice ? { dca: { ...dcaChoice, startTs: market.startTs + (lastIndex + 1) * 3600 } } : {}),
     },

@@ -3,7 +3,7 @@ import { createRequire } from "node:module";
 import { describe, expect, it } from "vitest";
 
 import { runHour, simulate, type AgentParams } from "./engine";
-import { checkCondition, describeCondition, indicatorValue, parseRules, RULE_TEMPLATES, rulesLookback, type Rules } from "./rules";
+import { checkCondition, describeCondition, evaluateRules, indicatorValue, parseRules, RULE_TEMPLATES, rulesLookback, type Rules } from "./rules";
 import { decide } from "./strategies";
 
 const flat = (length: number, price = 100) => Array<number>(length).fill(price);
@@ -171,5 +171,149 @@ describe("oiChange (Lab only)", () => {
   it("is never accepted from users", () => {
     const rules = { ...RULE_TEMPLATES.momentum, entry: { join: "all", conditions: [gate] } };
     expect(parseRules(rules).rules).toBeNull();
+  });
+});
+
+describe("7 day periods", () => {
+  const weekly: Rules = {
+    entry: { join: "all", conditions: [{ left: { kind: "price" }, op: "crossesAbove", right: { kind: "high", hours: 168 } }] },
+    exit: { join: "any", conditions: [{ left: { kind: "price" }, op: "below", right: { kind: "sma", hours: 168, offsetPct: -2 } }] },
+    takeProfitPct: null,
+    maxHoldHours: null,
+  };
+
+  it("accepts 168 hours on average, highest, lowest and change, and needs 170 hours of history", () => {
+    const withChange = { ...weekly, entry: { join: "all", conditions: [...weekly.entry.conditions, { left: { kind: "change", hours: 168 }, op: "above", right: { kind: "value", value: 5 } }, { left: { kind: "price" }, op: "above", right: { kind: "low", hours: 168 } }] } };
+    const parsed = parseRules(withChange);
+    expect(parsed.errors).toEqual([]);
+    expect(rulesLookback(parsed.rules!)).toBe(170);
+  });
+
+  it("still refuses periods that are not on the list", () => {
+    expect(parseRules({ ...weekly, entry: { join: "all", conditions: [{ left: { kind: "zscore", hours: 168 }, op: "below", right: { kind: "value", value: -2 } }] } }).rules).toBeNull();
+    expect(parseRules({ ...weekly, entry: { join: "all", conditions: [{ left: { kind: "change", hours: 169 }, op: "above", right: { kind: "value", value: 1 } }] } }).rules).toBeNull();
+  });
+
+  it("computes the 7 day change against the close 168 hours back", () => {
+    const window = Array.from({ length: 169 }, (_, i) => 100 + i);
+    expect(indicatorValue({ kind: "change", hours: 168 }, window)).toBeCloseTo((268 / 100 - 1) * 100);
+  });
+
+  it("trades exactly like the prototype", () => {
+    const prototype = createRequire(import.meta.url)("../../prototype/engine.js") as {
+      simulate: (options: object) => { returnPct: number; trades: { index: number; side: string; symbol: string; reason: string }[] };
+    };
+    let state = 11;
+    const random = () => ((state = (state * 1664525 + 1013904223) % 2 ** 32) / 2 ** 32);
+    const closes = [100];
+    for (let i = 1; i < 900; i++) closes.push(closes[i - 1] * (1 + (random() - 0.5) * 0.03 + Math.sin(i / 60) * 0.004));
+    const ours = simulate({ series: { AAA: closes }, params: { strategy: "custom", rules: weekly, maxPositionPct: 50, stopLossPct: 10 }, capital: 10_000, fromIndex: 200 });
+    const theirs = prototype.simulate({ tokens: [{ symbol: "AAA", closes }], strategy: "custom", rules: weekly, capital: 10_000, maxPositionPct: 50, stopLossPct: 10, fromIndex: 200 });
+    expect(ours.fills.length).toBeGreaterThan(0);
+    expect(ours.fills.map((fill) => `${fill.index}:${fill.side}:${fill.reason}`)).toEqual(theirs.trades.map((trade) => `${trade.index}:${trade.side}:${trade.reason}`));
+    expect(ours.returnPct).toBeCloseTo(theirs.returnPct, 9);
+  });
+});
+
+describe("perps rules: shorts and the 7d funding filter", () => {
+  const below = { left: { kind: "price" as const }, op: "below" as const, right: { kind: "sma" as const, hours: 48, offsetPct: -1 } };
+  const above = { left: { kind: "price" as const }, op: "above" as const, right: { kind: "sma" as const, hours: 48 } };
+  const fundingPositive = { left: { kind: "funding7d" as const }, op: "above" as const, right: { kind: "value" as const, value: 0 } };
+  const longShort: Rules = {
+    entry: { join: "all", conditions: [{ left: { kind: "price" }, op: "above", right: { kind: "sma", hours: 48, offsetPct: 1 } }] },
+    exit: { join: "any", conditions: [{ left: { kind: "price" }, op: "below", right: { kind: "sma", hours: 48 } }] },
+    shortEntry: { join: "all", conditions: [below, fundingPositive] },
+    shortExit: { join: "any", conditions: [above] },
+    takeProfitPct: 4,
+    maxHoldHours: 96,
+  };
+
+  it("are refused on spot with one plain message", () => {
+    const parsed = parseRules(longShort);
+    expect(parsed.rules).toBeNull();
+    expect(parsed.errors).toEqual(["Short rules and the 7d funding filter are for perps agents only. Switch Markets to trade to Perps."]);
+    expect(parseRules({ ...RULE_TEMPLATES.momentum, entry: { join: "all", conditions: [fundingPositive] } }, { venue: "dex" }).rules).toBeNull();
+  });
+
+  it("are accepted on perps, with the funding filter stored over 168 hours", () => {
+    const parsed = parseRules(longShort, { venue: "perps" });
+    expect(parsed.errors).toEqual([]);
+    expect(parsed.rules!.shortEntry!.conditions[1].left).toEqual({ kind: "funding7d", hours: 168 });
+    expect(rulesLookback(parsed.rules!)).toBe(169);
+  });
+
+  it("allow a short only agent, and need a way to cover", () => {
+    const shortOnly = { entry: { join: "all", conditions: [] }, exit: { join: "any", conditions: [] }, shortEntry: { join: "all", conditions: [below] }, shortExit: { join: "any", conditions: [above] }, takeProfitPct: null, maxHoldHours: null };
+    expect(parseRules(shortOnly, { venue: "perps" }).errors).toEqual([]);
+    expect(parseRules({ ...shortOnly, shortExit: undefined }, { venue: "perps" }).errors).toEqual([
+      "Add a cover rule, a take profit or a max holding time, or the agent only covers its shorts on the stop loss.",
+    ]);
+    expect(parseRules({ ...shortOnly, shortExit: undefined, maxHoldHours: 48 }, { venue: "perps" }).errors).toEqual([]);
+    // Cover rules alone never run, so they do not count as rules.
+    expect(parseRules({ ...shortOnly, shortEntry: undefined }, { venue: "perps" }).errors).toContain("Add at least one buy rule.");
+  });
+
+  it("says the funding filter in words, without an hours prefix", () => {
+    expect(describeCondition({ left: { kind: "funding7d", hours: 168 }, op: "above", right: { kind: "value", value: 10 } }, 12.3, 10)).toBe("7d funding +12.3% above +10.0%");
+    expect(describeCondition({ left: { kind: "funding7d", hours: 168 }, op: "above", right: { kind: "value", value: 0 } }, 4)).toBe("7d funding zero or positive (+4.0% a year)");
+  });
+
+  it("a short only agent shorts on its short rule and covers on its cover rule", () => {
+    const rules = parseRules({ entry: { join: "all", conditions: [] }, exit: { join: "any", conditions: [] }, shortEntry: { join: "all", conditions: [below] }, shortExit: { join: "any", conditions: [above] }, takeProfitPct: null, maxHoldHours: null }, { venue: "perps" }).rules!;
+    const falling = [...flat(48, 100), 95];
+    expect(evaluateRules(rules, falling, false).action).toBe("short");
+    expect(evaluateRules(rules, flat(49, 100), false).reasoning).toMatch(/^Waiting\. For a short, not yet: /);
+    expect(evaluateRules(rules, [...flat(48, 100), 105], "short").action).toBe("cover");
+  });
+
+  it("covers a short at its take profit (a fall) and after the max holding time, never sells it", () => {
+    const params: AgentParams = { strategy: "custom", rules: { ...longShort, shortEntry: { join: "all", conditions: [below] }, shortExit: { join: "any", conditions: [] } }, maxPositionPct: 50, stopLossPct: 20, venue: "perps" };
+    const short = { quantity: 10, entryPrice: 100, openedAt: 0, side: "short" as const, stopPrice: 100 };
+    const state = { cash: 9_000, positions: { AAA: short } };
+    // 5% below the entry: take profit (4%), covered.
+    const profit = runHour(state, params, { AAA: [...flat(59, 100), 95] }, 59, 3600);
+    expect(profit.fills).toEqual([expect.objectContaining({ side: "cover", reason: "take_profit" })]);
+    expect(profit.decisions[0].reasoning).toBe("Take profit hit: -5.0% from the short entry. Covering everything.");
+    expect(profit.state.cash).toBeCloseTo(9_000 + 10 * (200 - 95) - 10 * 95 * 0.0005);
+    // A rise is not a take profit for a short.
+    expect(runHour(state, params, { AAA: [...flat(59, 100), 105] }, 59, 3600).fills).toEqual([]);
+    // Held 96 hours: covered.
+    const old = runHour(state, params, { AAA: [...flat(59, 100), 99] }, 59, 96 * 3600);
+    expect(old.fills).toEqual([expect.objectContaining({ side: "cover", reason: "max_hold" })]);
+    expect(old.decisions[0]).toMatchObject({ action: "cover", reasoning: "Held for 96 hours, the maximum. Covering." });
+  });
+
+  it("trades exactly like the prototype, with funding, take profit and max holding time", () => {
+    const prototype = createRequire(import.meta.url)("../../prototype/engine.js") as {
+      simulate: (options: object) => { returnPct: number; trades: { index: number; side: string; symbol: string; reason: string }[] };
+    };
+    const walkOf = (seed: number) => {
+      let state = seed;
+      const random = () => ((state = (state * 1664525 + 1013904223) % 2 ** 32) / 2 ** 32);
+      const closes = [100];
+      for (let i = 1; i < 900; i++) closes.push(closes[i - 1] * (1 + (random() - 0.5) * 0.03 + Math.sin(i / 40) * 0.004));
+      return closes;
+    };
+    const series = { AAA: walkOf(21), BBB: walkOf(8) };
+    const funding = Object.fromEntries(Object.keys(series).map((token, t) => [token, series[token as keyof typeof series].map((_, i) => Math.sin(i / 50 + t) * 0.00004)]));
+    const rules = parseRules(longShort, { venue: "perps" }).rules!;
+    const shortOnly = parseRules({ ...longShort, entry: { join: "all", conditions: [] }, exit: { join: "any", conditions: [] } }, { venue: "perps" }).rules!;
+    for (const tried of [rules, shortOnly]) {
+      const ours = simulate({ series, params: { strategy: "custom", rules: tried, maxPositionPct: 40, stopLossPct: 6, venue: "perps" }, capital: 10_000, fromIndex: 200, funding });
+      const theirs = prototype.simulate({
+        tokens: Object.entries(series).map(([symbol, closes]) => ({ symbol, closes, funding: funding[symbol] })),
+        strategy: "custom",
+        rules: tried,
+        venue: "perps",
+        capital: 10_000,
+        maxPositionPct: 40,
+        stopLossPct: 6,
+        fromIndex: 200,
+      });
+      expect(ours.fills.filter((fill) => fill.side === "short").length).toBeGreaterThan(0);
+      expect(ours.fills.some((fill) => fill.side === "cover" && fill.reason === "take_profit")).toBe(true);
+      expect(ours.fills.map((fill) => `${fill.index}:${fill.side}:${fill.token}:${fill.reason}`)).toEqual(theirs.trades.map((trade) => `${trade.index}:${trade.side}:${trade.symbol}:${trade.reason}`));
+      expect(ours.returnPct).toBeCloseTo(theirs.returnPct, 9);
+    }
   });
 });

@@ -39,7 +39,12 @@ describe("copyBlock with params", () => {
   it("blocks settings the Studio can't set", () => {
     const summary = { venue: "spot" as const, strategy: "custom", tokens: [{ address: "0x1", symbol: "BTC" }], published: true, live: false };
     expect(copyBlock(summary, {})).toBeNull();
-    expect(copyBlock(summary, { sizing: { kind: "volTarget", targetPct: 20, hours: 720 } })).toMatch(/volatility/);
+    // The Lab's 30 day window and 10x are outside the Studio's choices; 7 days, funding and 3x on perps are not.
+    expect(copyBlock(summary, { sizing: { kind: "volTarget", targetPct: 20, hours: 720 } })).toMatch(/sizes its trades/);
+    expect(copyBlock(summary, { sizing: { kind: "volTarget", targetPct: 20, hours: 168 } })).toBeNull();
+    const perps = { ...summary, venue: "perps" as const };
+    expect(copyBlock(perps, { venue: "perps", leverage: 3, rules: { shortEntry: { conditions: [{ left: { kind: "funding7d", hours: 168 } }] } } })).toBeNull();
+    expect(copyBlock(perps, { venue: "perps", leverage: 10 })).toMatch(/leverage/);
     expect(copyBlock(summary, { rules: { entry: { join: "all", conditions: [{ left: { kind: "oiChange", period: 168 } }] } } })).toMatch(/Lab data/);
   });
 });

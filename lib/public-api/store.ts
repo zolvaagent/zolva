@@ -46,6 +46,8 @@ function toCreateInput(draft: AgentDraft): CreateAgentInput {
     mode: "paper",
     venue: draft.venue,
     dca: draft.dca,
+    sizing: draft.sizing,
+    leverage: draft.leverage,
   };
 }
 
@@ -93,8 +95,8 @@ export function createActionStore(client: SupabaseClient = db()): ActionStore {
       // getMarket with perps returns every venue; one agent trades one venue only.
       return venue === "perps" ? { ...market, tokens: market.tokens.filter((token) => token.venue === "lighter") } : market;
     },
-    async writeStrategy(owner, prompt) {
-      const result = await writeStrategy(client, owner, prompt);
+    async writeStrategy(owner, prompt, venue) {
+      const result = await writeStrategy(client, owner, prompt, venue);
       if (!result.ok) throw new ActionError(result.status, WRITER_CODES[result.status] ?? "internal_error", result.error);
       return { rules: result.rules, notes: result.notes, summary: result.summary, costUsd: result.costUsd };
     },

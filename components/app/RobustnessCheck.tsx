@@ -17,6 +17,9 @@ export type RobustnessSettings = {
   stopLossPct: number;
   /** DCA only: the schedule (the first buy is each test window's first hour). */
   dca?: { buys: number; everyHours: number };
+  /** Custom rules: volatility sizing and (perps) leverage. */
+  sizing?: { kind: "volTarget"; targetPct: number; hours: number };
+  leverage?: number;
 };
 
 type Ready = Extract<RobustnessReport, { ok: true }>;

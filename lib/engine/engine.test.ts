@@ -1023,3 +1023,88 @@ describe("Lab portfolio: equal sleeves at account leverage", () => {
     }
   });
 });
+
+describe("leverage on custom perps rules (paper)", () => {
+  const cross: Rules = {
+    entry: { join: "all", conditions: [{ left: { kind: "price" }, op: "crossesAbove", right: { kind: "sma", hours: 48 } }] },
+    exit: { join: "any", conditions: [{ left: { kind: "price" }, op: "crossesBelow", right: { kind: "sma", hours: 48 } }] },
+    shortEntry: { join: "all", conditions: [{ left: { kind: "price" }, op: "crossesBelow", right: { kind: "sma", hours: 48 } }] },
+    shortExit: { join: "any", conditions: [{ left: { kind: "price" }, op: "crossesAbove", right: { kind: "sma", hours: 48 } }] },
+    takeProfitPct: 6,
+    maxHoldHours: 120,
+  };
+  const at = (leverage: number, stopLossPct = 10): AgentParams => ({ strategy: "custom", rules: cross, maxPositionPct: 50, stopLossPct, venue: "perps", leverage });
+
+  it("opens a long of leverage x its margin, cost on the whole position", () => {
+    const series = { AAA: [...Array(59).fill(100), 101] };
+    const hour = runHour({ cash: 1000, positions: {} }, at(3), series, 59);
+    const position = hour.state.positions.AAA;
+    expect(position.quantity).toBeCloseTo(1500 / 101);
+    expect(position.entryPrice).toBe(101);
+    expect(position.margin).toBeCloseTo(500 - 1500 * PERPS_COST_RATE);
+    expect(hour.state.cash).toBeCloseTo(500);
+    expect(hour.equity).toBeCloseTo(1000 - 1500 * PERPS_COST_RATE);
+  });
+
+  it("gains and loses leverage x the move, and never more than its margin", () => {
+    const position = { quantity: 30, entryPrice: 100, openedAt: 0, margin: 1000 };
+    expect(equityAt({ cash: 0, positions: { AAA: position } }, { AAA: 110 })).toBeCloseTo(1300);
+    expect(equityAt({ cash: 0, positions: { AAA: position } }, { AAA: 50 })).toBe(0);
+  });
+
+  it("sells at the stop, or is liquidated first when the stop is wider than the margin allows", () => {
+    const base = [...Array(59).fill(100)];
+    // 3x with a 10% stop: the stop comes first (a 31.7% move would liquidate).
+    const stopped = runHour({ cash: 0, positions: { AAA: { quantity: 30, entryPrice: 100, openedAt: 0, margin: 1000 } } }, at(3, 10), { AAA: [...base, 89] }, 59);
+    expect(stopped.fills).toEqual([expect.objectContaining({ side: "sell", reason: "stop_loss" })]);
+    expect(stopped.decisions[0].reasoning).toMatch(/^Stop loss hit/);
+    expect(stopped.state.cash).toBeCloseTo(1000 - 30 * 11 - 30 * 89 * PERPS_COST_RATE);
+    // 5x with a 25% stop: liquidated at a 19% fall.
+    const liquidated = runHour({ cash: 0, positions: { AAA: { quantity: 50, entryPrice: 100, openedAt: 0, margin: 1000 } } }, at(5, 25), { AAA: [...base, 80] }, 59);
+    expect(liquidated.decisions[0].reasoning).toBe("Liquidated: -20.0% from the long entry at 5x. Selling everything.");
+    expect(liquidated.state.cash).toBe(0);
+  });
+
+  it("pays funding from a long's margin and pays it to a short's margin", () => {
+    const series = { AAA: Array(50).fill(100), BBB: Array(50).fill(100) };
+    const state = { cash: 0, positions: { AAA: { quantity: 30, entryPrice: 100, openedAt: 0, margin: 1000 }, BBB: { quantity: 30, entryPrice: 100, openedAt: 0, side: "short" as const, margin: 1000 } } };
+    const hour = runHour(state, at(3), series, 49, 49 * 3600, { funding: { AAA: Array(50).fill(0.001), BBB: Array(50).fill(0.001) } });
+    expect(hour.state.positions.AAA).toMatchObject({ quantity: 30, margin: 1000 - 3 });
+    expect(hour.state.positions.BBB).toMatchObject({ quantity: 30, margin: 1000 + 3 });
+  });
+
+  it("keeps a 1x custom agent exactly as before", () => {
+    const series: Record<string, number[]> = { AAA: walk(7, 700), BBB: walk(42, 700) };
+    const plain = simulate({ series, params: { ...at(1), leverage: undefined }, capital: 10_000, fromIndex: 100 });
+    const one = simulate({ series, params: at(1), capital: 10_000, fromIndex: 100 });
+    expect(one.fills).toEqual(plain.fills);
+    expect(Object.values(plain.state.positions).every((position) => position.margin === undefined)).toBe(true);
+  });
+
+  it("matches the prototype engine at 2x and 3x, long and short, with funding", () => {
+    const prototype = createRequire(import.meta.url)("../../prototype/engine.js") as {
+      simulate: (options: object) => { returnPct: number; trades: { index: number; side: string; symbol: string; reason: string }[] };
+    };
+    const series: Record<string, number[]> = { AAA: walk(7, 1200), BBB: walk(42, 1200), CCC: walk(99, 1200) };
+    const funding = Object.fromEntries(Object.keys(series).map((token, t) => [token, series[token].map((_, i) => Math.sin(i / 17 + t) * 0.00003)]));
+    for (const [leverage, stopLossPct] of [[2, 5], [3, 25]]) {
+      const ours = simulate({ series, params: at(leverage, stopLossPct), capital: 10_000, fromIndex: 200, funding });
+      const theirs = prototype.simulate({
+        tokens: Object.entries(series).map(([symbol, closes]) => ({ symbol, closes, funding: funding[symbol] })),
+        strategy: "custom",
+        rules: cross,
+        venue: "perps",
+        leverage,
+        capital: 10_000,
+        maxPositionPct: 50,
+        stopLossPct,
+        fromIndex: 200,
+      });
+      expect(ours.fills.some((fill) => fill.side === "buy")).toBe(true);
+      expect(ours.fills.some((fill) => fill.side === "short")).toBe(true);
+      expect(ours.fills.map((fill) => `${fill.index}:${fill.side}:${fill.token}:${fill.reason}`)).toEqual(theirs.trades.map((trade) => `${trade.index}:${trade.side}:${trade.symbol}:${trade.reason}`));
+      expect(ours.returnPct).toBeCloseTo(theirs.returnPct, 9);
+      expect(ours.runs.every((run) => run.cash >= 0)).toBe(true);
+    }
+  });
+});

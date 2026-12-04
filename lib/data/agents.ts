@@ -11,7 +11,7 @@ import { openPnlAt } from "@/lib/agents/pnl-split";
 import { periodsOf, type AgentPeriod, type PeriodRow, type PeriodStats } from "@/lib/agents/periods";
 import { isTested, type TestedInput } from "@/lib/agents/tested";
 import type { AgentRow } from "@/lib/agents/plan";
-import type { Decision } from "@/lib/engine/engine";
+import type { Decision, VolTargetSizing } from "@/lib/engine/engine";
 import { isPerpSymbol } from "@/lib/format";
 
 export type TokenRef = { address: string; symbol: string };
@@ -439,7 +439,7 @@ export async function listAgentCards(db: SupabaseClient): Promise<AgentCard[]> {
     db.from("agents").select("id, params").in("id", ids),
   ]);
   for (const result of [runs, positions, trades, tokens, params]) if (result.error) throw new Error(`Loading agent cards failed: ${result.error.message}`);
-  const paramsOf = new Map((params.data ?? []).map((row) => [row.id as string, (row.params ?? {}) as { sizing?: unknown; rules?: unknown }]));
+  const paramsOf = new Map((params.data ?? []).map((row) => [row.id as string, (row.params ?? {}) as { sizing?: unknown; leverage?: unknown; rules?: unknown; venue?: unknown }]));
 
   const symbolOf = new Map((tokens.data ?? []).map((token) => [token.address as string, token.symbol as string]));
 
@@ -492,6 +492,8 @@ export async function getAgentTemplate(
   maxPositionPct: number;
   stopLossPct: number;
   dca: { buys: number; everyHours: number } | null;
+  sizing: VolTargetSizing | null;
+  leverage: number | null;
 } | null> {
   if (!/^[0-9a-f-]{36}$/.test(id)) return null;
   const { data: agent, error } = await db.from("agents").select("name, strategy, params, token_addresses, published_at, mode").eq("id", id).maybeSingle();
@@ -501,8 +503,8 @@ export async function getAgentTemplate(
   const venue: AgentVenue = agent.params?.venue === "perps" ? "perps" : "spot";
   if (!(STUDIO_STRATEGIES as readonly string[]).includes(agent.strategy) || agent.token_addresses.length > maxMarketsFor(agent.strategy)) return null;
   if (strategyNeedsPerps(agent.strategy) && venue !== "perps") return null;
-  // Volatility sizing and Lab data have no Studio control: a copy would trade differently.
-  if (copyParamsBlock(agent.params ?? {})) return null;
+  // Sizing or leverage outside the Studio's choices, and Lab data, have no Studio control: a copy would trade differently.
+  if (copyParamsBlock({ ...(agent.params ?? {}), venue })) return null;
   // DCA: the same plan (buys and gap); the new agent's first buy is its own first hour.
   const plan = agent.params?.dca as { buys?: unknown; everyHours?: unknown } | undefined;
   const dca = plan && dcaPlanError(Number(plan.buys), Number(plan.everyHours)) === null ? { buys: Number(plan.buys), everyHours: Number(plan.everyHours) } : null;
@@ -517,5 +519,7 @@ export async function getAgentTemplate(
     maxPositionPct: Number(agent.params.max_position_pct),
     stopLossPct: Number(agent.params.stop_loss_pct),
     dca,
+    sizing: agent.strategy === "custom" && agent.params.sizing ? (agent.params.sizing as VolTargetSizing) : null,
+    leverage: agent.strategy === "custom" && agent.params.leverage ? Number(agent.params.leverage) : null,
   };
 }

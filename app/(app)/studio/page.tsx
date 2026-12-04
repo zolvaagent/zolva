@@ -24,7 +24,7 @@ export default async function StudioPage({ searchParams }: PageProps<"/studio">)
     address ? Promise.all([listAgentsByOwner(client, address), getCredits(client, address)]) : Promise.resolve([[], null] as const),
     fromId ? getAgentTemplate(client, fromId) : Promise.resolve(null),
   ]);
-  const rules = source?.strategy === "custom" ? parseRules(source.rules).rules : null;
+  const rules = source?.strategy === "custom" ? parseRules(source.rules, { venue: source.venue }).rules : null;
   const template: StudioTemplate | null =
     fromId && source && (source.strategy !== "custom" || rules)
       ? {
@@ -38,6 +38,8 @@ export default async function StudioPage({ searchParams }: PageProps<"/studio">)
           maxPositionPct: clamp(source.maxPositionPct, 10, 100, 33),
           stopLossPct: clamp(source.stopLossPct, 2, 25, 8),
           dca: source.dca,
+          sizing: source.sizing,
+          leverage: source.leverage,
         }
       : null;
   return (

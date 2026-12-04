@@ -21,6 +21,8 @@ import type { ApiCaller, ApiKeyScope } from "../api-keys/keys";
 import type { AgentSummary } from "../data/agents";
 import { parseRules, rulesLookback } from "../engine/rules";
 import { STRATEGY_NAMES } from "../format";
+import { USER_SIZING } from "../agents/position-settings";
+import { USER_MAX_LEVERAGE } from "../engine/engine";
 import { BACKTEST_MAX_DAYS, BACKTEST_MAX_MARKETS, parseBacktestRequest, runBacktest, type MarketData } from "../x402/premium";
 import { cleanUserText, DISCLAIMER, USER_TEXT_LIMITS } from "./format";
 import { KEY_LIMIT_MESSAGES } from "./limits";
@@ -66,6 +68,10 @@ export type AgentDraft = {
   aiExpiryDays?: number;
   /** DCA only: how many buys and how often. */
   dca?: { buys: number; everyHours: number };
+  /** Custom only: volatility sizing (lib/agents/position-settings.ts). */
+  sizing?: { targetPct: number; hours: number };
+  /** Custom on perps only: 1 to USER_MAX_LEVERAGE. */
+  leverage?: number;
 };
 
 export type ClaimResult =
@@ -91,7 +97,7 @@ export interface ActionStore {
   /** Hourly closes of the allowlisted markets of one venue. */
   market(venue: Venue): Promise<MarketData>;
   /** The Studio strategy writer; throws ActionError with its status when it refuses. */
-  writeStrategy(owner: string, prompt: string): Promise<StrategyDraft>;
+  writeStrategy(owner: string, prompt: string, venue: Venue): Promise<StrategyDraft>;
   /** api_key_claim: a capped action, with its Idempotency-Key. */
   claim(caller: ApiCaller, action: string, caps: { day: number; hour: number | null }, idempotencyKey: string | null): Promise<ClaimResult>;
   /** api_key_settle: how a claimed action ended. */
@@ -177,7 +183,15 @@ const agentId = z.string().uuid().describe("The agent id from my_agents");
 const confirm = z.boolean().optional().describe("false (default): only show what would happen. true: do it");
 const venue = z.enum(["spot", "perps"]).optional().describe("spot (default): stock and crypto tokens, long only. perps: Lighter perps, paper only");
 const markets = z.array(z.string().min(1).max(42)).min(1).max(14).describe("Market symbols (NVDA, ETH, BTC-PERP) or token addresses, from list_markets");
-const rules = z.record(z.string(), z.unknown()).describe("Custom rules JSON, as on /docs/rules (entry, exit, takeProfitPct, maxHoldHours)");
+const sizing = z
+  .object({
+    targetPct: z.number().int().min(USER_SIZING.minTargetPct).max(USER_SIZING.maxTargetPct).describe(`Yearly volatility to aim for, ${USER_SIZING.minTargetPct} to ${USER_SIZING.maxTargetPct} (%)`),
+    hours: z.number().int().describe(`Hours of prices the volatility is measured over: ${USER_SIZING.hours.join(" or ")}`),
+  })
+  .optional()
+  .describe("Custom only: size each position by volatility (equity x target / volatility, at most maxPositionPct), resized once a day. Leave out for a fixed share");
+const leverage = z.number().int().min(1).max(USER_MAX_LEVERAGE).optional().describe(`Custom rules on perps only: 1 (default) to ${USER_MAX_LEVERAGE}. A position is leverage x the cash it puts in, liquidated after losing 95% of that cash`);
+const rules = z.record(z.string(), z.unknown()).describe("Custom rules JSON, as on /docs/rules (entry, exit, takeProfitPct, maxHoldHours; on perps also shortEntry, shortExit and the funding7d indicator)");
 
 const backtestShape = {
   strategy: z.enum(["momentum", "mean_reversion", "custom"]).describe("A preset, or custom with rules"),
@@ -188,6 +202,8 @@ const backtestShape = {
   maxPositionPct: z.number().min(10).max(100).optional().describe("Most of the capital in one market, default 33"),
   stopLossPct: z.number().min(2).max(25).optional().describe("Stop loss per position, default 8"),
   days: z.number().int().min(1).max(BACKTEST_MAX_DAYS).optional().describe(`Days to replay, default ${BACKTEST_MAX_DAYS}`),
+  sizing,
+  leverage,
 };
 
 const createShape = {
@@ -199,6 +215,8 @@ const createShape = {
   maxPositionPct: z.number().int().min(10).max(100).describe("Most of the capital in one market, 10 to 100"),
   stopLossPct: z.number().int().min(2).max(25).describe("Stop loss per position, 2 to 25"),
   rules: rules.optional(),
+  sizing,
+  leverage,
   dca: z
     .object({
       buys: z.number().int().min(DCA_LIMITS.minBuys).max(DCA_LIMITS.maxBuys).describe(`Number of equal buys, ${DCA_LIMITS.minBuys} to ${DCA_LIMITS.maxBuys}`),
@@ -280,14 +298,14 @@ export const ACTIONS = {
 
   validate_rules: define({
     title: "Check rules",
-    description: "Checks Custom rules JSON without running anything: valid or the list of problems, and how many hours of history the rules need.",
+    description: "Checks Custom rules JSON without running anything: valid or the list of problems, and how many hours of history the rules need. Short rules and the funding filter need venue perps.",
     scopes: ["compute"],
     kind: "read",
     audit: false,
     annotations: READ,
-    input: { rules },
-    async run({ rules: input }) {
-      const parsed = parseRules(input);
+    input: { rules, venue },
+    async run({ rules: input, venue: rulesVenue }) {
+      const parsed = parseRules(input, { venue: rulesVenue ?? "spot" });
       return { body: parsed.rules ? { valid: true, rules: parsed.rules, lookbackHours: rulesLookback(parsed.rules), errors: [] } : { valid: false, rules: null, errors: parsed.errors } };
     },
   }),
@@ -320,14 +338,14 @@ export const ACTIONS = {
 
   write_strategy: define({
     title: "Write a strategy with AI",
-    description: "Turns plain words into Custom rules that pass validate_rules. Spends the account's AI credits (a Lite model, so free credits work) and its daily strategy tries. Nothing is launched.",
+    description: "Turns plain words into Custom rules that pass validate_rules (venue perps: shorts and the funding filter allowed). Spends the account's AI credits (a Lite model, so free credits work) and its daily strategy tries. Nothing is launched.",
     scopes: ["ai"],
     kind: "write",
     audit: true,
     annotations: write(false, false),
-    input: { prompt: z.string().min(1).max(USER_TEXT_LIMITS.prompt).describe("The strategy in plain words, such as: buy when RSI is under 30, sell above 60") },
-    async run({ prompt }, { caller, deps }) {
-      const draft = await deps.store.writeStrategy(caller.owner, prompt);
+    input: { prompt: z.string().min(1).max(USER_TEXT_LIMITS.prompt).describe("The strategy in plain words, such as: buy when RSI is under 30, sell above 60"), venue },
+    async run({ prompt, venue: rulesVenue }, { caller, deps }) {
+      const draft = await deps.store.writeStrategy(caller.owner, prompt, rulesVenue ?? "spot");
       return { body: { ...draft, next: "Check it with backtest (strategy custom), then create_paper_agent with these rules." } };
     },
   }),
@@ -361,6 +379,8 @@ export const ACTIONS = {
         aiLimitUsd: input.aiLimitUsd,
         aiExpiryDays: input.aiExpiryDays,
         ...(input.dca ? { dca: input.dca } : {}),
+        ...(input.sizing ? { sizing: input.sizing } : {}),
+        ...(input.leverage ? { leverage: input.leverage } : {}),
       };
 
       if (!input.confirm) {

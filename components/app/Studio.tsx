@@ -13,8 +13,9 @@ import { AiCopilotPicker, type CreditsView, type LimitDraft } from "@/components
 import { LiveSetup, liveReady, type LiveStatusView } from "@/components/app/LiveSetup";
 import { DEFAULT_EXPIRY_DAYS, parseAiLimit, suggestedLimitUsd } from "@/lib/ai/limits";
 import { aiModel } from "@/lib/ai/models";
-import { buyAndHold, simulate } from "@/lib/engine/engine";
-import { indicatorMeta, INDICATORS, MAX_CONDITIONS, OPERATORS, parseRules, RULE_TEMPLATES, rulesLookback, type Condition, type IndicatorKind, type Operator, type RuleGroup, type Rules } from "@/lib/engine/rules";
+import { buyAndHold, simulate, type VolTargetSizing } from "@/lib/engine/engine";
+import { LEVERAGE_CHOICES, leverageText, USER_SIZING } from "@/lib/agents/position-settings";
+import { FUNDING_HOURS, indicatorMeta, MAX_CONDITIONS, OPERATORS, parseRules, RULE_TEMPLATES, rulesLookback, type Condition, type IndicatorKind, type Operator, type RuleGroup, type Rules } from "@/lib/engine/rules";
 import { presetLookback, type StrategyKey } from "@/lib/engine/strategies";
 import { BACKTEST_HOURS, hoursNeeded, hoursText, tooNewReason } from "@/lib/studio/history";
 import { describeAgent } from "@/lib/engine/summary";
@@ -63,6 +64,9 @@ export type StudioTemplate = {
   stopLossPct: number;
   /** A DCA agent's plan, copied as is (it may be one the Studio's quick choices don't list). */
   dca?: { buys: number; everyHours: number } | null;
+  /** Custom rules: volatility sizing and (perps) leverage, when the Studio can set them. */
+  sizing?: VolTargetSizing | null;
+  leverage?: number | null;
 };
 
 /**
@@ -95,6 +99,9 @@ type StudioDraft = {
   /** DCA schedule; missing on drafts saved before DCA. */
   dcaBuys?: number;
   dcaEveryHours?: number;
+  /** Position sizing; missing on older drafts. */
+  sizing?: VolTargetSizing | null;
+  leverage?: number;
 };
 
 function saveDraft(draft: Omit<StudioDraft, "savedAt">): void {
@@ -197,6 +204,9 @@ export function Studio({
   const agentCapital = live ? Math.min(liveCapital, liveCap) : capital;
   const [maxPositionPct, setMaxPositionPct] = useState(template?.maxPositionPct ?? PRESET_MAX_POSITION_PCT);
   const [stopLossPct, setStopLossPct] = useState(template?.stopLossPct ?? PRESET_STOP_LOSS_PCT);
+  // Custom rules only: volatility sizing (paper) and leverage (perps, paper). Off by default.
+  const [sizing, setSizing] = useState<VolTargetSizing | null>(template?.sizing ?? null);
+  const [leverage, setLeverage] = useState(template?.leverage ?? 1);
   const agentName = nameTouched ? name : suggestedName(strategy, symbols);
   // Funnel: one view per visit to the Studio.
   useEffect(() => track("studio_view", template ? "template" : undefined), [template]);
@@ -227,7 +237,12 @@ export function Studio({
   const [customMode, setCustomMode] = useState<CustomMode>("rules");
   const [generated, setGenerated] = useState<Generated | null>(null);
 
-  const lookback = strategy === "custom" ? rulesLookback(rules) : presetLookback(strategy as StrategyKey);
+  // What the agent will actually use: sizing on paper custom rules, leverage on paper custom perps rules.
+  const agentSizing = strategy === "custom" && !live ? sizing : null;
+  const agentLeverage = strategy === "custom" && perps && !live ? leverage : 1;
+  const positionParams = { ...(agentSizing ? { sizing: agentSizing } : {}), ...(agentLeverage > 1 ? { leverage: agentLeverage } : {}) };
+  // Volatility sizing reads its own window of closes too (engine paramsLookback).
+  const lookback = strategy === "custom" ? Math.max(rulesLookback(rules), agentSizing ? agentSizing.hours + 1 : 0) : presetLookback(strategy as StrategyKey);
   // A new listing (an IPO) has only hours of prices: DCA may use it from its first priced hour, rules
   // need a full backtest window plus their lookback (lib/studio/history.ts).
   const needHours = hoursNeeded(dca, lookback);
@@ -241,7 +256,7 @@ export function Studio({
   // DCA on a market younger than 30 days replays from its first priced hour.
   const youngest = symbols.length ? Math.min(...symbols.map(historyOf)) : BACKTEST_HOURS;
   const fromIndex = market.hours - Math.min(BACKTEST_HOURS, Math.max(1, youngest));
-  const ruleErrors = strategy === "custom" ? parseRules(rules).errors : [];
+  const ruleErrors = strategy === "custom" ? parseRules(rules, { venue }).errors : [];
 
   const backtest = useMemo(() => {
     if (!symbols.length || ruleErrors.length || anyTooNew) return null;
@@ -254,6 +269,7 @@ export function Studio({
         maxPositionPct,
         stopLossPct,
         ...(perps ? { venue: "perps" as const } : {}),
+        ...positionParams,
         // DCA's first buy is the backtest's first hour.
         ...(dca ? { dca: { buys: dcaBuys, everyHours: dcaEveryHours, startTs: market.startTs + fromIndex * 3600 } } : {}),
       },
@@ -265,7 +281,9 @@ export function Studio({
     });
     const hold = buyAndHold(series, agentCapital, fromIndex);
     return { result, hold, edge: result.returnPct - hold.returnPct };
-  }, [symbols, strategy, rules, maxPositionPct, stopLossPct, agentCapital, market, fromIndex, ruleErrors.length, perps, dca, dcaBuys, dcaEveryHours, anyTooNew]);
+    // positionParams is rebuilt each render; its parts are the dependencies.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [symbols, strategy, rules, maxPositionPct, stopLossPct, agentCapital, market, fromIndex, ruleErrors.length, perps, dca, dcaBuys, dcaEveryHours, anyTooNew, agentSizing, agentLeverage]);
 
   const toggleSymbol = (symbol: string) => setSymbols((list) => (list.includes(symbol) ? list.filter((item) => item !== symbol) : list.length >= maxMarkets ? list : [...list, symbol]));
 
@@ -285,6 +303,8 @@ export function Studio({
     const first = market.tokens.find((token) => (token.venue === "lighter") === (next === "perps") && token.symbol === (next === "perps" ? "BTC-PERP" : "NVDA"));
     setSymbols(first ? [first.symbol] : []);
     if (next === "perps") setMode("paper");
+    // Spot is long only: short rules and the funding filter are dropped (the buy and sell rules stay).
+    if (next === "spot") setRules((current) => withoutPerpsRules(current));
     if (next === "spot" && strategyNeedsPerps(strategy)) setStrategy("momentum");
     // DCA buys spot tokens only.
     if (next === "perps" && strategy === "dca") setStrategy("momentum");
@@ -318,6 +338,8 @@ export function Studio({
     setGenerated(draft.generated);
     if (draft.dcaBuys) setDcaBuys(draft.dcaBuys);
     if (draft.dcaEveryHours) setDcaEveryHours(draft.dcaEveryHours);
+    setSizing(draft.sizing ?? null);
+    setLeverage(draft.leverage ?? 1);
     setDraftVersion((version) => version + 1);
     resumeLaunch.current = true;
   }, [market]);
@@ -339,7 +361,7 @@ export function Studio({
     };
     track("launch_click", address ? undefined : "logged_out");
     if (address) return show();
-    saveDraft({ name, nameTouched, strategy, rules, symbols, venue, capital, mode, liveCapital, maxPositionPct, stopLossPct, aiModelId, aiLimit, aiLimitTouched, customMode, generated, dcaBuys, dcaEveryHours });
+    saveDraft({ name, nameTouched, strategy, rules, symbols, venue, capital, mode, liveCapital, maxPositionPct, stopLossPct, aiModelId, aiLimit, aiLimitTouched, customMode, generated, dcaBuys, dcaEveryHours, sizing, leverage });
     openLogin(
       () => {
         clearDraft();
@@ -391,6 +413,8 @@ export function Studio({
         // Only a prompt that actually produced these rules is kept.
         strategyPrompt: strategy === "custom" && customMode === "prompt" ? generated?.prompt : undefined,
         dca: dca ? { buys: dcaBuys, everyHours: dcaEveryHours } : undefined,
+        sizing: agentSizing ?? undefined,
+        leverage: agentLeverage > 1 ? agentLeverage : undefined,
       }),
     });
     const body = (await response.json().catch(() => ({}))) as { id?: string; error?: string };
@@ -611,6 +635,7 @@ export function Studio({
               // Unknown credits (null) right after a login are not "out of credits"; the server checks anyway.
               hasCredits={credits === null || credits.freeUsd + credits.paidUsd > 0.001}
               copilotOn={aiModelId !== null}
+              perps={perps}
               onGenerated={({ rules: next, prompt, summary, notes }) => {
                 setRules(next);
                 setGenerated({ prompt, summary, notes });
@@ -619,7 +644,7 @@ export function Studio({
               }}
             />
           )}
-          {strategy === "custom" && <RuleBuilder rules={rules} onChange={setRules} errors={showErrors ? ruleErrors : []} />}
+          {strategy === "custom" && <RuleBuilder rules={rules} onChange={setRules} errors={showErrors ? ruleErrors : []} perps={perps} />}
 
           {!live && !dca && (
           <AiCopilotPicker
@@ -747,6 +772,19 @@ export function Studio({
               Checked once an hour, so a fast drop can go past it.
             </p>
           </div>
+
+          {strategy === "custom" && (
+            <PositionSizing
+              sizing={sizing}
+              onSizingChange={setSizing}
+              leverage={leverage}
+              onLeverageChange={setLeverage}
+              perps={perps}
+              live={live}
+              maxPositionPct={maxPositionPct}
+              stopLossPct={stopLossPct}
+            />
+          )}
           </>
           )}
         </form>
@@ -780,6 +818,7 @@ export function Studio({
                     tokens: symbols.map((symbol) => market.tokens.find((token) => token.symbol === symbol)!.address),
                     maxPositionPct,
                     stopLossPct,
+                    ...positionParams,
                   }}
                 />
               }
@@ -808,7 +847,7 @@ export function Studio({
           </p>
           <RulesSummary
             lines={describeAgent(
-              { strategy, rules: strategy === "custom" ? rules : undefined, maxPositionPct, stopLossPct, ...(perps ? { venue: "perps" as const } : {}) },
+              { strategy, rules: strategy === "custom" ? rules : undefined, maxPositionPct, stopLossPct, ...(perps ? { venue: "perps" as const } : {}), ...positionParams },
               { symbols, mode: live ? "live" : "paper", aiModel: aiModelId },
             )}
           />
@@ -1027,14 +1066,124 @@ function BacktestCard({
 }
 
 // ---------------------------------------------------------------------------
+// Position sizing (custom rules): volatility sizing and leverage
+// ---------------------------------------------------------------------------
+
+const SIZING_TARGETS = [10, 15, 20, 25, 30, 40, 50].filter((target) => target >= USER_SIZING.minTargetPct && target <= USER_SIZING.maxTargetPct);
+
+function PositionSizing({
+  sizing,
+  onSizingChange,
+  leverage,
+  onLeverageChange,
+  perps,
+  live,
+  maxPositionPct,
+  stopLossPct,
+}: {
+  sizing: VolTargetSizing | null;
+  onSizingChange: (sizing: VolTargetSizing | null) => void;
+  leverage: number;
+  onLeverageChange: (leverage: number) => void;
+  perps: boolean;
+  live: boolean;
+  maxPositionPct: number;
+  stopLossPct: number;
+}) {
+  return (
+    <div className="form-section">
+      <div className="form-section__label">
+        Position size <span className="form-section__hint">Optional, paper only</span>
+      </div>
+      <label className="choice" aria-disabled={live}>
+        <input
+          type="checkbox"
+          checked={sizing !== null && !live}
+          disabled={live}
+          onChange={(event) => onSizingChange(event.target.checked ? { kind: "volTarget", targetPct: USER_SIZING.defaultTargetPct, hours: USER_SIZING.defaultHours } : null)}
+        />
+        <span className="choice__glyph" aria-hidden="true">
+          <i className="ph ph-wave-sine" />
+        </span>
+        <span className="choice__title">Size by volatility</span>
+        <span className="choice__text">
+          {live
+            ? "Paper agents only for now."
+            : `Calm markets get a bigger position, wild ones a smaller one, so each trade swings about the same. Never more than your ${maxPositionPct}% max per token. Once a day the agent tops up or trims a position that drifted more than 25% off its size.`}
+        </span>
+      </label>
+      {sizing && !live && (
+        <div className="choice-grid">
+          <span className="stack stack--tight" style={{ gap: "var(--space-50)" }}>
+            <span className="form-section__hint">Target swing</span>
+          <Select
+            value={sizing.targetPct}
+            label="Target swing"
+            options={SIZING_TARGETS.map((target) => ({ value: target, label: `${target}% a year`, hint: target === USER_SIZING.defaultTargetPct ? "What the Zolva Lab uses" : target < USER_SIZING.defaultTargetPct ? "Smaller positions" : "Bigger positions" }))}
+            onChange={(targetPct) => onSizingChange({ ...sizing, targetPct })}
+          />
+          </span>
+          <span className="stack stack--tight" style={{ gap: "var(--space-50)" }}>
+            <span className="form-section__hint">Measured over</span>
+          <Select
+            value={sizing.hours}
+            label="Measured over"
+            options={USER_SIZING.hours.map((hours) => ({ value: hours, label: hours === 168 ? "Last 7 days" : `Last ${hours / 24} days`, hint: `Volatility of the last ${hours} hourly prices` }))}
+            onChange={(hours) => onSizingChange({ ...sizing, hours })}
+          />
+          </span>
+        </div>
+      )}
+
+      {perps && (
+        <>
+          <div className="form-section__label" id="leverage-label" style={{ marginTop: "var(--space-150)" }}>
+            Leverage <span className="form-section__hint">Perps only</span>
+          </div>
+          <div className="tabs" role="radiogroup" aria-labelledby="leverage-label" style={{ width: "fit-content" }}>
+            {LEVERAGE_CHOICES.map((choice) => (
+              <button key={choice} className="tab" type="button" role="radio" aria-checked={leverage === choice} onClick={() => onLeverageChange(choice)}>
+                {choice}x
+              </button>
+            ))}
+          </div>
+          <p className="note">
+            <i className={`ph ${leverage > 1 ? "ph-warning" : "ph-info"}`} />
+            {leverageText(leverage, stopLossPct)}
+          </p>
+        </>
+      )}
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------------------
 // Custom rule builder
 // ---------------------------------------------------------------------------
 
+/** What the left side of a rule may be: the user indicators, plus the funding filter on perps. */
+type PickerKind = IndicatorKind | "funding7d";
+type PickerIndicator = { kind: PickerKind; hours?: number };
+
 const KIND_ORDER: IndicatorKind[] = ["price", "sma", "high", "low", "change", "zscore", "rsi"];
+const PERPS_KIND_ORDER: PickerKind[] = [...KIND_ORDER, "funding7d"];
 const PRICE_KINDS: IndicatorKind[] = ["price", "sma", "high", "low"];
 
+/** The funding filter is stored over its 7 days (hours 168), so the agent loads enough funding hours. */
+const pickerIndicator = (kind: PickerKind, hours?: number): PickerIndicator => (kind === "funding7d" ? { kind, hours: FUNDING_HOURS } : { kind, ...(hours !== undefined ? { hours } : {}) });
+
+/** Spot rules: no short groups and no funding filter. */
+function withoutPerpsRules(rules: Rules): Rules {
+  const longOnly = (group: RuleGroup): RuleGroup => ({ ...group, conditions: group.conditions.filter((condition) => condition.left.kind !== "funding7d") });
+  return { entry: longOnly(rules.entry), exit: longOnly(rules.exit), takeProfitPct: rules.takeProfitPct, maxHoldHours: rules.maxHoldHours };
+}
+
+/** The first short rules when a perps user turns shorts on: short below the 48h average, cover above it. */
+const DEFAULT_SHORT_ENTRY: RuleGroup = { join: "all", conditions: [{ left: { kind: "price" }, op: "crossesBelow", right: { kind: "sma", hours: 48 } }] };
+const DEFAULT_SHORT_EXIT: RuleGroup = { join: "any", conditions: [{ left: { kind: "price" }, op: "crossesAbove", right: { kind: "sma", hours: 48 } }] };
+
 // One line of plain language under each choice in the rule dropdowns.
-const INDICATOR_HINTS: Record<IndicatorKind, string> = {
+const INDICATOR_HINTS: Record<PickerKind, string> = {
   price: "The latest hourly price",
   sma: "Average price over a period",
   high: "Highest price in a period",
@@ -1042,6 +1191,7 @@ const INDICATOR_HINTS: Record<IndicatorKind, string> = {
   change: "Percent move over a period",
   zscore: "How far price is from normal",
   rsi: "Momentum from 0 to 100",
+  funding7d: "Funding over 7 days, % a year. Above 0: longs pay shorts",
 };
 const OPERATOR_HINTS: Record<Operator, string> = {
   above: "Is higher than",
@@ -1056,14 +1206,16 @@ const JOIN_OPTIONS: SelectOption<RuleGroup["join"]>[] = [
 const OPERATOR_OPTIONS: SelectOption<Operator>[] = (Object.keys(OPERATORS) as Operator[]).map((op) => ({ value: op, label: OPERATORS[op], hint: OPERATOR_HINTS[op] }));
 const DEFAULT_VALUE: Record<string, number> = { pct: 3, z: -2, rsi: 30 };
 
-function RuleBuilder({ rules, onChange, errors }: { rules: Rules; onChange: (rules: Rules) => void; errors: string[] }) {
+function RuleBuilder({ rules, onChange, errors, perps }: { rules: Rules; onChange: (rules: Rules) => void; errors: string[]; perps: boolean }) {
   // The highlighted template follows the rules, so hand edits show as "Edited".
   const template = useMemo(() => {
     const match = Object.entries(RULE_TEMPLATES).find(([, value]) => JSON.stringify(value) === JSON.stringify(rules));
     return match ? match[0] : JSON.stringify(rules) === JSON.stringify(BLANK_RULES) ? "blank" : "edited";
   }, [rules]);
 
-  const setGroup = (side: "entry" | "exit", group: RuleGroup) => onChange({ ...rules, [side]: group });
+  const setGroup = (side: "entry" | "exit" | "shortEntry" | "shortExit", group: RuleGroup) => onChange({ ...rules, [side]: group });
+  const shorts = perps && rules.shortEntry !== undefined;
+  const kinds = perps ? PERPS_KIND_ORDER : KIND_ORDER;
 
   return (
     <div className="form-section" id="rule-builder">
@@ -1092,12 +1244,45 @@ function RuleBuilder({ rules, onChange, errors }: { rules: Rules; onChange: (rul
         ))}
       </div>
 
-      <GroupEditor title="Buy when" group={rules.entry} onChange={(group) => setGroup("entry", group)} />
-      <GroupEditor title="Sell when" group={rules.exit} onChange={(group) => setGroup("exit", group)} />
+      <GroupEditor title="Buy when" group={rules.entry} onChange={(group) => setGroup("entry", group)} kinds={kinds} empty={shorts ? "No buy rule: this agent only shorts." : undefined} />
+      <GroupEditor title="Sell when" group={rules.exit} onChange={(group) => setGroup("exit", group)} kinds={kinds} />
+
+      {perps && (
+        <label className="choice">
+          <input
+            type="checkbox"
+            checked={shorts}
+            onChange={(event) => {
+              if (event.target.checked) onChange({ ...rules, shortEntry: clone(DEFAULT_SHORT_ENTRY), shortExit: clone(DEFAULT_SHORT_EXIT) });
+              else onChange({ entry: rules.entry, exit: rules.exit, takeProfitPct: rules.takeProfitPct, maxHoldHours: rules.maxHoldHours });
+            }}
+          />
+          <span className="choice__glyph" aria-hidden="true">
+            <i className="ph ph-trend-down" />
+          </span>
+          <span className="choice__title">Short too</span>
+          <span className="choice__text">
+            Also bet on a fall: open a short when the short rules are true and nothing is held. A short makes money when the price drops and loses when it rises; the stop loss closes it once the price rises
+            that far above the entry. Buy rules are checked first.
+          </span>
+        </label>
+      )}
+      {shorts && (
+        <>
+          <GroupEditor title="Short when" group={rules.shortEntry!} onChange={(group) => setGroup("shortEntry", group)} kinds={kinds} />
+          <GroupEditor
+            title="Cover when"
+            group={rules.shortExit ?? { join: "any", conditions: [] }}
+            onChange={(group) => setGroup("shortExit", group)}
+            kinds={kinds}
+            empty="No cover rule. Use take profit, max holding time or the stop loss to close the short."
+          />
+        </>
+      )}
 
       <div className="choice-grid">
         <label className="stack stack--tight" style={{ gap: "var(--space-50)" }}>
-          <span className="form-section__hint">Take profit (%), optional</span>
+          <span className="form-section__hint">{shorts ? "Take profit (%), optional. On a short: how far the price falls" : "Take profit (%), optional"}</span>
           <input
             className="input"
             type="number"
@@ -1130,7 +1315,7 @@ function RuleBuilder({ rules, onChange, errors }: { rules: Rules; onChange: (rul
   );
 }
 
-function GroupEditor({ title, group, onChange }: { title: string; group: RuleGroup; onChange: (group: RuleGroup) => void }) {
+function GroupEditor({ title, group, onChange, kinds, empty }: { title: string; group: RuleGroup; onChange: (group: RuleGroup) => void; kinds: PickerKind[]; empty?: string }) {
   const update = (index: number, condition: Condition) => onChange({ ...group, conditions: group.conditions.map((item, i) => (i === index ? condition : item)) });
   return (
     <div className="card" style={{ padding: "var(--space-200)", background: "var(--color-bg-subtle)", border: 0 }}>
@@ -1143,9 +1328,9 @@ function GroupEditor({ title, group, onChange }: { title: string; group: RuleGro
       </div>
       <div className="stack stack--tight">
         {group.conditions.map((condition, index) => (
-          <ConditionRow key={index} condition={condition} onChange={(next) => update(index, next)} onRemove={() => onChange({ ...group, conditions: group.conditions.filter((_, i) => i !== index) })} />
+          <ConditionRow key={index} condition={condition} kinds={kinds} onChange={(next) => update(index, next)} onRemove={() => onChange({ ...group, conditions: group.conditions.filter((_, i) => i !== index) })} />
         ))}
-        {group.conditions.length === 0 && <p className="note">No rule here. Use take profit, max holding time or the stop loss to sell.</p>}
+        {group.conditions.length === 0 && <p className="note">{empty ?? "No rule here. Use take profit, max holding time or the stop loss to sell."}</p>}
         {group.conditions.length < MAX_CONDITIONS && (
           <button
             className="button button--ghost button--small"
@@ -1162,30 +1347,30 @@ function GroupEditor({ title, group, onChange }: { title: string; group: RuleGro
   );
 }
 
-function ConditionRow({ condition, onChange, onRemove }: { condition: Condition; onChange: (condition: Condition) => void; onRemove: () => void }) {
+function ConditionRow({ condition, kinds, onChange, onRemove }: { condition: Condition; kinds: PickerKind[]; onChange: (condition: Condition) => void; onRemove: () => void }) {
   const leftUnit = indicatorMeta(condition.left.kind).unit;
 
-  const setLeft = (kind: IndicatorKind) => {
-    const periods = INDICATORS[kind].periods;
-    const left = { kind, ...(periods ? { hours: periods.includes(24) ? 24 : periods[0] } : {}) };
-    const unit = INDICATORS[kind].unit;
+  const setLeft = (kind: PickerKind) => {
+    const periods = indicatorMeta(kind).periods;
+    const left = pickerIndicator(kind, periods ? (periods.includes(24) ? 24 : periods[0]) : undefined);
+    const unit = indicatorMeta(kind).unit;
     // Switching between a price line and a value changes what the right side can be.
     const right: Condition["right"] =
       unit === "price"
         ? condition.right.kind === "value"
           ? { kind: "sma", hours: 48 }
           : condition.right
-        : { kind: "value", value: DEFAULT_VALUE[unit] ?? 0 };
+        : { kind: "value", value: kind === "funding7d" ? 0 : (DEFAULT_VALUE[unit] ?? 0) };
     onChange({ ...condition, left, right });
   };
 
   return (
     <div className="rule-row">
-      <IndicatorPicker kinds={KIND_ORDER} indicator={condition.left as { kind: IndicatorKind; hours?: number }} onChange={(left) => (left.kind !== condition.left.kind ? setLeft(left.kind) : onChange({ ...condition, left }))} />
+      <IndicatorPicker kinds={kinds} indicator={condition.left as PickerIndicator} onChange={(left) => (left.kind !== condition.left.kind ? setLeft(left.kind) : onChange({ ...condition, left }))} />
       <Select value={condition.op} options={OPERATOR_OPTIONS} onChange={(op) => onChange({ ...condition, op })} label="Comparison" />
       {leftUnit === "price" ? (
         <>
-          <IndicatorPicker kinds={PRICE_KINDS} indicator={condition.right.kind === "value" ? { kind: "sma", hours: 48 } : (condition.right as { kind: IndicatorKind; hours?: number })} onChange={(right) => onChange({ ...condition, right: { ...right, offsetPct: condition.right.kind !== "value" ? condition.right.offsetPct : undefined } })} />
+          <IndicatorPicker kinds={PRICE_KINDS} indicator={condition.right.kind === "value" ? { kind: "sma", hours: 48 } : (condition.right as PickerIndicator)} onChange={(right) => onChange({ ...condition, right: { ...right, offsetPct: condition.right.kind !== "value" ? condition.right.offsetPct : undefined } })} />
           <label className="rule-offset">
             <input
               className="rule-input"
@@ -1218,24 +1403,24 @@ function ConditionRow({ condition, onChange, onRemove }: { condition: Condition;
   );
 }
 
-function IndicatorPicker({ kinds, indicator, onChange }: { kinds: IndicatorKind[]; indicator: { kind: IndicatorKind; hours?: number }; onChange: (indicator: { kind: IndicatorKind; hours?: number }) => void }) {
-  const periods = INDICATORS[indicator.kind].periods;
+function IndicatorPicker({ kinds, indicator, onChange }: { kinds: PickerKind[]; indicator: PickerIndicator; onChange: (indicator: PickerIndicator) => void }) {
+  const periods = indicatorMeta(indicator.kind).periods;
   return (
     <span className="rule-picker">
       <Select
         value={indicator.kind}
         label="Indicator"
-        options={kinds.map((kind) => ({ value: kind, label: INDICATORS[kind].label, hint: INDICATOR_HINTS[kind] }))}
+        options={kinds.map((kind) => ({ value: kind, label: indicatorMeta(kind).label, hint: INDICATOR_HINTS[kind] }))}
         onChange={(kind) => {
-          const next = INDICATORS[kind].periods;
-          onChange({ kind, ...(next ? { hours: next.includes(indicator.hours ?? -1) ? indicator.hours : next.includes(24) ? 24 : next[0] } : {}) });
+          const next = indicatorMeta(kind).periods;
+          onChange(pickerIndicator(kind, next ? (next.includes(indicator.hours ?? -1) ? indicator.hours : next.includes(24) ? 24 : next[0]) : undefined));
         }}
       />
       {periods && indicator.hours !== undefined && (
         <Select
           value={indicator.hours}
           label="Period"
-          options={periods.map((hours) => ({ value: hours, label: `${hours}h`, hint: hours === 1 ? "Last hour" : `Last ${hours} hours` }))}
+          options={periods.map((hours) => ({ value: hours, label: hours === 168 ? "7d" : `${hours}h`, hint: hours === 1 ? "Last hour" : hours === 168 ? "Last 7 days (168 hours)" : `Last ${hours} hours` }))}
           onChange={(hours) => onChange({ kind: indicator.kind, hours })}
         />
       )}

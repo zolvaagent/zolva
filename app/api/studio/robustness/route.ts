@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 
+import { parsePositionSettings } from "@/lib/agents/position-settings";
 import { dcaPlanError, maxMarketsFor, STUDIO_STRATEGIES, strategyNeedsPerps } from "@/lib/agents/copy";
 import { getMarket } from "@/lib/data/market";
 import type { AgentParams } from "@/lib/engine/engine";
@@ -33,7 +34,7 @@ export async function POST(request: NextRequest) {
   if (strategyNeedsPerps(strategy) && !perps) return NextResponse.json({ error: "This strategy trades perps." }, { status: 400 });
   let rules: AgentParams["rules"];
   if (strategy === "custom") {
-    const parsed = parseRules(body.rules);
+    const parsed = parseRules(body.rules, { venue: perps ? "perps" : "spot" });
     if (!parsed.rules) return NextResponse.json({ error: parsed.errors[0] }, { status: 400 });
     rules = parsed.rules;
   }
@@ -57,7 +58,9 @@ export async function POST(request: NextRequest) {
     // startTs is set per test window (lib/studio/robustness.ts).
     dca = { buys, everyHours, startTs: 0 };
   }
-  const params: AgentParams = { strategy, ...(rules ? { rules } : {}), maxPositionPct, stopLossPct, ...(perps ? { venue: "perps" as const } : {}), ...(dca ? { dca } : {}) };
+  const settings = parsePositionSettings({ sizing: body.sizing, leverage: body.leverage }, { strategy, perps, live: false });
+  if (!settings.ok) return NextResponse.json({ error: settings.error }, { status: 400 });
+  const params: AgentParams = { strategy, ...(rules ? { rules } : {}), maxPositionPct, stopLossPct, ...(perps ? { venue: "perps" as const } : {}), ...(dca ? { dca } : {}), ...settings.value };
   const market = await getMarket(db(), { perps: true, hours: ROBUSTNESS_HOURS });
   const report = checkRobustness(market, tokens, params);
   if (!report.ok) return NextResponse.json({ error: report.reason }, { status: 422 });

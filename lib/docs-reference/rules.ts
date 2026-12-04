@@ -5,6 +5,7 @@
  */
 import { ACTIONS } from "../public-api/actions";
 import {
+  FUNDING_HOURS,
   INDICATORS,
   MAX_CONDITIONS,
   MAX_HOLD_RANGE,
@@ -72,10 +73,22 @@ export const RULE_FIELD_ROWS: FieldRow[] = [
   { path: "value", type: "number", text: `On a value side: the number, in the left indicator's unit (percent for change, standard deviations for z score, 0 to 100 for RSI).` },
   { path: "takeProfitPct", type: `number, ${TAKE_PROFIT_RANGE.min} to ${TAKE_PROFIT_RANGE.max}, or null`, text: "Sell once the price is this many percent above the entry price." },
   { path: "maxHoldHours", type: `number, ${MAX_HOLD_RANGE.min} to ${MAX_HOLD_RANGE.max}, or null`, text: "Sell after holding a position this many hours, whatever the rules say." },
+  { path: "shortEntry", type: "group, perps only", text: "When to open a short. Checked every hour the agent holds nothing in that market, after the buy group. With short rules the buy group may be empty (a short only agent)." },
+  { path: "shortExit", type: "group, perps only", text: "When to cover a short. Needed unless a take profit or max holding time is set. Take profit on a short: the price this many percent below the short entry." },
 ];
 
+/** The perps only indicator (venue perps): accepted by parseRules there, refused on spot. */
+export const PERPS_INDICATOR_ROW = {
+  kind: "funding7d",
+  label: "7d funding",
+  unit: UNIT_TEXT.pct,
+  periods: `none (stored as ${FUNDING_HOURS} hours)`,
+  comparesWith: "a number",
+  text: "The perp's average funding rate over the last 7 days, in % a year. Positive: longs pay shorts. Above 0 means shorts get paid to hold; below 0 means they pay.",
+};
+
 /** The fields set when the agent is made (not part of the rules), from the create_paper_agent input. */
-const SETTING_NAMES = ["markets", "venue", "capital", "maxPositionPct", "stopLossPct"] as const;
+const SETTING_NAMES = ["markets", "venue", "capital", "maxPositionPct", "stopLossPct", "sizing", "leverage"] as const;
 export const AGENT_SETTING_ROWS: ParamRow[] = paramRows(ACTIONS.create_paper_agent.input).filter((row) => (SETTING_NAMES as readonly string[]).includes(row.name));
 
 export const LIMIT_ROWS: [limit: string, value: string][] = [
@@ -92,16 +105,28 @@ export type ErrorRow = { key: keyof typeof RULE_ERRORS; messages: string[]; caus
 export const ERROR_ROWS: ErrorRow[] = [
   {
     key: "tooManyConditions",
-    messages: [RULE_ERRORS.tooManyConditions("buy"), RULE_ERRORS.tooManyConditions("sell")],
+    messages: [RULE_ERRORS.tooManyConditions("buy"), RULE_ERRORS.tooManyConditions("sell"), RULE_ERRORS.tooManyConditions("short"), RULE_ERRORS.tooManyConditions("cover")],
     cause: `A group has more than ${MAX_CONDITIONS} conditions.`,
     fix: "Drop the weakest condition, or split the idea into two agents.",
   },
-  { key: "noBuyRule", messages: [RULE_ERRORS.noBuyRule], cause: "entry.conditions is empty or missing.", fix: "Add at least one buy condition." },
+  { key: "noBuyRule", messages: [RULE_ERRORS.noBuyRule], cause: "entry.conditions is empty or missing, and there are no short rules.", fix: "Add at least one buy condition (or, on perps, a short rule)." },
   {
     key: "noWayToSell",
     messages: [RULE_ERRORS.noWayToSell],
     cause: "No exit conditions, no takeProfitPct and no maxHoldHours.",
     fix: "Add a sell condition, a take profit or a max holding time.",
+  },
+  {
+    key: "noWayToCover",
+    messages: [RULE_ERRORS.noWayToCover],
+    cause: "Perps: shortEntry has conditions but there is no shortExit, takeProfitPct or maxHoldHours.",
+    fix: "Add a cover condition, a take profit or a max holding time.",
+  },
+  {
+    key: "perpsOnly",
+    messages: [RULE_ERRORS.perpsOnly],
+    cause: "shortEntry, shortExit or the funding7d indicator on a spot agent.",
+    fix: "Set venue to perps and pick perps markets, or remove them.",
   },
   { key: "lookbackTooLong", messages: [RULE_ERRORS.lookbackTooLong], cause: `The rules need more than ${MAX_LOOKBACK_HOURS} hours of history.`, fix: "Use shorter periods." },
   {
@@ -150,6 +175,25 @@ export const EXAMPLE_RULES: Rules = {
   },
   takeProfitPct: 6,
   maxHoldHours: 72,
+};
+
+/**
+ * A perps example (venue perps): long above the 7 day average, short below it while funding pays
+ * shorts. Passes parseRules with venue perps (tested).
+ */
+export const PERPS_EXAMPLE_RULES: Rules = {
+  entry: { join: "all", conditions: [{ left: { kind: "price" }, op: "above", right: { kind: "sma", hours: 168, offsetPct: 2 } }] },
+  exit: { join: "any", conditions: [{ left: { kind: "price" }, op: "below", right: { kind: "sma", hours: 168 } }] },
+  shortEntry: {
+    join: "all",
+    conditions: [
+      { left: { kind: "price" }, op: "below", right: { kind: "sma", hours: 168, offsetPct: -2 } },
+      { left: { kind: "funding7d", hours: FUNDING_HOURS }, op: "above", right: { kind: "value", value: 0 } },
+    ],
+  },
+  shortExit: { join: "any", conditions: [{ left: { kind: "price" }, op: "above", right: { kind: "sma", hours: 168 } }] },
+  takeProfitPct: null,
+  maxHoldHours: null,
 };
 
 /** Notes for the numbered lines of the example, in reading order. */

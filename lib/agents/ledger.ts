@@ -13,10 +13,10 @@ import { longValue, shortValue } from "../engine/engine.ts";
  *   start capital + realised + unrealised = cash + open positions = value now
  * holds exactly when the ledger's cash equals the recorded cash, which is the check shown.
  *
- * Cash per order: buy and an unleveraged short pay quantity x price + cost (a leveraged short
- * puts in quantity x price / leverage); a sell returns quantity x price - cost. A cover returns
- * what the short was worth, which depends on funding and resizes, so a cover's cash comes from the
- * recorded cash change of its hour (minus the other orders of that hour). Live swaps move cash by
+ * Cash per order: an unleveraged buy or short pays quantity x price + cost (a leveraged one puts
+ * in quantity x price / leverage); an unleveraged sell returns quantity x price - cost. A cover, and
+ * a leveraged sell, return what the position was worth, which depends on funding and resizes, so
+ * their cash comes from the recorded cash change of its hour (minus the other orders of that hour). Live swaps move cash by
  * the USDG swapped plus or minus gas (see LedgerTrade.gasUsd).
  */
 
@@ -107,8 +107,8 @@ const centsTolerance = (start: number) => Math.max(0.01, start * 1e-6);
 /** Cash an order moves when it can be computed from the order alone; null for a cover. */
 function formulaFlow(trade: LedgerTrade, leverage: number): number | null {
   const gross = trade.quantity * trade.price;
-  if (trade.side === "buy") return -(gross + trade.costUsd);
-  if (trade.side === "sell") return gross - trade.costUsd;
+  if (trade.side === "buy") return leverage > 1 ? -gross / leverage : -(gross + trade.costUsd);
+  if (trade.side === "sell") return leverage > 1 ? null : gross - trade.costUsd;
   if (trade.side === "short") return leverage > 1 ? -gross / leverage : -(gross + trade.costUsd);
   return null;
 }
@@ -136,7 +136,8 @@ export function buildLedger(input: LedgerInput): Ledger {
   const byHour = new Map<number, LedgerTrade[]>();
   for (const trade of trades) byHour.set(trade.ts, [...(byHour.get(trade.ts) ?? []), trade]);
   for (const [ts, hour] of byHour) {
-    const needsRecord = input.portfolio ? hour : hour.filter((trade) => trade.side === "cover" || (trade.side === "short" && trade.reason === "resize"));
+    // Portfolio agents record every order; a leveraged custom agent its covers and sells.
+    const needsRecord = input.portfolio ? hour : hour.filter((trade) => trade.side === "cover" || (trade.side === "sell" && leverage > 1) || (trade.side === "short" && trade.reason === "resize"));
     let known = 0;
     for (const trade of hour) {
       if (needsRecord.includes(trade)) continue;
@@ -176,8 +177,8 @@ export function buildLedger(input: LedgerInput): Ledger {
         const payment = book.quantity * hour.close * hour.rate;
         if (book.side === "long") {
           funding! -= payment;
-          // A margined long (portfolio) pays from its margin; its size stays.
-          if (!input.portfolio) book.quantity *= 1 - hour.rate;
+          // A margined long (portfolio or leveraged) pays from its margin; its size stays.
+          if (!input.portfolio && leverage <= 1) book.quantity *= 1 - hour.rate;
         } else funding! += payment;
       }
     }

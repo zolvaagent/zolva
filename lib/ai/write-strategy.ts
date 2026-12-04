@@ -12,7 +12,7 @@ import {
   WRITER_MAX_INPUT_TOKENS,
   WRITER_MAX_TOKENS,
   WRITER_SCHEMA,
-  WRITER_SYSTEM_PROMPT,
+  writerSystemPrompt,
 } from "@/lib/ai/strategy-writer";
 import { getCredits } from "@/lib/data/credits";
 import { env } from "@/lib/env";
@@ -33,7 +33,7 @@ export type WriteStrategyResult =
  * by the global daily AI budget. Every call is claimed and settled in the database
  * (ai_generation_start / ai_generation_settle). The rules always pass parseRules.
  */
-export async function writeStrategy(client: SupabaseClient, owner: string, rawPrompt: unknown): Promise<WriteStrategyResult> {
+export async function writeStrategy(client: SupabaseClient, owner: string, rawPrompt: unknown, venue: "spot" | "perps" = "spot"): Promise<WriteStrategyResult> {
   const prompt = typeof rawPrompt === "string" ? rawPrompt.trim() : "";
   if (prompt.length < PROMPT_MIN_LENGTH || prompt.length > PROMPT_MAX_LENGTH) {
     return { ok: false, status: 400, error: `Describe your strategy in ${PROMPT_MIN_LENGTH} to ${PROMPT_MAX_LENGTH} characters.` };
@@ -68,14 +68,14 @@ export async function writeStrategy(client: SupabaseClient, owner: string, rawPr
 
   let answer;
   try {
-    answer = await chatJson({ apiKey, model: model.id, system: WRITER_SYSTEM_PROMPT, user: prompt, schema: WRITER_SCHEMA, maxTokens: WRITER_MAX_TOKENS });
+    answer = await chatJson({ apiKey, model: model.id, system: writerSystemPrompt(venue), user: prompt, schema: WRITER_SCHEMA, maxTokens: WRITER_MAX_TOKENS });
   } catch (cause) {
     const message = cause instanceof Error ? cause.message : String(cause);
     await client.rpc("ai_generation_settle", { p_id: generationId, p_status: "failed", p_input: 0, p_output: 0, p_cost_micro: 0, p_lite: true, p_note: message.slice(0, 200) });
     return { ok: false, status: 502, error: "The AI did not answer. Please try again." };
   }
 
-  const result = toRules(answer.content);
+  const result = toRules(answer.content, venue);
   const costUsd = answer.costUsd ?? callCostUsd(model, answer.inputTokens, answer.outputTokens);
   await client.rpc("ai_generation_settle", {
     p_id: generationId,

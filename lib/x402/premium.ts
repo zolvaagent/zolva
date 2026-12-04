@@ -4,8 +4,9 @@
  * Both read the same cleaned hourly closes the agents trade on (lib/data/market.ts) and the
  * same engine (lib/engine), so a backtest here matches the Studio's for the same settings.
  */
-import { buyAndHold, simulate, type AgentParams } from "../engine/engine";
-import { indicatorValue, parseRules, rulesLookback, type Rules } from "../engine/rules";
+import { parsePositionSettings } from "../agents/position-settings";
+import { buyAndHold, costRateFor, paramsLookback, simulate, type AgentParams, type VolTargetSizing } from "../engine/engine";
+import { indicatorValue, parseRules, type Rules } from "../engine/rules";
 import { mean } from "../engine/strategies";
 import { changeOver } from "../markets";
 
@@ -13,7 +14,8 @@ import { changeOver } from "../markets";
 export type MarketData = {
   startTs: number;
   hours: number;
-  tokens: { address: string; symbol: string; name: string; assetClass: string; closes: (number | null)[] }[];
+  /** funding: perps markets only, the hourly funding rate aligned with closes (null = none that hour). */
+  tokens: { address: string; symbol: string; name: string; assetClass: string; closes: (number | null)[]; funding?: (number | null)[] }[];
 };
 
 const round = (value: number, digits: number) => Number(value.toFixed(digits));
@@ -89,6 +91,11 @@ export type BacktestRequest = {
   days: number;
   /** Answer in a short form (lib/x402/premium.ts runBacktest) for clients that read only the start of a tool answer. */
   compact: boolean;
+  /** "perps": Lighter perps (0.05% a fill, hourly funding, short rules allowed); default spot. */
+  venue: "spot" | "perps";
+  /** Custom only: volatility sizing and (perps) leverage, as an agent would use them. */
+  sizing?: VolTargetSizing;
+  leverage?: number;
 };
 
 const numberIn = (value: unknown, min: number, max: number, fallback: number): number | null => {
@@ -108,9 +115,10 @@ export function parseBacktestRequest(body: unknown, market: MarketData): { reque
   const strategy = input.strategy as BacktestRequest["strategy"];
   if (!BACKTEST_STRATEGIES.includes(strategy)) errors.push(`strategy must be one of ${BACKTEST_STRATEGIES.join(", ")}`);
 
+  const venue = input.venue === "perps" ? "perps" : "spot";
   let rules: Rules | null = null;
   if (strategy === "custom") {
-    const parsed = parseRules(input.rules);
+    const parsed = parseRules(input.rules, { venue });
     if (parsed.rules) rules = parsed.rules;
     else errors.push(...parsed.errors.map((error) => `rules: ${error}`));
   }
@@ -140,8 +148,11 @@ export function parseBacktestRequest(body: unknown, market: MarketData): { reque
   const compact = input.compact === undefined ? false : input.compact;
   if (typeof compact !== "boolean") errors.push("compact must be true or false");
 
-  if (errors.length) return { request: null, errors };
-  return { request: { strategy, rules, tokens, capital: capital!, maxPositionPct: maxPositionPct!, stopLossPct: stopLossPct!, days: days!, compact: compact as boolean }, errors: [] };
+  const settings = parsePositionSettings({ sizing: input.sizing, leverage: input.leverage }, { strategy, perps: venue === "perps", live: false });
+  if (!settings.ok) errors.push(settings.error);
+
+  if (errors.length || !settings.ok) return { request: null, errors };
+  return { request: { strategy, rules, tokens, capital: capital!, maxPositionPct: maxPositionPct!, stopLossPct: stopLossPct!, days: days!, compact: compact as boolean, venue, ...settings.value }, errors: [] };
 }
 
 /** Replays the request on the market's last `days` and compares it with holding the same markets. */
@@ -150,10 +161,13 @@ export function runBacktest(request: BacktestRequest, market: MarketData) {
   const series = Object.fromEntries(tokens.map((token) => [token.address, token.closes]));
   const times = Array.from({ length: market.hours }, (_, index) => market.startTs + index * 3600);
   const fromIndex = market.hours - request.days * 24;
-  const params: AgentParams = { strategy: request.strategy, rules: request.rules ?? undefined, maxPositionPct: request.maxPositionPct, stopLossPct: request.stopLossPct };
+  const perps = request.venue === "perps";
+  const params: AgentParams = { strategy: request.strategy, rules: request.rules ?? undefined, maxPositionPct: request.maxPositionPct, stopLossPct: request.stopLossPct, ...(perps ? { venue: "perps" as const } : {}), ...(request.sizing ? { sizing: request.sizing } : {}), ...(request.leverage ? { leverage: request.leverage } : {}) };
+  // Perps pay their own cost per fill and each hour's real funding, like the Studio and the live agents.
+  const funding = perps ? Object.fromEntries(tokens.map((token) => [token.address, token.funding ?? []])) : undefined;
 
-  const result = simulate({ series, params, capital: request.capital, fromIndex, times });
-  const hold = buyAndHold(series, request.capital, fromIndex);
+  const result = simulate({ series, params, capital: request.capital, fromIndex, times, ...(funding ? { funding } : {}) });
+  const hold = buyAndHold(series, request.capital, fromIndex, costRateFor(params.venue));
   const symbolOf = new Map(tokens.map((token) => [token.address, token.symbol]));
   // The engine's reason for each fill, from that hour's decision on the token.
   const reasonOf = new Map(result.runs.flatMap((run) => run.decisions.map((decision) => [`${run.index}|${decision.token}`, decision.reasoning] as const)));
@@ -167,7 +181,9 @@ export function runBacktest(request: BacktestRequest, market: MarketData) {
     reasoning: reasonOf.get(`${fill.index}|${fill.token}`) ?? null,
   }));
   const equityPoint = (run: (typeof result.runs)[number], i: number) => [iso(times[run.index]), round(run.equity, 2), round(hold.curve[i] ?? request.capital, 2)] as const;
-  const costs = "Every trade pays 0.5% for fees and slippage, as on the leaderboard. Paper results; past results do not predict future ones.";
+  const costs = perps
+    ? "Perps: every trade pays 0.05% for fees and slippage, and positions pay or earn each hour's real funding. Paper results; past results do not predict future ones."
+    : "Every trade pays 0.5% for fees and slippage, as on the leaderboard. Paper results; past results do not predict future ones.";
   const settings = {
     strategy: request.strategy,
     rules: request.rules,
@@ -175,7 +191,9 @@ export function runBacktest(request: BacktestRequest, market: MarketData) {
     capital: request.capital,
     maxPositionPct: request.maxPositionPct,
     stopLossPct: request.stopLossPct,
-    lookbackHours: request.rules ? rulesLookback(request.rules) : 48,
+    ...(request.sizing ? { sizing: request.sizing } : {}),
+    ...(request.leverage ? { leverage: request.leverage } : {}),
+    lookbackHours: request.rules ? paramsLookback(params) : 48,
   };
   const summary = {
     finalEquity: round(result.finalEquity, 2),

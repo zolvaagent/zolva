@@ -124,6 +124,24 @@ describe("buildLedger", () => {
     expect(ledger.totals.funding).not.toBe(0);
   });
 
+  it("balances a custom perps agent at 3x, long and short, with funding", () => {
+    const rules = {
+      entry: { join: "all" as const, conditions: [{ left: { kind: "price" as const }, op: "crossesAbove" as const, right: { kind: "sma" as const, hours: 48 } }] },
+      exit: { join: "any" as const, conditions: [{ left: { kind: "price" as const }, op: "crossesBelow" as const, right: { kind: "sma" as const, hours: 48 } }] },
+      shortEntry: { join: "all" as const, conditions: [{ left: { kind: "price" as const }, op: "crossesBelow" as const, right: { kind: "sma" as const, hours: 48 } }] },
+      shortExit: { join: "any" as const, conditions: [{ left: { kind: "price" as const }, op: "crossesAbove" as const, right: { kind: "sma" as const, hours: 48 } }] },
+      takeProfitPct: null,
+      maxHoldHours: null,
+    };
+    const { input, result, equity } = recorded({ strategy: "custom", rules, maxPositionPct: 40, stopLossPct: 8, venue: "perps", leverage: 3 }, series, funding);
+    expect(result.fills.some((fill) => fill.side === "buy")).toBe(true);
+    expect(result.fills.some((fill) => fill.side === "short")).toBe(true);
+    const ledger = expectBalanced(input, equity);
+    // A leveraged buy puts in a third of the position.
+    const buy = ledger.rows.find((row) => row.side === "buy")!;
+    expect(buy.cashFlow).toBeCloseTo(-(buy.quantity * buy.price) / 3, 9);
+  });
+
   it("flags a ledger that does not match the recorded cash", () => {
     const { input } = recorded({ strategy: "momentum", maxPositionPct: 33, stopLossPct: 8 }, series);
     const ledger = buildLedger({ ...input, trades: input.trades.slice(1) });

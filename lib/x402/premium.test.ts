@@ -44,7 +44,7 @@ describe("parseBacktestRequest", () => {
   it("accepts symbols or addresses from the allowlist and fills defaults", () => {
     const parsed = parseBacktestRequest({ strategy: "momentum", markets: ["nvda", "0xccc"] }, market);
     expect(parsed.errors).toEqual([]);
-    expect(parsed.request).toEqual({ strategy: "momentum", rules: null, tokens: ["0xaaa", "0xccc"], capital: 10_000, maxPositionPct: 33, stopLossPct: 8, days: 30, compact: false });
+    expect(parsed.request).toEqual({ strategy: "momentum", rules: null, tokens: ["0xaaa", "0xccc"], capital: 10_000, maxPositionPct: 33, stopLossPct: 8, days: 30, compact: false, venue: "spot" });
   });
 
   it("refuses unknown markets, too many markets and out of range settings", () => {
@@ -113,5 +113,32 @@ describe("compact backtest", () => {
     expect(compact.equity.length).toBeLessThan(full.equity.length / 4);
     expect(compact.equity.at(-1)).toEqual(full.equity.at(-1));
     expect(JSON.stringify(compact).length).toBeLessThan(JSON.stringify(full).length / 2);
+  });
+});
+
+describe("perps backtests", () => {
+  const perpsMarket: MarketData = {
+    ...market,
+    tokens: [{ address: "0xeee", symbol: "BTC-PERP", name: "Bitcoin perp", assetClass: "crypto", closes: wave(60_000, 1500, -0.1, 40), funding: Array(HOURS).fill(0.00002) }],
+  };
+  const longShort = {
+    entry: { join: "all", conditions: [{ left: { kind: "price" }, op: "crossesAbove", right: { kind: "sma", hours: 24 } }] },
+    exit: { join: "any", conditions: [{ left: { kind: "price" }, op: "crossesBelow", right: { kind: "sma", hours: 24 } }] },
+    shortEntry: { join: "all", conditions: [{ left: { kind: "price" }, op: "crossesBelow", right: { kind: "sma", hours: 24 } }, { left: { kind: "funding7d" }, op: "above", right: { kind: "value", value: 0 } }] },
+    shortExit: { join: "any", conditions: [{ left: { kind: "price" }, op: "crossesAbove", right: { kind: "sma", hours: 24 } }] },
+    takeProfitPct: null,
+    maxHoldHours: null,
+  };
+
+  it("accept short rules and the funding filter on perps only", () => {
+    expect(parseBacktestRequest({ strategy: "custom", rules: longShort, markets: ["BTC-PERP"] }, perpsMarket).errors.join(" ")).toMatch(/perps agents only/);
+    expect(parseBacktestRequest({ strategy: "custom", rules: longShort, markets: ["BTC-PERP"], venue: "perps" }, perpsMarket).errors).toEqual([]);
+  });
+
+  it("short, pay perps costs and earn funding", () => {
+    const parsed = parseBacktestRequest({ strategy: "custom", rules: longShort, markets: ["BTC-PERP"], venue: "perps" }, perpsMarket);
+    const report = runBacktest(parsed.request!, perpsMarket);
+    expect(report.trades.some((trade) => trade.side === "short")).toBe(true);
+    expect(report.costs).toMatch(/0\.05%/);
   });
 });

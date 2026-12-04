@@ -4,7 +4,7 @@ import Link from "next/link";
 import { Callout, DocsArticle, H2 } from "@/components/site/Docs";
 import { docPage } from "@/lib/docs";
 import { rulesLookback } from "@/lib/engine/rules";
-import { AGENT_SETTING_ROWS, ERROR_ROWS, EXAMPLE_NOTES, EXAMPLE_RULES, INDICATOR_ROWS, LIMIT_ROWS, OPERATOR_ROWS, RULE_FIELD_ROWS } from "@/lib/docs-reference/rules";
+import { AGENT_SETTING_ROWS, ERROR_ROWS, EXAMPLE_NOTES, EXAMPLE_RULES, INDICATOR_ROWS, LIMIT_ROWS, OPERATOR_ROWS, PERPS_EXAMPLE_RULES, PERPS_INDICATOR_ROW, RULE_FIELD_ROWS } from "@/lib/docs-reference/rules";
 
 const page = docPage("rules");
 export const metadata: Metadata = { title: `${page.title} · Docs`, description: page.description };
@@ -119,9 +119,29 @@ export default function RulesSpec() {
                 <td>{row.comparesWith}</td>
               </tr>
             ))}
+            <tr>
+              <td>
+                <code>{PERPS_INDICATOR_ROW.kind}</code>
+                <br />
+                {PERPS_INDICATOR_ROW.label} (perps only)
+              </td>
+              <td>{PERPS_INDICATOR_ROW.text}</td>
+              <td>{PERPS_INDICATOR_ROW.periods}</td>
+              <td>{PERPS_INDICATOR_ROW.unit}</td>
+              <td>{PERPS_INDICATOR_ROW.comparesWith}</td>
+            </tr>
           </tbody>
         </table>
       </div>
+
+      <H2 id="perps">Perps agents: shorts and funding</H2>
+      <p>
+        With <code>venue: &quot;perps&quot;</code> the rules may also hold <code>shortEntry</code> and <code>shortExit</code>, and use <code>funding7d</code>. This one is long above the 7 day average and
+        short below it while funding pays shorts. Spot agents are long only and refuse both.
+      </p>
+      <pre className="docs-code">
+        <code>{JSON.stringify(PERPS_EXAMPLE_RULES, null, 2)}</code>
+      </pre>
 
       <H2 id="operators">Operators</H2>
       <div className="docs-table-wrap">

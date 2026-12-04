@@ -9,10 +9,10 @@ export const metadata: Metadata = { title: `${page.title} · Docs`, description:
 
 const INDICATOR_ROWS: [string, string, string][] = [
   ["Price", "The latest hourly close.", "None"],
-  ["Average", "The average close over the period (a simple moving average).", "12, 24, 48, 72 hours"],
-  ["Highest", "The highest close in the period before this hour, so the price can break above it.", "12, 24, 48, 72 hours"],
-  ["Lowest", "The lowest close in the period before this hour.", "12, 24, 48, 72 hours"],
-  ["Change", "How much the price moved over the period, in percent.", "1, 4, 12, 24, 48, 72 hours"],
+  ["Average", "The average close over the period (a simple moving average).", "12, 24, 48, 72, 168 hours (7 days)"],
+  ["Highest", "The highest close in the period before this hour, so the price can break above it.", "12, 24, 48, 72, 168 hours (7 days)"],
+  ["Lowest", "The lowest close in the period before this hour.", "12, 24, 48, 72, 168 hours (7 days)"],
+  ["Change", "How much the price moved over the period, in percent.", "1, 4, 12, 24, 48, 72, 168 hours (7 days)"],
   ["Z score", "How unusual the price is: how many standard deviations it sits from the period's average. Below −2 is a rare dip.", "24, 48, 72 hours"],
   ["RSI", "Relative strength, 0 to 100. Under 30 often means oversold, over 70 overbought.", "14, 24 hours"],
 ];

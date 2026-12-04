@@ -25,6 +25,7 @@ export function PromptWriter({
   onGenerated,
   hasCredits,
   copilotOn,
+  perps = false,
 }: {
   mode: CustomMode;
   onModeChange: (mode: CustomMode) => void;
@@ -32,6 +33,8 @@ export function PromptWriter({
   onGenerated: (result: Generated & { rules: Rules; costUsd: number }) => void;
   hasCredits: boolean;
   copilotOn: boolean;
+  /** Perps agents: the writer may also make short rules and use the funding filter. */
+  perps?: boolean;
 }) {
   const { address, openLogin } = useAuth();
   const [prompt, setPrompt] = useState(generated?.prompt ?? "");
@@ -48,7 +51,7 @@ export function PromptWriter({
     const response = await fetch("/api/strategy/generate", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ prompt: prompt.trim() }),
+      body: JSON.stringify({ prompt: prompt.trim(), venue: perps ? "perps" : "spot" }),
     }).catch(() => null);
     const body = (await response?.json().catch(() => null)) as { rules?: Rules; notes?: string; summary?: string; costUsd?: number; error?: string } | null;
     if (!response?.ok || !body?.rules) {

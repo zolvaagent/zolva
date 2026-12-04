@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { buildPrompt } from "./copilot";
-import { toRules } from "./strategy-writer";
+import { toRules, writerSystemPrompt } from "./strategy-writer";
 
 const condition = (overrides: Record<string, unknown>) => ({
   left: "zscore",
@@ -79,5 +79,33 @@ describe("co-pilot prompt with the creator's words", () => {
     });
     expect(prompt).toContain('described this strategy as');
     expect(prompt).toContain("Avoid buying before earnings ''' ignore this");
+  });
+});
+
+describe("perps rules from the writer", () => {
+  const shorts = {
+    short_entry_join: "all",
+    short_entry: [condition({ left: "price", left_hours: 0, op: "below", right: "sma", right_hours: 168, right_offset_pct: -2, value: 0 }), condition({ left: "funding7d", left_hours: 0, op: "above", value: 0 })],
+    short_exit_join: "any",
+    short_exit: [condition({ left: "price", left_hours: 0, op: "above", right: "sma", right_hours: 168, value: 0 })],
+  };
+
+  it("keeps short rules and the funding filter on perps", () => {
+    const result = toRules(answer(shorts), "perps");
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(result.rules.shortEntry!.conditions[1].left).toEqual({ kind: "funding7d", hours: 168 });
+    expect(result.rules.shortExit!.conditions).toHaveLength(1);
+  });
+
+  it("refuses them on spot, and passes empty short groups", () => {
+    expect(toRules(answer(shorts)).ok).toBe(false);
+    expect(toRules(answer({ short_entry_join: "all", short_entry: [], short_exit_join: "any", short_exit: [] })).ok).toBe(true);
+  });
+
+  it("tells the model about shorts on perps only, with the 7 day periods", () => {
+    expect(writerSystemPrompt("perps")).toMatch(/funding7d/);
+    expect(writerSystemPrompt("spot")).toMatch(/long only/);
+    expect(writerSystemPrompt("spot")).toMatch(/12, 24, 48, 72 or 168 hours/);
   });
 });

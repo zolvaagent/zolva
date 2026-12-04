@@ -4,6 +4,7 @@
  * Studio, the agent page), so it imports nothing server-only.
  */
 import type { AgentSummary } from "@/lib/data/agents";
+import { parsePositionSettings } from "./position-settings.ts";
 
 /** Strategies the Studio builds. */
 export const STUDIO_STRATEGIES = ["momentum", "mean_reversion", "custom", "dip_hunter", "spike_fade", "dca"] as const;
@@ -64,7 +65,7 @@ export function strategyNeedsPerps(strategy: string): boolean {
  */
 export function copyBlock(
   summary: Pick<AgentSummary, "venue" | "strategy" | "tokens" | "published" | "live">,
-  params?: { sizing?: unknown; rules?: unknown },
+  params?: CopyParams,
 ): string | null {
   if (summary.live) return "Real money agents can't be copied.";
   if (!summary.published) return "Only agents on the leaderboard can be copied.";
@@ -75,12 +76,19 @@ export function copyBlock(
   return params ? copyParamsBlock(params) : null;
 }
 
+export type CopyParams = { sizing?: unknown; leverage?: unknown; rules?: unknown; venue?: unknown };
+
 /**
  * Settings the Studio has no control for, so a copy could not trade like the original: volatility
- * sizing and Lab-only data (funding, open interest). Only when the caller has the agent's params.
+ * sizing or leverage outside the Studio's choices (the Lab's 30 day window, 10x) and Lab-only data
+ * (open interest). Only when the caller has the agent's params.
  */
-export function copyParamsBlock(params: { sizing?: unknown; rules?: unknown }): string | null {
-  if (params.sizing) return "This agent sizes its trades by volatility, which the Studio can't set yet.";
-  if (/"kind":"(funding7d|oiChange)"/.test(JSON.stringify(params.rules ?? null))) return "This agent reads Lab data (funding or open interest) that the Studio can't use yet.";
+export function copyParamsBlock(params: CopyParams): string | null {
+  if (params.sizing || params.leverage) {
+    const settings = parsePositionSettings({ sizing: params.sizing, leverage: params.leverage }, { strategy: "custom", perps: params.venue === "perps", live: false });
+    if (!settings.ok) return params.sizing ? "This agent sizes its trades in a way the Studio can't set." : "This agent uses more leverage than the Studio allows.";
+  }
+  // Funding and short rules are Studio options on perps now; open interest stays Lab only.
+  if (/"kind":"oiChange"/.test(JSON.stringify(params.rules ?? null))) return "This agent reads Lab data (open interest) that the Studio can't use yet.";
   return null;
 }

@@ -11,8 +11,10 @@ export type IndicatorKind = "price" | "sma" | "high" | "low" | "change" | "zscor
 export type Operator = "above" | "below" | "crossesAbove" | "crossesBelow";
 
 /**
- * Lab only (never accepted by parseRules, so users cannot pick them):
- * - funding7d: the 7 day average perps funding rate, annualised, in percent. Positive: longs pay shorts.
+ * - funding7d (perps agents only: parseRules accepts it with venue "perps"): the 7 day average perps
+ *   funding rate, annualised, in percent. Positive: longs pay shorts. Always stored with hours 168,
+ *   so the rules' lookback (and the funding hours runHour hands over) covers the whole 7 days.
+ * Lab only (never accepted by parseRules, so users cannot pick it):
  * - oiChange: how much a perp's open interest changed over `hours` (168: 7 days), in percent. Lighter
  *   keeps no history, so it reads the open interest Zolva stores each hour; while either end is
  *   missing the value is NaN, which meets no condition: it blocks entries and never forces an exit.
@@ -27,8 +29,9 @@ export type Rules = {
   entry: RuleGroup;
   exit: RuleGroup;
   /**
-   * Lab only, perps only (never accepted by parseRules): open a short when this group is met while
-   * flat (checked after the long entry), and cover it when `shortExit` is met.
+   * Perps only (parseRules accepts them with venue "perps"): open a short when this group is met
+   * while flat (checked after the long entry), and cover it when `shortExit` is met. Take profit and
+   * max holding time apply to a short too (take profit: this far below the short entry).
    */
   shortEntry?: RuleGroup;
   shortExit?: RuleGroup;
@@ -42,10 +45,10 @@ type Unit = "price" | "pct" | "z" | "rsi";
 
 export const INDICATORS: Record<IndicatorKind, { label: string; unit: Unit; periods: number[] | null }> = {
   price: { label: "Price", unit: "price", periods: null },
-  sma: { label: "Average", unit: "price", periods: [12, 24, 48, 72] },
-  high: { label: "Highest", unit: "price", periods: [12, 24, 48, 72] },
-  low: { label: "Lowest", unit: "price", periods: [12, 24, 48, 72] },
-  change: { label: "Change", unit: "pct", periods: [1, 4, 12, 24, 48, 72] },
+  sma: { label: "Average", unit: "price", periods: [12, 24, 48, 72, 168] },
+  high: { label: "Highest", unit: "price", periods: [12, 24, 48, 72, 168] },
+  low: { label: "Lowest", unit: "price", periods: [12, 24, 48, 72, 168] },
+  change: { label: "Change", unit: "pct", periods: [1, 4, 12, 24, 48, 72, 168] },
   zscore: { label: "Z score", unit: "z", periods: [24, 48, 72, 96] },
   rsi: { label: "RSI", unit: "rsi", periods: [14, 24] },
 };
@@ -114,9 +117,11 @@ export const MAX_HOLD_RANGE = { min: 1, max: 24 * 30 } as const;
  * (lib/docs-reference/rules.test.ts fails when one is missing there).
  */
 export const RULE_ERRORS = {
-  tooManyConditions: (side: "buy" | "sell") => `Use at most ${MAX_CONDITIONS} ${side} rules.`,
+  tooManyConditions: (side: "buy" | "sell" | "short" | "cover") => `Use at most ${MAX_CONDITIONS} ${side} rules.`,
   noBuyRule: "Add at least one buy rule.",
   noWayToSell: "Add a sell rule, a take profit or a max holding time, or the agent only sells on its stop loss.",
+  noWayToCover: "Add a cover rule, a take profit or a max holding time, or the agent only covers its shorts on the stop loss.",
+  perpsOnly: "Short rules and the 7d funding filter are for perps agents only. Switch Markets to trade to Perps.",
   lookbackTooLong: "Rules may look back at most 7 days.",
   unknownIndicator: "A rule has an unknown indicator.",
   unknownComparison: "A rule has an unknown comparison.",
@@ -225,8 +230,16 @@ export function evaluateRules(rules: Rules, window: number[], held: boolean | "s
   }
   const hasPosition = held === true;
   const group = hasPosition ? rules.exit : rules.entry;
-  if (!group.conditions.length) {
+  const shortsToo = !hasPosition && Boolean(rules.shortEntry?.conditions.length);
+  if (!group.conditions.length && !shortsToo) {
     return { action: "hold", reasoning: "Holding until take profit, stop loss or max holding time.", indicators: {} };
+  }
+  // A short only agent (perps) has no buy rules: flat, it only checks its short rules.
+  if (!group.conditions.length) {
+    const short = checkGroup(rules.shortEntry!, window, inputs);
+    return short.met
+      ? { action: "short", reasoning: `Short rule met: ${short.reasons}. Shorting.`, indicators: {}, checks: [], shortChecks: short.values }
+      : { action: "hold", reasoning: `Waiting. For a short, not yet: ${short.missing}.`, indicators: {}, checks: [], shortChecks: short.values };
   }
   const result = checkGroup(group, window, inputs);
   if (result.met) {
@@ -234,9 +247,9 @@ export function evaluateRules(rules: Rules, window: number[], held: boolean | "s
       ? { action: "sell", reasoning: `Sell rule met: ${result.reasons}. Selling.`, indicators: {}, checks: result.values }
       : { action: "buy", reasoning: `Buy rule met: ${result.reasons}. Buying.`, indicators: {}, checks: result.values };
   }
-  // Flat with Lab short rules: the long entry is checked first, then the short entry.
-  if (!hasPosition && rules.shortEntry?.conditions.length) {
-    const short = checkGroup(rules.shortEntry, window, inputs);
+  // Flat with short rules: the long entry is checked first, then the short entry.
+  if (shortsToo) {
+    const short = checkGroup(rules.shortEntry!, window, inputs);
     return short.met
       ? { action: "short", reasoning: `Short rule met: ${short.reasons}. Shorting.`, indicators: {}, checks: result.values, shortChecks: short.values }
       : { action: "hold", reasoning: `Waiting. Not yet: ${result.missing}; for a short, not yet: ${short.missing}.`, indicators: {}, checks: result.values, shortChecks: short.values };
@@ -286,7 +299,8 @@ export function describeCondition(condition: Condition, leftValue?: number, righ
 function describeSide(side: Indicator | ValueSide, value: number | undefined, unit: Unit): string {
   if (side.kind === "value") return formatUnit(unit, side.value);
   const meta = indicatorMeta(side.kind);
-  const name = side.hours ? `${side.hours}h ${meta.label.toLowerCase()}` : meta.label.toLowerCase();
+  // funding7d carries hours 168 for the lookback only; its label already says 7d.
+  const name = side.hours && side.kind !== "funding7d" ? `${side.hours}h ${meta.label.toLowerCase()}` : meta.label.toLowerCase();
   const offset = side.offsetPct ? ` ${side.offsetPct > 0 ? "+" : "−"}${Math.abs(side.offsetPct)}%` : "";
   return value === undefined ? `${name}${offset}` : `${name}${offset} ${formatUnit(meta.unit, value)}`;
 }
@@ -298,18 +312,22 @@ function formatUnit(unit: Unit, value: number): string {
   return value.toFixed(0);
 }
 
+/** Where the agent trades: short rules and the 7d funding filter are accepted on perps only. */
+export type ParseRulesOptions = { venue?: "spot" | "dex" | "perps" };
+
 /**
  * Checks untrusted rules (they arrive from the browser) and returns them in
  * canonical form, or the list of problems in plain words.
  */
-export function parseRules(input: unknown): { rules: Rules; errors: [] } | { rules: null; errors: string[] } {
+export function parseRules(input: unknown, options: ParseRulesOptions = {}): { rules: Rules; errors: [] } | { rules: null; errors: string[] } {
   const errors: string[] = [];
+  const perps = options.venue === "perps";
   const raw = (input ?? {}) as Partial<Rules>;
-  const group = (value: unknown, name: "buy" | "sell"): RuleGroup => {
+  const group = (value: unknown, name: "buy" | "sell" | "short" | "cover"): RuleGroup => {
     const g = (value ?? {}) as Partial<RuleGroup>;
     const conditions = Array.isArray(g.conditions) ? g.conditions : [];
     if (conditions.length > MAX_CONDITIONS) errors.push(RULE_ERRORS.tooManyConditions(name));
-    return { join: g.join === "any" ? "any" : "all", conditions: conditions.slice(0, MAX_CONDITIONS).map((c) => parseCondition(c, errors)).filter((c): c is Condition => c !== null) };
+    return { join: g.join === "any" ? "any" : "all", conditions: conditions.slice(0, MAX_CONDITIONS).map((c) => parseCondition(c, errors, perps)).filter((c): c is Condition => c !== null) };
   };
   const rules: Rules = {
     entry: group(raw.entry, "buy"),
@@ -317,17 +335,39 @@ export function parseRules(input: unknown): { rules: Rules; errors: [] } | { rul
     takeProfitPct: positiveOrNull(raw.takeProfitPct, TAKE_PROFIT_RANGE.min, TAKE_PROFIT_RANGE.max, "Take profit", errors),
     maxHoldHours: positiveOrNull(raw.maxHoldHours, MAX_HOLD_RANGE.min, MAX_HOLD_RANGE.max, "Max holding time", errors),
   };
-  if (!rules.entry.conditions.length) errors.push(RULE_ERRORS.noBuyRule);
-  if (!rules.exit.conditions.length && !rules.takeProfitPct && !rules.maxHoldHours) {
+  const shortRules = hasConditions(raw.shortEntry) || hasConditions(raw.shortExit);
+  if (shortRules && !perps) {
+    if (!errors.includes(RULE_ERRORS.perpsOnly)) errors.push(RULE_ERRORS.perpsOnly);
+  } else if (shortRules) {
+    const shortEntry = group(raw.shortEntry, "short");
+    const shortExit = group(raw.shortExit, "cover");
+    // Cover rules without short rules never run: they are dropped, like an empty group.
+    if (shortEntry.conditions.length) {
+      rules.shortEntry = shortEntry;
+      if (shortExit.conditions.length) rules.shortExit = shortExit;
+      else if (!rules.takeProfitPct && !rules.maxHoldHours) errors.push(RULE_ERRORS.noWayToCover);
+    }
+  }
+  if (!rules.entry.conditions.length && !rules.shortEntry) errors.push(RULE_ERRORS.noBuyRule);
+  if ((rules.entry.conditions.length || !rules.shortEntry) && !rules.exit.conditions.length && !rules.takeProfitPct && !rules.maxHoldHours) {
     errors.push(RULE_ERRORS.noWayToSell);
   }
   if (rulesLookback(rules) > MAX_LOOKBACK_HOURS + 2) errors.push(RULE_ERRORS.lookbackTooLong);
   return errors.length ? { rules: null, errors } : { rules, errors: [] };
 }
 
-function parseCondition(value: unknown, errors: string[]): Condition | null {
+function hasConditions(value: unknown): boolean {
+  const conditions = (value as Partial<RuleGroup> | null | undefined)?.conditions;
+  return Array.isArray(conditions) && conditions.length > 0;
+}
+
+function parseCondition(value: unknown, errors: string[], perps: boolean): Condition | null {
   const c = (value ?? {}) as Partial<Condition>;
-  const left = parseIndicator(c.left);
+  if ((c.left as { kind?: unknown } | undefined)?.kind === "funding7d" && !perps) {
+    if (!errors.includes(RULE_ERRORS.perpsOnly)) errors.push(RULE_ERRORS.perpsOnly);
+    return null;
+  }
+  const left = parseIndicator(c.left, perps);
   if (!left) {
     errors.push(RULE_ERRORS.unknownIndicator);
     return null;
@@ -358,8 +398,10 @@ function parseCondition(value: unknown, errors: string[]): Condition | null {
   return { left, op: c.op, right };
 }
 
-function parseIndicator(value: unknown): Indicator | null {
+function parseIndicator(value: unknown, perps = false): Indicator | null {
   const raw = (value ?? {}) as { kind?: string; hours?: unknown; offsetPct?: unknown };
+  // The funding filter compares with a number only (it is a percent), so it is never shifted.
+  if (perps && raw.kind === "funding7d") return { kind: "funding7d", hours: FUNDING_HOURS };
   if (!raw.kind || !(raw.kind in INDICATORS)) return null;
   const kind = raw.kind as IndicatorKind;
   const meta = INDICATORS[kind];

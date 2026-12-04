@@ -14,8 +14,9 @@ export async function POST(request: NextRequest) {
   if (!owner) return NextResponse.json({ error: "Please log in first." }, { status: 401 });
   if (isBlockedCountry(countryFromHeaders(request.headers))) return NextResponse.json({ error: BLOCKED_MESSAGE }, { status: 451 });
 
-  const body = (await request.json().catch(() => null)) as { prompt?: unknown } | null;
-  const result = await writeStrategy(db(), owner, body?.prompt);
+  const body = (await request.json().catch(() => null)) as { prompt?: unknown; venue?: unknown } | null;
+  // Perps rules may short and read funding; spot rules are long only.
+  const result = await writeStrategy(db(), owner, body?.prompt, body?.venue === "perps" ? "perps" : "spot");
   if (!result.ok) return NextResponse.json(result.costUsd === undefined ? { error: result.error } : { error: result.error, costUsd: result.costUsd }, { status: result.status });
   return NextResponse.json({ rules: result.rules, notes: result.notes, summary: result.summary, costUsd: result.costUsd });
 }
