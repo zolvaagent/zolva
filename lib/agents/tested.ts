@@ -24,19 +24,44 @@ export const TESTED_RULES: TestedRule[] = [
   { venue: "perps", rules: VOL_TREND_1200_LS, markets: ["SOL-PERP", "XRP-PERP", "NEAR-PERP", "ZEC-PERP", "BTC-PERP", "ETH-PERP"] },
 ];
 
+/**
+ * The Vol Trend portfolio (Research, 2026-12-04, docs/perps-research.md "Many-coin momentum portfolio",
+ * commits 3aec905 and 10f5b07): all six markets together as one portfolio, long only or long and short, at
+ * 1x or 2x on the account. 3x is not Tested: its drops of 29-31% sit at or over the 30% limit.
+ */
+export const TESTED_PORTFOLIO = {
+  venue: "perps" as const,
+  rules: [VOL_TREND_1200, VOL_TREND_1200_LS],
+  markets: ["BTC-PERP", "ETH-PERP", "SOL-PERP", "XRP-PERP", "NEAR-PERP", "ZEC-PERP"],
+  leverages: [1, 2],
+};
+
 export type TestedInput = {
   strategy: string;
   venue: "spot" | "perps";
   symbols: string[];
-  params: { rules?: unknown; sizing?: unknown; stop_loss_pct?: unknown; max_position_pct?: unknown };
+  params: { rules?: unknown; sizing?: unknown; stop_loss_pct?: unknown; max_position_pct?: unknown; portfolio?: { leverage?: unknown } | null };
 };
 
 export function isTested(agent: TestedInput): boolean {
-  if (agent.strategy !== "custom" || agent.symbols.length !== 1) return false;
   const { params } = agent;
+  if (agent.strategy !== "custom") return false;
   if (Number(params.stop_loss_pct) !== STOP_LOSS_PCT || Number(params.max_position_pct) !== MAX_POSITION_PCT) return false;
   if (canonicalJson(params.sizing) !== canonicalJson(SIZING)) return false;
   const rules = canonicalJson(params.rules);
+  if (params.portfolio) {
+    // The portfolio: exactly the six markets as a set, at 1x or 2x.
+    const markets = new Set(agent.symbols);
+    return (
+      agent.venue === TESTED_PORTFOLIO.venue &&
+      agent.symbols.length === TESTED_PORTFOLIO.markets.length &&
+      markets.size === TESTED_PORTFOLIO.markets.length &&
+      TESTED_PORTFOLIO.markets.every((market) => markets.has(market)) &&
+      TESTED_PORTFOLIO.leverages.includes(Number(params.portfolio.leverage)) &&
+      TESTED_PORTFOLIO.rules.some((tested) => canonicalJson(tested) === rules)
+    );
+  }
+  if (agent.symbols.length !== 1) return false;
   return TESTED_RULES.some((tested) => tested.venue === agent.venue && tested.markets.includes(agent.symbols[0]) && canonicalJson(tested.rules) === rules);
 }
 

@@ -793,7 +793,7 @@ export function AgentView({
       <RulesSummary lines={howItTrades} />
       {fingerprint && <RulesFingerprint fingerprint={fingerprint} />}
       {/* Only agents Research stored a backtest for have a proof page (lib/agents/proof.ts). */}
-      {backtestFor(engineParams) && (
+      {backtestFor({ tested: summary.tested, params: engineParams, symbols: summary.tokens.map((token) => token.symbol) }) && (
         <p className="strategy-prompt__note">
           <Link className="text-link" href={`/agents/${agent.id}/proof`}>
             Proof: live record vs backtest

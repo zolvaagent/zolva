@@ -1,11 +1,13 @@
 /**
- * Proof page v1 (/agents/[id]/proof): what an agent's live record looks like next to the backtest it was
- * launched on. Pure functions over the agent detail; nothing here reads the database.
+ * Proof page (/agents/[id]/proof): what an agent's record looks like next to the backtest of its rule.
+ * Pure functions over the agent detail; nothing here reads the database.
  *
- * The backtest figures are fixed numbers from Research, not recomputed (docs/perps-research.md, "Many-coin
- * momentum portfolio", 2026-11-25). They stay as written even if the research is rerun: a rerun is a new
- * record with its own date.
+ * The backtest figures are fixed numbers from Research, stored as Research wrote them and never
+ * recomputed (portfolio: docs/perps-research.md "Many-coin momentum portfolio", 2026-11-25; single coin
+ * agents: Research's answer of 2026-12-04). A rerun is a new record with its own date. Only Tested agents
+ * (lib/agents/tested.ts) get a record: an Experiment has no backtest of its own to stand next to.
  */
+import type { AgentParams } from "../engine/engine.ts";
 
 /** A portfolio agent is held to its backtest's worst drop plus this many points (docs/zolva-v2-plan.md, Pillar B guardrails). */
 export const DROP_MARGIN_POINTS = 5;
@@ -16,12 +18,16 @@ export type BacktestRecord = {
   period: string;
   markets: string;
   leverage: number;
-  /** Compound return a year, %. */
-  yearlyPct: number;
+  /** Compound return a year, as Research wrote it ("+45%", "about +15%"). */
+  yearly: string;
   worstDropPct: number;
   yearsUp: string;
+  /** The costs the test charged. */
+  costs: string;
   /** What the test did and did not cover, in plain words. */
   caveat: string;
+  /** A real money twin of this rule pauses at the worst drop plus DROP_MARGIN_POINTS (the portfolio only). */
+  livePause: boolean;
 };
 
 /** Vol Trend portfolio on the 6 Lighter perps Zolva lists, equal sleeves, L+S rule, 2x on the account. */
@@ -30,16 +36,60 @@ export const VOL_TREND_PORTFOLIO_2X: BacktestRecord = {
   period: "2021 to 2026",
   markets: "BTC, ETH, SOL, XRP, NEAR, ZEC perps",
   leverage: 2,
-  yearlyPct: 45,
+  yearly: "+45%",
   worstDropPct: 20,
   yearsUp: "6 of 6",
-  caveat:
-    "Binance prices and funding, hourly closes, 0.05% a fill. These 6 coins include the ones the rule was tuned on, so the 19 coin test (+31% a year, worst drop 15%) is the more independent one.",
+  costs: "0.05% a fill plus real funding, Binance prices, hourly closes",
+  caveat: "These 6 markets include the coins the rule was first tuned on; the 19-coin check (+31%/yr, worst drop 15%) is the more independent result.",
+  livePause: true,
 };
 
-/** The backtest record that applies to an agent, or null when Research stored none for it. */
-export function backtestFor(params: { portfolio?: { leverage: number }; venue?: string }): BacktestRecord | null {
-  return params.portfolio && params.portfolio.leverage === VOL_TREND_PORTFOLIO_2X.leverage ? VOL_TREND_PORTFOLIO_2X : null;
+const PERPS_SOURCE = "scripts/research-alt-funding.mts, run 2026-11-25 (commit a720cdc), Binance hourly 2020-10-15 to 2026-11-25";
+const PERPS_CAVEAT = "One coin only, so drops run larger than the portfolio's. Binance prices and funding, not Lighter's own. Past results, not a promise.";
+const SPOT_SOURCE = "scripts/research-preset-years.mts, run 2026-11-16";
+const SPOT_CAVEAT = "Spot costs 10x more per trade than perps; long only, so it sits in cash in downtrends.";
+
+/** One coin, one rule (Research, 2026-12-04). Keyed by market symbol and side ("long" or "long_short"). */
+const SINGLE: Record<string, { yearly: string; worstDropPct: number; yearsUp: string; extra?: string }> = {
+  "SOL-PERP:long": { yearly: "+19%", worstDropPct: 20, yearsUp: "5 of 6" },
+  "XRP-PERP:long": { yearly: "+13%", worstDropPct: 21, yearsUp: "5 of 6" },
+  "NEAR-PERP:long": { yearly: "+14%", worstDropPct: 30, yearsUp: "4 of 6", extra: "Its worst drop touched the 30% limit." },
+  "ZEC-PERP:long": { yearly: "+16%", worstDropPct: 26, yearsUp: "4 of 6" },
+  "SOL-PERP:long_short": { yearly: "+22%", worstDropPct: 22, yearsUp: "5 of 6" },
+  "XRP-PERP:long_short": { yearly: "+10%", worstDropPct: 28, yearsUp: "4 of 6" },
+  "NEAR-PERP:long_short": { yearly: "+21%", worstDropPct: 23, yearsUp: "4 of 6" },
+  "ZEC-PERP:long_short": { yearly: "+14%", worstDropPct: 26, yearsUp: "5 of 6" },
+  "BTC:long": { yearly: "about +15%", worstDropPct: 19, yearsUp: "4 of 6 (2025 flat)" },
+  "ETH:long": { yearly: "about +14%", worstDropPct: 17, yearsUp: "6 of 6" },
+};
+
+/**
+ * The backtest record that applies to an agent, or null when Research stored none for it. Only for a Tested
+ * agent (so its settings are exactly the tested rule's): the 2x portfolio, or one of the single coin agents
+ * above. The 1x portfolio, BTC-PERP and ETH-PERP singles and the OI agents have no stored figures.
+ */
+export function backtestFor(agent: { tested: boolean | undefined; params: Pick<AgentParams, "portfolio" | "venue" | "rules">; symbols: string[] }): BacktestRecord | null {
+  if (!agent.tested) return null;
+  const { params } = agent;
+  if (params.portfolio) return Number(params.portfolio.leverage) === VOL_TREND_PORTFOLIO_2X.leverage ? VOL_TREND_PORTFOLIO_2X : null;
+  if (agent.symbols.length !== 1) return null;
+  const symbol = agent.symbols[0];
+  const side = params.rules?.shortEntry ? "long_short" : "long";
+  const row = SINGLE[`${symbol}:${side}`];
+  if (!row) return null;
+  const perps = params.venue === "perps";
+  return {
+    source: perps ? PERPS_SOURCE : SPOT_SOURCE,
+    period: perps ? "2021 to 2026 (2026 to date)" : "2021 to 2026-11-16",
+    markets: perps ? `${symbol} (${side === "long" ? "long only" : "long and short"})` : `${symbol} spot, long only`,
+    leverage: 1,
+    yearly: row.yearly,
+    worstDropPct: row.worstDropPct,
+    yearsUp: row.yearsUp,
+    costs: perps ? "0.05% a fill plus real funding" : "0.5% a fill, no funding",
+    caveat: [perps ? PERPS_CAVEAT : SPOT_CAVEAT, row.extra].filter(Boolean).join(" "),
+    livePause: false,
+  };
 }
 
 /** Largest peak to trough fall of an equity series, in % (0 for fewer than 2 points). */
@@ -102,7 +152,8 @@ export function proofOf(runs: readonly { equity: number; holdEquity: number }[],
   const first = runs[0];
   const last = runs[runs.length - 1];
   const liveDropPct = worstDropPct(runs.map((run) => run.equity));
-  const pauseAtPct = backtest ? backtest.worstDropPct + DROP_MARGIN_POINTS : null;
+  // Only a rule with a real money twin has a pause limit; a single coin agent's backtest is shown for comparison only.
+  const pauseAtPct = backtest?.livePause ? backtest.worstDropPct + DROP_MARGIN_POINTS : null;
   return {
     hours: runs.length,
     returnPct: first && last && first.equity > 0 ? (last.equity / first.equity - 1) * 100 : 0,

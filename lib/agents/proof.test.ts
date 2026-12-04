@@ -15,10 +15,35 @@ describe("worstDropPct", () => {
 });
 
 describe("backtestFor", () => {
-  it("has a record for the 2x Vol Trend portfolio only", () => {
-    expect(backtestFor({ portfolio: { leverage: 2 } })).toBe(VOL_TREND_PORTFOLIO_2X);
-    expect(backtestFor({ portfolio: { leverage: 3 } })).toBeNull();
-    expect(backtestFor({})).toBeNull();
+  const six = ["BTC-PERP", "ETH-PERP", "SOL-PERP", "XRP-PERP", "NEAR-PERP", "ZEC-PERP"];
+  const shortRule = { shortEntry: { join: "all", conditions: [] } } as never;
+
+  it("gives the 2x portfolio its record, with the live pause, and nothing for 1x", () => {
+    expect(backtestFor({ tested: true, params: { venue: "perps", portfolio: { leverage: 2 } }, symbols: six })).toBe(VOL_TREND_PORTFOLIO_2X);
+    expect(VOL_TREND_PORTFOLIO_2X.livePause).toBe(true);
+    expect(backtestFor({ tested: true, params: { venue: "perps", portfolio: { leverage: 1 } }, symbols: six })).toBeNull();
+  });
+
+  it("gives Research's single coin figures by market and side, as written", () => {
+    const solLong = backtestFor({ tested: true, params: { venue: "perps" }, symbols: ["SOL-PERP"] })!;
+    expect(solLong).toMatchObject({ yearly: "+19%", worstDropPct: 20, yearsUp: "5 of 6", leverage: 1, livePause: false, costs: "0.05% a fill plus real funding" });
+    const solShort = backtestFor({ tested: true, params: { venue: "perps", rules: shortRule }, symbols: ["SOL-PERP"] })!;
+    expect(solShort).toMatchObject({ yearly: "+22%", worstDropPct: 22 });
+    expect(backtestFor({ tested: true, params: { venue: "perps" }, symbols: ["NEAR-PERP"] })!.caveat).toContain("touched the 30% limit");
+    expect(backtestFor({ tested: true, params: {}, symbols: ["BTC"] })).toMatchObject({ yearly: "about +15%", yearsUp: "4 of 6 (2025 flat)", costs: "0.5% a fill, no funding" });
+  });
+
+  it("gives nothing to an Experiment, or to a Tested agent Research gave no figures for", () => {
+    expect(backtestFor({ tested: false, params: { venue: "perps" }, symbols: ["SOL-PERP"] })).toBeNull();
+    expect(backtestFor({ tested: undefined, params: { venue: "perps", portfolio: { leverage: 2 } }, symbols: six })).toBeNull();
+    expect(backtestFor({ tested: true, params: { venue: "perps" }, symbols: ["BTC-PERP"] })).toBeNull();
+  });
+});
+
+describe("proofOf without a live pause", () => {
+  it("sets no pause limit for a single coin record", () => {
+    const record = backtestFor({ tested: true, params: { venue: "perps" }, symbols: ["SOL-PERP"] });
+    expect(proofOf([{ equity: 100, holdEquity: 100 }, { equity: 70, holdEquity: 100 }], record)).toMatchObject({ pauseAtPct: null, withinLimit: null });
   });
 });
 

@@ -33,7 +33,7 @@ export default async function ProofPage({ params }: ProofProps) {
   const { id } = await params;
   const [detail, address] = await Promise.all([getAgentDetail(db(), id), getSessionAddress()]);
   if (!detail || !canViewAgent(detail, address)) notFound();
-  const backtest = backtestFor(agentParams(detail.agent));
+  const backtest = backtestFor({ tested: detail.summary.tested, params: agentParams(detail.agent), symbols: detail.summary.tokens.map((token) => token.symbol) });
   if (!backtest) notFound();
 
   const proof = proofOf(detail.runs, backtest);
@@ -105,7 +105,9 @@ export default async function ProofPage({ params }: ProofProps) {
               <tr>
                 <th scope="row">Return</th>
                 <td>{percent(proof.returnPct)} (holding {percent(proof.holdReturnPct)})</td>
-                <td>{percent(backtest.yearlyPct)} a year, {backtest.yearsUp} years up</td>
+                <td>
+                  {backtest.yearly} a year, {backtest.yearsUp} years up
+                </td>
               </tr>
               <tr>
                 <th scope="row">Worst drop</th>
@@ -115,8 +117,13 @@ export default async function ProofPage({ params }: ProofProps) {
             </tbody>
           </table>
           <p className="strategy-prompt__note">
-            {live ? "Paused automatically" : "The real money twin is paused automatically"} if the drop passes {proof.pauseAtPct}% (the backtest&apos;s worst drop plus {DROP_MARGIN_POINTS} points).{" "}
-            {proof.withinLimit ? "It is inside that limit now." : "It is past that limit."}{" "}
+            {proof.pauseAtPct !== null && (
+              <>
+                {live ? "Paused automatically" : "The real money twin is paused automatically"} if the drop passes {proof.pauseAtPct}% (the backtest&apos;s worst drop plus{" "}
+                {DROP_MARGIN_POINTS} points). {proof.withinLimit ? "It is inside that limit now." : "It is past that limit."}{" "}
+              </>
+            )}
+            {proof.pauseAtPct === null && proof.liveDropPct > backtest.worstDropPct && "Its drop is already deeper than the backtest's worst. "}
             {proof.hours < 24 * 30 && "A record this short says little: compare it with the backtest again after 90 days."}
           </p>
         </section>
@@ -126,7 +133,8 @@ export default async function ProofPage({ params }: ProofProps) {
             The backtest
           </h3>
           <p className="strategy-prompt__note">
-            {backtest.markets}, {backtest.leverage}x on the account, {backtest.period}. {backtest.caveat} Source: {backtest.source}.
+            {backtest.markets}
+            {backtest.leverage > 1 ? `, ${backtest.leverage}x on the account` : ""}, {backtest.period}. Costs: {backtest.costs}. {backtest.caveat} Source: {backtest.source}.
           </p>
         </section>
 

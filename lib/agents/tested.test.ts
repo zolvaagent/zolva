@@ -43,3 +43,30 @@ describe("isTested", () => {
     expect(tested.some((name) => name.endsWith(" OI"))).toBe(false);
   });
 });
+
+describe("isTested: the Vol Trend portfolio (Research, 2026-12-04)", () => {
+  const six = ["BTC-PERP", "ETH-PERP", "SOL-PERP", "XRP-PERP", "NEAR-PERP", "ZEC-PERP"];
+  const portfolio = { strategy: "custom", venue: "perps" as const, symbols: six, params: { rules: VOL_TREND_1200_LS, sizing, stop_loss_pct: 15, max_position_pct: 100, portfolio: { leverage: 2 } } };
+
+  it("is Tested at 1x or 2x, long and short or long only, in any market order", () => {
+    expect(isTested(portfolio)).toBe(true);
+    expect(isTested({ ...portfolio, params: { ...portfolio.params, portfolio: { leverage: 1 } } })).toBe(true);
+    expect(isTested({ ...portfolio, params: { ...portfolio.params, rules: VOL_TREND_1200 } })).toBe(true);
+    expect(isTested({ ...portfolio, symbols: [...six].reverse() })).toBe(true);
+    expect(isTested({ ...portfolio, params: { ...portfolio.params, portfolio: { leverage: "2" } } })).toBe(true);
+  });
+
+  it("is an Experiment at 3x, with a market missing, added or repeated, or with other settings", () => {
+    expect(isTested({ ...portfolio, params: { ...portfolio.params, portfolio: { leverage: 3 } } })).toBe(false);
+    expect(isTested({ ...portfolio, symbols: six.slice(0, 5) })).toBe(false);
+    expect(isTested({ ...portfolio, symbols: [...six, "BTC"] })).toBe(false);
+    expect(isTested({ ...portfolio, symbols: [...six.slice(0, 5), "BTC-PERP"] })).toBe(false);
+    expect(isTested({ ...portfolio, venue: "spot" })).toBe(false);
+    expect(isTested({ ...portfolio, params: { ...portfolio.params, rules: VOL_TREND_1200_LS_OI } })).toBe(false);
+    expect(isTested({ ...portfolio, params: { ...portfolio.params, stop_loss_pct: 10 } })).toBe(false);
+  });
+
+  it("keeps a single market agent with a portfolio setting out of the single market list", () => {
+    expect(isTested({ ...base, venue: "perps", symbols: ["SOL-PERP"], params: { ...base.params, rules: VOL_TREND_1200_LS, portfolio: { leverage: 2 } } })).toBe(false);
+  });
+});
