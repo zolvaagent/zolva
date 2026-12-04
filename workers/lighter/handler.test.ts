@@ -122,6 +122,62 @@ describe("zolva-lighter handler", () => {
     expect(await (await handle(post("/order", { accountIndex: 77, marketId: 3, side: "sell", usd: 20, reduceOnly: false, maxSlippageBps: 50, wait: false }), ENV, rejected.deps)).json()).toMatchObject({ status: "rejected" });
   });
 
+  describe("through the lighter-relay function", () => {
+    const RELAY = "https://relay.test/functions/v1/lighter-relay";
+    const RELAY_ENV: LighterEnv = { ...ENV, LIGHTER_RELAY_URL: RELAY, LIGHTER_RELAY_TOKEN: "r3lay\n" };
+
+    /** Wraps a fake Lighter with a fake relay: records what reaches the relay and passes it to Lighter's sendTx. */
+    function withRelay(lighter: ReturnType<typeof fakeLighter>, refuse?: { status: number; error: string }) {
+      const relayed: { headers: Headers; body: { tx_type: number; tx_info: string } }[] = [];
+      const fetchImpl = (async (input: RequestInfo | URL, init?: RequestInit) => {
+        if (String(input) !== RELAY) return lighter.deps.fetch(input, init);
+        relayed.push({ headers: new Headers(init?.headers), body: JSON.parse(String(init?.body)) });
+        if (refuse) return Response.json({ error: refuse.error }, { status: refuse.status });
+        const { tx_type, tx_info } = relayed.at(-1)!.body;
+        const sent = await lighter.deps.fetch(`${API}/api/v1/sendTx`, { method: "POST", body: new URLSearchParams({ tx_type: String(tx_type), tx_info }).toString() });
+        return Response.json({ status: sent.status, lighter: await sent.json(), region: "ap-northeast-1" });
+      }) as typeof fetch;
+      return { deps: { ...lighter.deps, fetch: fetchImpl }, relayed };
+    }
+
+    it("sends the signed order through the relay, with the token and the Tokyo region, and still confirms the fill", async () => {
+      const lighter = fakeLighter({ fillTo: { size: 0.281, sign: -1 } });
+      const { deps, relayed } = withRelay(lighter);
+      const body = await (await handle(post("/order", { accountIndex: 77, marketId: 3, side: "sell", usd: 20, reduceOnly: false, maxSlippageBps: 50 }), RELAY_ENV, deps)).json();
+      expect(body).toMatchObject({ status: "filled", filledBase: 0.281, txHash: "abc123" });
+      expect(relayed).toHaveLength(1);
+      expect(relayed[0].headers.get("x-relay-token")).toBe("r3lay");
+      expect(relayed[0].headers.get("x-region")).toBe("ap-northeast-1");
+      expect(relayed[0].body).toEqual({ tx_type: 14, tx_info: JSON.stringify({ Nonce: 12, Sig: "x" }) });
+      // Only the relay's own forward reached sendTx; reads still go straight to Lighter.
+      expect(lighter.calls.filter((call) => call.path === "/api/v1/sendTx")).toHaveLength(1);
+      expect(lighter.calls.some((call) => call.path.startsWith("/api/v1/nextNonce"))).toBe(true);
+    });
+
+    it("passes on Lighter's rejection unchanged", async () => {
+      const { deps } = withRelay(fakeLighter({ sendCode: 21100 }));
+      expect(await (await handle(post("/order", { accountIndex: 77, marketId: 3, side: "buy", usd: 20, reduceOnly: false, maxSlippageBps: 50 }), RELAY_ENV, deps)).json()).toMatchObject({ status: "rejected", detail: "price protection" });
+    });
+
+    it("never falls back to a direct send when the relay refuses, or when its token is missing", async () => {
+      const lighter = fakeLighter({ fillTo: { size: 0.281, sign: 1 } });
+      const { deps } = withRelay(lighter, { status: 503, error: "relay ran in us-east-1, which is not an allowed region; nothing sent" });
+      const refused = await (await handle(post("/order", { accountIndex: 77, marketId: 3, side: "buy", usd: 20, reduceOnly: false, maxSlippageBps: 50 }), RELAY_ENV, deps)).json();
+      expect(refused).toMatchObject({ status: "rejected", detail: "relay: relay ran in us-east-1, which is not an allowed region; nothing sent" });
+
+      const noToken = await (await handle(post("/order", { accountIndex: 77, marketId: 3, side: "buy", usd: 20, reduceOnly: false, maxSlippageBps: 50 }), { ...RELAY_ENV, LIGHTER_RELAY_TOKEN: undefined }, deps)).json();
+      expect(noToken).toMatchObject({ status: "rejected" });
+      expect(lighter.calls.some((call) => call.path === "/api/v1/sendTx")).toBe(false);
+    });
+
+    it("sends leverage changes through the relay too", async () => {
+      const lighter = fakeLighter();
+      const { deps, relayed } = withRelay(lighter);
+      expect((await handle(post("/leverage", { accountIndex: 77, marketId: 3, leverage: 1 }), RELAY_ENV, deps)).status).toBe(200);
+      expect(relayed.map((r) => r.body.tx_type)).toEqual([20]);
+    });
+  });
+
   it("waits for a slow fill", async () => {
     const { deps } = fakeLighter({ fillTo: { size: 0.281, sign: 1 }, afterChecks: 3 });
     expect(await (await handle(post("/order", { accountIndex: 77, marketId: 3, side: "buy", usd: 20, reduceOnly: false, maxSlippageBps: 50 }), ENV, deps)).json()).toMatchObject({ status: "filled" });

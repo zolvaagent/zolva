@@ -13,6 +13,10 @@
  *   GET  /account?index=…  positions and collateral (also works while trading is switched off).
  *
  * Kill switch: orders and leverage changes only run while LIGHTER_ENABLED is "true".
+ * Relay: with LIGHTER_RELAY_URL set, signed transactions go to Lighter through the lighter-relay Supabase
+ * function in Tokyo instead of straight from Cloudflare. Lighter refuses orders from restricted
+ * jurisdictions by IP, and Cloudflare may run this Worker anywhere (the 2026-12-03 stop losses were refused).
+ * Reads (account, nonce, market) still go straight to Lighter: they are not restricted.
  * This file has no I/O of its own: fetch, the signer, sleep and the clock are passed in, so it is tested
  * with recorded responses (handler.test.ts) and runs the same in the Worker (index.ts).
  */
@@ -40,7 +44,17 @@ export type LighterEnv = {
   INTERNAL_TOKEN?: string;
   /** Secret JSON: { "<accountIndex>": { "apiKeyIndex": 4, "privateKey": "<hex>" } }. Never logged or returned. */
   LIGHTER_KEYS?: string;
+  /** The lighter-relay function URL. When set, every signed transaction is sent through it (never straight). */
+  LIGHTER_RELAY_URL?: string;
+  /** Secret the relay checks (x-relay-token). Required when LIGHTER_RELAY_URL is set. */
+  LIGHTER_RELAY_TOKEN?: string;
 };
+
+/**
+ * The Supabase region the relay runs in: Tokyo. Tested 2026-12-04 with an invalid transaction: Lighter refuses
+ * Singapore as a restricted jurisdiction and accepts Tokyo (it answered "invalid tx info", not a location refusal).
+ */
+export const RELAY_REGION = "ap-northeast-1";
 
 export type AgentKey = { apiKeyIndex: number; privateKey: string };
 
@@ -182,6 +196,7 @@ async function nextNonce(env: LighterEnv, deps: Deps, accountIndex: number, apiK
 }
 
 async function sendTx(env: LighterEnv, deps: Deps, txType: number, txInfo: string): Promise<{ code: number; message?: string; tx_hash?: string }> {
+  if (env.LIGHTER_RELAY_URL) return sendTxViaRelay(env, deps, txType, txInfo);
   const response = await deps.fetch(`${env.LIGHTER_API}/api/v1/sendTx`, {
     method: "POST",
     headers: { "content-type": "application/x-www-form-urlencoded", "user-agent": USER_AGENT },
@@ -189,6 +204,31 @@ async function sendTx(env: LighterEnv, deps: Deps, txType: number, txInfo: strin
   });
   const body = (await response.json().catch(() => ({}))) as { code?: number; message?: string; tx_hash?: string };
   return { code: Number(body.code ?? response.status), message: body.message, tx_hash: body.tx_hash };
+}
+
+/**
+ * Sends through the lighter-relay function. Lighter's answer comes back unchanged inside { status, lighter,
+ * region }; a refusal by the relay itself (bad token, wrong region) becomes a failed send with its reason.
+ * There is no fallback to a direct send: an order that cannot leave from an allowed place is not sent.
+ */
+async function sendTxViaRelay(env: LighterEnv, deps: Deps, txType: number, txInfo: string): Promise<{ code: number; message?: string; tx_hash?: string }> {
+  // Trimmed: a secret piped in from a file can carry a trailing newline, which would change its hash.
+  const token = env.LIGHTER_RELAY_TOKEN?.trim();
+  if (!token) return { code: 500, message: "LIGHTER_RELAY_URL is set but LIGHTER_RELAY_TOKEN is missing; nothing sent" };
+  const response = await deps.fetch(env.LIGHTER_RELAY_URL as string, {
+    method: "POST",
+    headers: { "content-type": "application/json", "user-agent": USER_AGENT, "x-relay-token": token, "x-region": RELAY_REGION },
+    body: JSON.stringify({ tx_type: txType, tx_info: txInfo }),
+  });
+  const body = (await response.json().catch(() => ({}))) as {
+    status?: number;
+    region?: string;
+    error?: string;
+    lighter?: { code?: number; message?: string; tx_hash?: string };
+  };
+  if (!response.ok || !body.lighter) return { code: response.status || 502, message: `relay: ${body.error ?? `answered ${response.status}`}` };
+  const lighter = body.lighter;
+  return { code: Number(lighter.code ?? body.status), message: lighter.message, tx_hash: lighter.tx_hash };
 }
 
 async function getJson(env: LighterEnv, deps: Deps, path: string): Promise<unknown> {

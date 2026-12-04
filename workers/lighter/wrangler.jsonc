@@ -2,6 +2,7 @@
 // Worker calls it through a service binding. Secrets (wrangler secret put … -c workers/lighter/wrangler.jsonc):
 //   INTERNAL_TOKEN  shared with the main Worker
 //   LIGHTER_KEYS    { "<accountIndex>": { "apiKeyIndex": 4, "privateKey": "<hex>" } }
+//   LIGHTER_RELAY_TOKEN  checked by the lighter-relay Supabase function (token file: .tmp/lighter-relay-token.txt)
 // Before deploying, run `npm run lighter:signer` (downloads the pinned signer into vendor/).
 {
   "$schema": "../../node_modules/wrangler/config-schema.json",
@@ -15,7 +16,11 @@
     "LIGHTER_API": "https://api.rh.lighter.xyz",
     "LIGHTER_CHAIN_ID": "466324",
     // The kill switch: orders only run while this is "true".
-    "LIGHTER_ENABLED": "false"
+    "LIGHTER_ENABLED": "false",
+    // Signed transactions leave through this Supabase function, run in Tokyo (ap-northeast-1): Lighter refuses
+    // orders from restricted jurisdictions by IP (Singapore and the US among them), and Cloudflare may run this
+    // Worker anywhere (the 2026-12-03 stop losses were refused).
+    "LIGHTER_RELAY_URL": "https://kjifgddikkofazmndlxu.supabase.co/functions/v1/lighter-relay"
   },
   "observability": { "enabled": true }
 }

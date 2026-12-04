@@ -85,3 +85,18 @@ Owner: "Fastest but using leverage", then "Ya, bangun pakai Lighter". Research f
 | 5 | Dev (owner's yes) | `node … scripts/create-live-portfolio.mts --owner 0xOWNER_LOGIN --account <idx> --capital <usd>` (dry), then with `--write`. Resume the agent. |
 | 6 | Dev + owner | Dry run: a few hours with `LIGHTER_ENABLED=false`. Every intended order is recorded as cancelled; compare them with the paper twin's trades. |
 | 7 | Owner | Approve `LIGHTER_ENABLED=true`. Watch the first ticks (tick JSON `perps`, the agent page). |
+
+## Order relay (2026-12-04)
+
+Lighter refuses orders by the sender's IP from restricted jurisdictions: the US, Canada, the UK and others in its terms, and in practice Singapore too. On 2026-12-03 the live agent's stop losses (NEAR, ZEC) were refused as "restricted jurisdiction" because Cloudflare ran zolva-lighter on a machine Lighter treats as restricted; after 2 failed orders the agent paused, and the owner closed all positions by hand on 2026-12-04 (account flat at $513.14, record synced).
+
+Fix: zolva-lighter still signs every transaction (keys never leave it), but with `LIGHTER_RELAY_URL` set it sends the signed transaction to the Supabase function `lighter-relay`, which forwards it to Lighter's sendTx from Tokyo (`x-region: ap-northeast-1`). Reads (account, nonce, markets) still go straight to Lighter; they are not restricted.
+
+- Relay: `supabase/functions/lighter-relay/index.ts`, deployed with verify_jwt off. It holds no keys, sends only to `https://api.rh.lighter.xyz/api/v1/sendTx`, only tx types 14 (order) and 20 (leverage), only for callers with the relay token (it stores the token's SHA-256), and only from a region in its allowlist (otherwise 503, nothing sent).
+- Tested 2026-12-04 with a deliberately invalid transaction (nothing can trade): from Singapore Lighter answered "restricted jurisdiction"; from Tokyo, Seoul, Mumbai, Sydney, Frankfurt, Paris and São Paulo it answered "invalid tx info", the normal validation error. zolva-lighter never falls back to a direct send.
+- Token: generated into the gitignored `.tmp/lighter-relay-token.txt` of the main checkout (never printed or committed). zolva-lighter needs it as the secret `LIGHTER_RELAY_TOKEN`. Rotate: new token, its SHA-256 into the relay, redeploy the relay, then the new secret on zolva-lighter.
+
+Turning it on (owner, in this order; trading stays off until step 3):
+1. Set the secret from the token file (PowerShell, main checkout): `Get-Content .tmp/lighter-relay-token.txt -Raw | npx wrangler secret put LIGHTER_RELAY_TOKEN -c workers/lighter/wrangler.jsonc`. This makes a new zolva-lighter version from the current code, so check that trading is still on or off as intended afterwards.
+2. Deploy zolva-lighter from the pushed commit with the relay URL in `wrangler.jsonc`, keeping trading off: `npx wrangler deploy -c workers/lighter/wrangler.jsonc` (LIGHTER_ENABLED stays "false").
+3. Only with the owner's yes: redeploy with `--var LIGHTER_ENABLED:true`, then resume the agent. Watch the first hour: orders `confirmed`, no "restricted jurisdiction".
