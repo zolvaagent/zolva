@@ -85,3 +85,14 @@ Ping draft after it is live:
 - Later (optional, costs money): payee name zolva.hoodfi.eth ($3 USDG) for the Verified payee badge, from the x402fi dashboard
 - Wizard note: the example JSON body field must be typed or pasted as text; an automated fill turned it into `[object Object]` and the probe failed until it was fixed
 - [ ] After listing: check it shows in https://x402fi.dev/api/discovery/resources with our price and payTo
+
+## 2026-12-06: x402fi bug report and outage
+- x402fi DMed: a paid GET /api/x402/v1/scan returned 500 after a valid funded payment (nothing settled); an unpaid POST /v1/backtest returned 500; no payments reached our wallet for about 4 days.
+- Cause (Development): Supabase restricted the project for exceeding the free plan's egress quota, so app DB queries failed (health 503). The owner upgraded the plan, and the egress fixes are deployed (77daa78). Back at 06:50 UTC.
+- Outreach retest 2026-12-06 after the fix: health 200, public API 200, unpaid scan and backtest both 402 with the correct x402 offer. The paid path was not tested by us (it needs a real payment), so x402fi is asked to retest it.
+- Wording rule: say nothing about payments during the outage beyond "nothing was charged".
+
+## Reply (draft, the owner sends it)
+> Thanks a lot for the detailed report, it was spot on. Our database was down on our side, so every call failed after the payment checks passed. Nothing was charged. It's fixed now: scan and backtest both return the proper 402 again.
+>
+> Could you retest the paid scan when you have a minute? Really appreciate you catching this.
