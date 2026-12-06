@@ -6,8 +6,11 @@ import { verifyBadge, type ShieldsBadge, type StoredVerify } from "@/lib/agents/
 
 import { loadAndVerifyAgent, type VerifyReport } from "./verify";
 
-/** Agents re-checked per hourly tick, oldest result first: 51 public agents take about 9 hours. */
-export const VERIFY_PER_TICK = 6;
+/**
+ * Agents re-checked per hourly tick, oldest result first. 2 (was 6 until 2026-12-06, when the project hit its egress
+ * quota): about 50 public agents take about a day, which is fresh enough for the badge and the proof pages.
+ */
+export const VERIFY_PER_TICK = 2;
 
 /** Stores an agent's latest verify result (agent_verify_status) for the badge. */
 export async function saveVerifyStatus(db: SupabaseClient, report: VerifyReport): Promise<void> {

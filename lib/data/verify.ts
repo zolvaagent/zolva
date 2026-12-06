@@ -96,7 +96,11 @@ export async function loadAndVerifyAgent(db: SupabaseClient, id: string): Promis
  */
 export async function loadReplaySeries(db: SupabaseClient, tokenAddresses: string[], params: AgentParams, first: number, last: number) {
   const startTs = first - (paramsLookback(params) + 24) * HOUR_SECONDS;
-  const { data: raw, error: closesError } = await db.rpc("candle_closes", { p_from: new Date((startTs - OUTLIER_WINDOW * HOUR_SECONDS) * 1000).toISOString() });
+  // Only this agent's markets (candle_closes_for): a replay never needs the other tokens, and their candles were most of the egress.
+  const { data: raw, error: closesError } = await db.rpc("candle_closes_for", {
+    p_from: new Date((startTs - OUTLIER_WINDOW * HOUR_SECONDS) * 1000).toISOString(),
+    p_tokens: tokenAddresses,
+  });
   if (closesError) throw new Error(`Loading prices failed: ${closesError.message}`);
   const tokens = new Map((raw as { address: string; candles: [number, number, (number | null)?, (number | null)?][] }[]).map((token) => [token.address, token.candles]));
 

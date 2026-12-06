@@ -4,6 +4,7 @@ import { env } from "@/lib/env";
 import { secretsMatch } from "@/lib/secrets";
 import { runActiveAgents } from "@/lib/agents/runner";
 import { clearMarketCache } from "@/lib/data/market";
+import { refreshLiveChecks } from "@/lib/data/live-check";
 import { refreshVerifyStatuses } from "@/lib/data/verify-status";
 import { getCloudflareContext } from "@opennextjs/cloudflare";
 
@@ -78,9 +79,11 @@ export async function POST(request: NextRequest) {
   // README badge: re-check a few public agents with Verify, oldest result first. Best effort, last, so it
   // never delays prices or agents.
   const verify = await refreshVerifyStatuses(client).catch((cause: unknown) => ({ error: cause instanceof Error ? cause.message : String(cause) }));
+  // Real money replay check for the agent and proof pages (agent_live_checks). Best effort, after everything else.
+  const liveChecks = await refreshLiveChecks(client).catch((cause: unknown) => ({ error: cause instanceof Error ? cause.message : String(cause) }));
   const liveOk = !("error" in live) && live.failed.length === 0;
   const perpsOk = !("error" in perps) && perps.failed.length === 0;
   const ok = ingest.failed.length === 0 && agents.failed.length === 0 && liveOk && perpsOk;
-  return NextResponse.json({ ok, durationMs: Date.now() - startedAt, ingest, agents, live, perps, membership, guardian, verify }, { status: ok ? 200 : 502 });
+  return NextResponse.json({ ok, durationMs: Date.now() - startedAt, ingest, agents, live, perps, membership, guardian, verify, liveChecks }, { status: ok ? 200 : 502 });
 }
 

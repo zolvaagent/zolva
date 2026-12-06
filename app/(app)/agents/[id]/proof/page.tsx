@@ -9,9 +9,8 @@ import { canViewAgent } from "@/lib/agents/visibility";
 import { getSessionAddress } from "@/lib/auth/session";
 import { getAgentDetail } from "@/lib/data/agents";
 import { ProofBadges } from "@/components/app/ProofBadges";
-import { loadLiveCheck } from "@/lib/data/live-check";
+import { storedLiveCheck } from "@/lib/data/live-check";
 import { loadReplayCheck } from "@/lib/data/proof";
-import { cachedBody } from "@/lib/public-api/http";
 import { dayAt, percent } from "@/lib/format";
 import { db } from "@/lib/supabase";
 
@@ -38,9 +37,8 @@ export default async function ProofPage({ params }: ProofProps) {
 
   const proof = proofOf(detail.runs, backtest);
   const replay = await loadReplayCheck(db(), detail.agent.id, detail.agent.mode === "live");
-  // Real money agents: decisions and orders replayed since going live. Cached 5 minutes: it loads the agent's
-  // whole live history and the closes behind it.
-  const liveCheck = detail.agent.mode === "live" ? await cachedBody(`proof/live-check/${detail.agent.id}`, 300, () => loadLiveCheck(db(), detail.agent.id)) : null;
+  // Real money agents: decisions and orders replayed since going live, stored once an hour by the tick.
+  const liveCheck = detail.agent.mode === "live" ? await storedLiveCheck(db(), detail.agent.id) : null;
   const fingerprint = readFingerprint(detail.agent);
   const live = detail.agent.mode === "live";
   const since = detail.runs[0] ? dayAt(detail.runs[0].ts) : null;
@@ -197,7 +195,7 @@ export default async function ProofPage({ params }: ProofProps) {
             )}
             <p className="strategy-prompt__note">
               Each hour is replayed with the same engine function the agent runs, from the positions and cash it synced from Lighter before deciding. Values are not compared: real fills
-              differ from the engine&apos;s prices, and Lighter is the record for the account. Checked again every 5 minutes at most.
+              differ from the engine&apos;s prices, and Lighter is the record for the account. Checked once an hour.
             </p>
           </section>
         )}

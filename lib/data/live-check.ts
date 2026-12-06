@@ -65,3 +65,34 @@ export async function loadLiveCheck(db: SupabaseClient, agentId: string): Promis
   const symbolOf = new Map(((symbols ?? []) as { address: string; symbol: string }[]).map((token) => [token.address, token.symbol]));
   return { liveSince, verified: verifiedLive(check), ...describeLiveCheck(check, liveSince, (token) => symbolOf.get(token) ?? token) };
 }
+
+/**
+ * The tick's job, once an hour: run the live check for every real money agent and store the report
+ * (agent_live_checks), so agent and proof pages read one small row instead of the agent's whole history.
+ * Best effort: a failure is returned, never thrown.
+ */
+export async function refreshLiveChecks(db: SupabaseClient): Promise<{ checked: number; failed: string[] }> {
+  const { data: agents, error } = await db.from("agents").select("id").eq("mode", "live");
+  if (error) return { checked: 0, failed: [`listing live agents: ${error.message}`] };
+  const failed: string[] = [];
+  let checked = 0;
+  for (const { id } of (agents ?? []) as { id: string }[]) {
+    try {
+      const report = await loadLiveCheck(db, id);
+      if (!report) continue;
+      const { error: saveError } = await db.from("agent_live_checks").upsert({ agent_id: id, report, checked_at: new Date().toISOString() });
+      if (saveError) throw new Error(saveError.message);
+      checked += 1;
+    } catch (cause) {
+      failed.push(`${id}: ${cause instanceof Error ? cause.message.slice(0, 160) : "unknown error"}`);
+    }
+  }
+  return { checked, failed };
+}
+
+/** The stored live check for an agent page (refreshed hourly by the tick); null before the first one. */
+export async function storedLiveCheck(db: SupabaseClient, agentId: string): Promise<LiveCheckReport | null> {
+  const { data, error } = await db.from("agent_live_checks").select("report").eq("agent_id", agentId).maybeSingle();
+  if (error) throw new Error(`Loading the live check failed: ${error.message}`);
+  return data ? (data.report as LiveCheckReport) : null;
+}

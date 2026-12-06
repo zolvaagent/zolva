@@ -8,8 +8,7 @@ import { agentParams } from "@/lib/agents/plan";
 import { canViewAgent } from "@/lib/agents/visibility";
 import { getSessionAddress, LOGIN_METHOD_COOKIE } from "@/lib/auth/session";
 import { getAgentDetail } from "@/lib/data/agents";
-import { loadLiveCheck } from "@/lib/data/live-check";
-import { cachedBody } from "@/lib/public-api/http";
+import { storedLiveCheck } from "@/lib/data/live-check";
 import { palisecLinkStatus } from "@/lib/data/palisec";
 import { loadLedger } from "@/lib/data/ledger";
 import { getCredits } from "@/lib/data/credits";
@@ -81,7 +80,7 @@ export default async function AgentPage({ params }: PageProps<"/agents/[id]">) {
     loadLedger(client, detail, prices),
     palisec ? palisecLinkStatus(palisec, detail.agent.id) : Promise.resolve(null),
     // Real money agents: the replay check behind the Verified live badge (the proof page shares the cache).
-    detail.agent.mode === "live" ? cachedBody(`proof/live-check/${detail.agent.id}`, 300, () => loadLiveCheck(client, detail.agent.id)) : Promise.resolve(null),
+    detail.agent.mode === "live" ? storedLiveCheck(client, detail.agent.id) : Promise.resolve(null),
   ]);
   // Display only: how to sign a manual sale on a live agent (Privy window or browser wallet).
   const method = (await cookies()).get(LOGIN_METHOD_COOKIE)?.value;

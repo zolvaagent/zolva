@@ -75,9 +75,14 @@ async function loadMarket(db: SupabaseClient, hours: number, fresh: boolean): Pr
   const pFrom = new Date(from * 1000).toISOString();
   // Pages: candle_closes_cached (supabase/migrations/20261125000400) keeps the result while no candle
   // changed. If that function is missing (not migrated yet) or fails, fall back to the direct one.
-  let { data, error } = fresh ? await db.rpc("candle_closes", { p_from: pFrom }) : await db.rpc("candle_closes_cached", { p_from: pFrom });
-  if (error && !fresh) ({ data, error } = await db.rpc("candle_closes", { p_from: pFrom }));
-  if (error) throw new Error(`Loading prices failed: ${error.message}`);
+  let data: unknown = fresh ? undefined : await fromEdgeCache(hours, pFrom, latest);
+  if (data === undefined) {
+    let error: { message: string } | null;
+    ({ data, error } = fresh ? await db.rpc("candle_closes", { p_from: pFrom }) : await db.rpc("candle_closes_cached", { p_from: pFrom }));
+    if (error && !fresh) ({ data, error } = await db.rpc("candle_closes", { p_from: pFrom }));
+    if (error) throw new Error(`Loading prices failed: ${error.message}`);
+    if (!fresh) await toEdgeCache(hours, pFrom, latest, data);
+  }
 
   const tokens = (data as RawToken[]).map((token) => {
     const candles: CloseCandle[] = token.candles.map(([time, close]) => ({ time: Number(time), close: Number(close) }));
@@ -99,6 +104,34 @@ async function loadMarket(db: SupabaseClient, hours: number, fresh: boolean): Pr
   const market = { startTs, hours, tokens };
   if (!fresh) cached.set(hours, { at: Date.now(), market });
   return market;
+}
+
+/**
+ * Pages' price data, kept in Cloudflare's edge cache until the next hour's candles (2026-12-06, after the database hit
+ * its egress quota). The key holds the newest candle's time, so a new hour is a new key and nothing stale is served;
+ * the in-memory cache above only lives as long as one Worker isolate, so without this nearly every page view
+ * fetched the whole window from the database again. The runners (fresh) never use it.
+ */
+function priceCache(): Cache | undefined {
+  return (globalThis as { caches?: { default?: Cache } }).caches?.default;
+}
+const priceCacheKey = (hours: number, pFrom: string, latest: number) => new Request(`https://cache.zolvaagent.app/market/${hours}/${latest}/${encodeURIComponent(pFrom)}`);
+
+async function fromEdgeCache(hours: number, pFrom: string, latest: number): Promise<unknown> {
+  try {
+    const hit = await priceCache()?.match(priceCacheKey(hours, pFrom, latest));
+    return hit ? await hit.json() : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+async function toEdgeCache(hours: number, pFrom: string, latest: number, data: unknown): Promise<void> {
+  try {
+    await priceCache()?.put(priceCacheKey(hours, pFrom, latest), Response.json(data, { headers: { "Cache-Control": "public, max-age=3900" } }));
+  } catch {
+    // Not cached: the next view loads it again.
+  }
 }
 
 /** One stored perps value per hour (2: funding rate, 3: open interest) from startTs to latest (inclusive); missing hours are null. */
