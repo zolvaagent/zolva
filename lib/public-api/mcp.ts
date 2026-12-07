@@ -66,7 +66,7 @@ export function createMcpServer(keyed?: { caller: ApiCaller; deps: ActionDeps })
     "verify_agent",
     { ...READ_TOOLS.verify_agent, annotations: READ_ONLY },
     async ({ id }) => {
-      const body = await cachedBody(`agents/${id.toLowerCase()}/verify`, TTL.agents, () => verifyBody(id));
+      const body = await cachedBody(`agents/${id.toLowerCase()}/verify`, TTL.verify, () => verifyBody(id));
       return body ? json(body) : notFound("No published paper agent has this id. Real money agents are verified by their on-chain transactions instead.");
     },
   );

@@ -13,7 +13,11 @@ export const RATE_LIMITS = {
 } as const;
 
 /** How long each public body may be reused (edge cache and Cache-Control), in seconds. */
-export const TTL = { agents: 300, markets: 60, activity: 60, consensus: 300, signals: 300 } as const;
+/**
+ * verify: 6 hours. One replay loads every hour an agent ran, and a poller re-verifying all public agents every
+ * 30 minutes was the project's largest database egress (2026-12-07); a replay of past hours barely changes in 6 hours.
+ */
+export const TTL = { agents: 300, markets: 60, activity: 60, consensus: 300, signals: 300, verify: 21_600 } as const;
 
 export const RATE_LIMIT_BINDINGS = {
   PUBLIC_API_LIMITER: RATE_LIMITS.ipPerMinute,

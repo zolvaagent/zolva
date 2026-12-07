@@ -125,7 +125,7 @@ export const API_ERRORS: ApiErrorRow[] = [
 
 export type LimitRow = { what: string; limit: string; scope: string };
 
-const duration = (seconds: number) => (seconds >= 60 ? `${seconds / 60} minutes` : `${seconds} seconds`);
+const duration = (seconds: number) => (seconds >= 3600 ? `${seconds / 3600} hours` : seconds >= 60 ? `${seconds / 60} minutes` : `${seconds} seconds`);
 
 /** One table of every limit and price a developer meets. */
 export const LIMIT_ROWS: LimitRow[] = [
@@ -140,6 +140,7 @@ export const LIMIT_ROWS: LimitRow[] = [
   { what: "API keys", limit: `${MAX_KEYS_PER_ACCOUNT}`, scope: "per account" },
   { what: "Publishing", limit: `after ${PUBLISH_MIN_HOURS} paper hours`, scope: "per agent" },
   { what: "Cache of /agents and /agents/{id}", limit: duration(TTL.agents), scope: "keyless reads" },
+  { what: "Cache of /agents/{id}/verify", limit: duration(TTL.verify), scope: "every read, also MCP verify_agent" },
   { what: "Cache of /markets and /markets/{symbol}", limit: duration(TTL.markets), scope: "keyless reads" },
   { what: "Cache of /activity", limit: duration(TTL.activity), scope: "keyless reads" },
   ...Object.values(PREMIUM_ENDPOINTS).map((endpoint) => ({ what: `x402 ${endpoint.method} ${endpoint.path}`, limit: `${endpoint.price} USDG a call`, scope: "paid per call, no key" })),
