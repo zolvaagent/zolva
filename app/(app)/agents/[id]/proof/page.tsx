@@ -7,7 +7,7 @@ import { agentParams } from "@/lib/agents/plan";
 import { backtestFor, DROP_MARGIN_POINTS, proofOf } from "@/lib/agents/proof";
 import { canViewAgent } from "@/lib/agents/visibility";
 import { getSessionAddress } from "@/lib/auth/session";
-import { getAgentDetail } from "@/lib/data/agents";
+import { loadAgentDetail } from "@/lib/data/agents";
 import { ProofBadges } from "@/components/app/ProofBadges";
 import { storedLiveCheck } from "@/lib/data/live-check";
 import { loadReplayCheck } from "@/lib/data/proof";
@@ -20,27 +20,30 @@ type ProofProps = { params: Promise<{ id: string }> };
 
 export async function generateMetadata({ params }: ProofProps): Promise<Metadata> {
   const { id } = await params;
-  const [detail, address] = await Promise.all([getAgentDetail(db(), id), getSessionAddress()]);
+  const [detail, address] = await Promise.all([loadAgentDetail(id, "none"), getSessionAddress()]);
   return { title: detail && canViewAgent(detail, address) ? `Proof: ${detail.agent.name}` : "Agent not found" };
 }
 
 /**
- * Proof page v1: the agent's fingerprint, its live record next to the backtest it launched on, and its
- * latest trades. Only agents Research stored a backtest for have a proof page (lib/agents/proof.ts).
+ * Proof page, for every agent: its fingerprint, badges, the replay check, its record next to holding the
+ * same markets, and its latest trades. Agents Research stored a backtest for (lib/agents/proof.ts) also show
+ * the backtest and, for the portfolio, the pause limit. Reads no decisions (database egress).
  */
 export default async function ProofPage({ params }: ProofProps) {
   const { id } = await params;
-  const [detail, address] = await Promise.all([getAgentDetail(db(), id), getSessionAddress()]);
+  const [detail, address] = await Promise.all([loadAgentDetail(id, "none"), getSessionAddress()]);
   if (!detail || !canViewAgent(detail, address)) notFound();
   const backtest = backtestFor({ tested: detail.summary.tested, params: agentParams(detail.agent), symbols: detail.summary.tokens.map((token) => token.symbol) });
-  if (!backtest) notFound();
 
-  const proof = proofOf(detail.runs, backtest);
-  const replay = await loadReplayCheck(db(), detail.agent.id, detail.agent.mode === "live");
-  // Real money agents: decisions and orders replayed since going live, stored once an hour by the tick.
-  const liveCheck = detail.agent.mode === "live" ? await storedLiveCheck(db(), detail.agent.id) : null;
-  const fingerprint = readFingerprint(detail.agent);
   const live = detail.agent.mode === "live";
+  const proof = proofOf(detail.runs, backtest);
+  const client = db();
+  const [replay, liveCheck] = await Promise.all([
+    loadReplayCheck(client, detail.agent.id, live),
+    // Real money agents: decisions and orders replayed since going live, stored once an hour by the tick.
+    live ? storedLiveCheck(client, detail.agent.id) : Promise.resolve(null),
+  ]);
+  const fingerprint = readFingerprint(detail.agent);
   const since = detail.runs[0] ? dayAt(detail.runs[0].ts) : null;
 
   return (
@@ -57,7 +60,11 @@ export default async function ProofPage({ params }: ProofProps) {
             <ProofBadges tested={detail.summary.tested} verified={liveCheck?.verified ?? null} />
           </div>
           <p className="muted">
-            {live ? "Real money" : "Paper"} record next to the backtest it was launched on{since ? `, since ${since}` : ""}. Nothing here is a promise.
+            {live ? "Real money" : "Paper"} record {backtest ? "next to the backtest it was launched on" : "next to holding the same markets"}
+            {since ? `, since ${since}` : ""}. Nothing here is a promise.{" "}
+            <Link className="text-link" href="/docs/methodology">
+              How these checks work
+            </Link>
           </p>
         </div>
       </div>
@@ -84,57 +91,62 @@ export default async function ProofPage({ params }: ProofProps) {
 
         <section className="rules-summary" aria-labelledby="proof-record">
           <h3 className="rules-summary__title" id="proof-record">
-            Record vs backtest
+            {backtest ? "Record vs backtest" : "Record"}
           </h3>
           <table className="table">
             <thead>
               <tr>
                 <th scope="col" />
                 <th scope="col">{live ? "Live" : "Paper"}</th>
-                <th scope="col">Backtest</th>
+                {backtest && <th scope="col">Backtest</th>}
               </tr>
             </thead>
             <tbody>
               <tr>
                 <th scope="row">Period</th>
                 <td>{proof.hours} hours</td>
-                <td>{backtest.period}</td>
+                {backtest && <td>{backtest.period}</td>}
               </tr>
               <tr>
                 <th scope="row">Return</th>
                 <td>{percent(proof.returnPct)} (holding {percent(proof.holdReturnPct)})</td>
-                <td>
-                  {backtest.yearly} a year, {backtest.yearsUp} years up
-                </td>
+                {backtest && (
+                  <td>
+                    {backtest.yearly} a year, {backtest.yearsUp} years up
+                  </td>
+                )}
               </tr>
               <tr>
                 <th scope="row">Worst drop</th>
                 <td>{percent(-proof.liveDropPct, { signed: false })}</td>
-                <td>{percent(-backtest.worstDropPct, { signed: false })}</td>
+                {backtest && <td>{percent(-backtest.worstDropPct, { signed: false })}</td>}
               </tr>
             </tbody>
           </table>
           <p className="strategy-prompt__note">
-            {proof.pauseAtPct !== null && (
+            {backtest && proof.pauseAtPct !== null && (
               <>
                 {live ? "Paused automatically" : "The real money twin is paused automatically"} if the drop passes {proof.pauseAtPct}% (the backtest&apos;s worst drop plus{" "}
                 {DROP_MARGIN_POINTS} points). {proof.withinLimit ? "It is inside that limit now." : "It is past that limit."}{" "}
               </>
             )}
-            {proof.pauseAtPct === null && proof.liveDropPct > backtest.worstDropPct && "Its drop is already deeper than the backtest's worst. "}
-            {proof.hours < 24 * 30 && "A record this short says little: compare it with the backtest again after 90 days."}
+            {backtest && proof.pauseAtPct === null && proof.liveDropPct > backtest.worstDropPct && "Its drop is already deeper than the backtest's worst. "}
+            {!backtest && (detail.summary.tested ? "Research stored no backtest figures for these exact settings. " : "An Experiment: its rule has not passed Research's 6 year test, so there is no backtest to stand next to. ")}
+            {proof.hours < 24 * 30 && (backtest ? "A record this short says little: compare it with the backtest again after 90 days." : "A record this short says little.")}
           </p>
         </section>
 
-        <section className="rules-summary" aria-labelledby="proof-backtest">
-          <h3 className="rules-summary__title" id="proof-backtest">
-            The backtest
-          </h3>
-          <p className="strategy-prompt__note">
-            {backtest.markets}
-            {backtest.leverage > 1 ? `, ${backtest.leverage}x on the account` : ""}, {backtest.period}. Costs: {backtest.costs}. {backtest.caveat} Source: {backtest.source}.
-          </p>
-        </section>
+        {backtest && (
+          <section className="rules-summary" aria-labelledby="proof-backtest">
+            <h3 className="rules-summary__title" id="proof-backtest">
+              The backtest
+            </h3>
+            <p className="strategy-prompt__note">
+              {backtest.markets}
+              {backtest.leverage > 1 ? `, ${backtest.leverage}x on the account` : ""}, {backtest.period}. Costs: {backtest.costs}. {backtest.caveat} Source: {backtest.source}.
+            </p>
+          </section>
+        )}
 
         <section className="rules-summary" aria-labelledby="proof-trades">
           <h3 className="rules-summary__title" id="proof-trades">

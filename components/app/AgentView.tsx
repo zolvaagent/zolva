@@ -25,6 +25,7 @@ import { explainDecision, type Explanation } from "@/lib/engine/explain";
 import { agentParams } from "@/lib/agents/plan";
 import type { VerifiedLive } from "@/lib/agents/live-check";
 import { backtestFor } from "@/lib/agents/proof";
+import { LOG_HOURS, LOG_TRADE_HOURS } from "@/lib/agents/run-decisions";
 import type { Rules } from "@/lib/engine/rules";
 import { ProofBadges } from "@/components/app/ProofBadges";
 import { RulesFingerprint } from "@/components/app/RulesFingerprint";
@@ -792,14 +793,12 @@ export function AgentView({
       {/* The whole strategy in plain words, from the agent's params (lib/engine/summary.ts). */}
       <RulesSummary lines={howItTrades} />
       {fingerprint && <RulesFingerprint fingerprint={fingerprint} />}
-      {/* Only agents Research stored a backtest for have a proof page (lib/agents/proof.ts). */}
-      {backtestFor({ tested: summary.tested, params: engineParams, symbols: summary.tokens.map((token) => token.symbol) }) && (
-        <p className="strategy-prompt__note">
-          <Link className="text-link" href={`/agents/${agent.id}/proof`}>
-            Proof: live record vs backtest
-          </Link>
-        </p>
-      )}
+      {/* Every agent has a proof page; Tested agents with a stored backtest also show it there (lib/agents/proof.ts). */}
+      <p className="strategy-prompt__note">
+        <Link className="text-link" href={`/agents/${agent.id}/proof`}>
+          {backtestFor({ tested: summary.tested, params: engineParams, symbols: summary.tokens.map((token) => token.symbol) }) ? "Proof: record vs backtest and replay check" : "Proof: record and replay check"}
+        </Link>
+      </p>
       {/* The creator's own words (prompt mode). Shown to the owner, and to everyone once published. */}
       {agent.strategy_prompt && (isOwner || agent.published_at) && (
         <section className="rules-summary strategy-prompt" aria-label="Strategy in the creator's words">
@@ -922,7 +921,7 @@ export function AgentView({
         !summary.trades ||
         run.decisions.some((decision) => decision.action !== "hold"),
     )
-    .slice(0, showHolds || !summary.trades ? 24 : 12);
+    .slice(0, showHolds || !summary.trades ? LOG_HOURS : LOG_TRADE_HOURS);
 
   return (
     <div className="container page">

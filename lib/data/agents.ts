@@ -5,14 +5,17 @@ import { copyBlock, copyParamsBlock, dcaPlanError, maxMarketsFor, STUDIO_MAX_MAR
 export { copyBlock, STUDIO_MAX_MARKETS, STUDIO_STRATEGIES };
 
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { cache } from "react";
 
 import { isHouseOwner, isLabOwner, LAB_AGENTS } from "@/lib/agents/house";
 import { openPnlAt } from "@/lib/agents/pnl-split";
 import { periodsOf, type AgentPeriod, type PeriodRow, type PeriodStats } from "@/lib/agents/periods";
+import { attachDecisions, latestDecisionHours, loadsTradeHours, LOG_TRADE_HOURS, TRADED_RUN_FILTER, type DecisionScope } from "@/lib/agents/run-decisions";
 import { isTested, type TestedInput } from "@/lib/agents/tested";
 import type { AgentRow } from "@/lib/agents/plan";
 import type { Decision, VolTargetSizing } from "@/lib/engine/engine";
 import { isPerpSymbol } from "@/lib/format";
+import { db as serviceClient } from "@/lib/supabase";
 
 export type TokenRef = { address: string; symbol: string };
 
@@ -225,6 +228,7 @@ export async function listAgentsByOwner(db: SupabaseClient, owner: string): Prom
   return toSummaries(db, data as StatsRow[]);
 }
 
+/** `decisions` is empty for hours outside the detail's decision scope (lib/agents/run-decisions.ts). */
 export type RunPoint = { ts: number; equity: number; holdEquity: number; cash: number; decisions: Decision[] };
 
 /** Equity curves (last `hours` runs) for several agents, oldest first. */
@@ -328,8 +332,18 @@ export type AgentDetail = {
   positions: { token: string; symbol: string; quantity: number; entryPrice: number; openedAt: number | null; side: "long" | "short"; margin: number | null }[];
 };
 
-/** Everything the agent page needs; null if the agent does not exist. */
-export async function getAgentDetail(db: SupabaseClient, id: string): Promise<AgentDetail | null> {
+/**
+ * getAgentDetail once per request: a page's generateMetadata and the page itself share one load
+ * (React cache, keyed by id and scope; db() makes a new client per call, so it cannot be the key).
+ */
+export const loadAgentDetail = cache((id: string, decisionScope: "log" | "none") => getAgentDetail(serviceClient(), id, decisionScope));
+
+/**
+ * Everything the agent page needs; null if the agent does not exist. Runs carry their equity for the last
+ * 720 hours, but decisions only for the hours `decisionScope` names (lib/agents/run-decisions.ts); every
+ * other run has an empty decisions list. Measure the bytes before widening it (database egress).
+ */
+export async function getAgentDetail(db: SupabaseClient, id: string, decisionScope: DecisionScope = "log"): Promise<AgentDetail | null> {
   if (!/^[0-9a-f-]{36}$/.test(id)) return null;
   const { data: agent, error } = await db
     .from("agents")
@@ -339,17 +353,23 @@ export async function getAgentDetail(db: SupabaseClient, id: string): Promise<Ag
   if (error) throw new Error(`Loading the agent failed: ${error.message}`);
   if (!agent) return null;
 
-  const [stats, runs, trades, positions, symbols, usage, orders] = await Promise.all([
+  const latestHours = latestDecisionHours(decisionScope);
+  const noRows = Promise.resolve({ data: [] as { ts: string; decisions: Decision[] | null }[], error: null });
+  const [stats, runs, latestDecisions, tradeDecisions, trades, positions, symbols, usage, orders] = await Promise.all([
     db.from("agent_stats").select(STATS_COLUMNS).eq("id", id).single(),
-    db.from("agent_runs").select("ts, equity, hold_equity, cash, decisions").eq("agent_id", id).order("ts", { ascending: false }).limit(720),
+    db.from("agent_runs").select("ts, equity, hold_equity, cash").eq("agent_id", id).order("ts", { ascending: false }).limit(720),
+    latestHours > 0 ? db.from("agent_runs").select("ts, decisions").eq("agent_id", id).order("ts", { ascending: false }).limit(latestHours) : noRows,
+    // The decision log lists the newest hours with a trade by default, which can be weeks old.
+    loadsTradeHours(decisionScope) ? db.from("agent_runs").select("ts, decisions").eq("agent_id", id).or(TRADED_RUN_FILTER).order("ts", { ascending: false }).limit(LOG_TRADE_HOURS) : noRows,
     db.from("trades").select("ts, token_address, side, quantity, price, cost_usd, reason, executions(tx_hash)").eq("agent_id", id).order("ts", { ascending: false }).limit(50),
     db.from("positions").select("token_address, quantity, avg_entry_price, opened_at, side, margin").eq("agent_id", id),
     tokenSymbols(db),
     db.from("ai_usage").select("cost_micro").eq("agent_id", id),
     db.from("executions").select("decided_ts, token_address, side, status, tx_hash, error").eq("agent_id", id).order("created_at", { ascending: false }).limit(20),
   ]);
-  for (const result of [stats, runs, trades, positions, usage, orders]) if (result.error) throw new Error(result.error.message);
+  for (const result of [stats, runs, latestDecisions, tradeDecisions, trades, positions, usage, orders]) if (result.error) throw new Error(result.error.message);
 
+  const decisionRows = [...(latestDecisions.data ?? []), ...(tradeDecisions.data ?? [])].map((row) => ({ ts: Date.parse(row.ts) / 1000, decisions: row.decisions as Decision[] | null }));
   const [listed] = await toSummaries(db, [stats.data as StatsRow]);
   // Tested or Experiment, as on the Leaderboard, for the badges on the agent and proof pages.
   const summary = { ...listed, tested: isTested({ strategy: listed.strategy, venue: listed.venue, symbols: listed.tokens.map((token) => token.symbol), params: agent.params as TestedInput["params"] }) };
@@ -358,9 +378,10 @@ export async function getAgentDetail(db: SupabaseClient, id: string): Promise<Ag
     summary,
     aiSpentUsd: (usage.data ?? []).reduce((sum, row) => sum + Number(row.cost_micro), 0) / 1_000_000,
     aiLimitExpired: agent.ai_limit_expires_at !== null && Date.parse(agent.ai_limit_expires_at) <= Date.now(),
-    runs: (runs.data ?? [])
-      .map((run) => ({ ts: Date.parse(run.ts) / 1000, equity: Number(run.equity), holdEquity: Number(run.hold_equity ?? run.equity), cash: Number(run.cash), decisions: run.decisions as Decision[] }))
-      .reverse(),
+    runs: attachDecisions(
+      (runs.data ?? []).map((run) => ({ ts: Date.parse(run.ts) / 1000, equity: Number(run.equity), holdEquity: Number(run.hold_equity ?? run.equity), cash: Number(run.cash) })).reverse(),
+      decisionRows,
+    ),
     trades: (trades.data ?? []).map((trade) => ({
       ts: Date.parse(trade.ts) / 1000,
       token: trade.token_address,

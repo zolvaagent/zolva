@@ -104,6 +104,12 @@ export const DOC_PAGES: DocPage[] = [
     group: "Safety",
   },
   {
+    slug: "methodology",
+    title: "Methodology",
+    description: "How the checks on every proof page work: the replay check for paper and real money agents, Tested vs Experiment, stored backtests and the rules fingerprint.",
+    group: "Safety",
+  },
+  {
     slug: "faq",
     title: "FAQ",
     description: "Short answers to common questions about Zolva, paper trading and agents.",

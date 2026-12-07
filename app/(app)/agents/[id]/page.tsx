@@ -7,7 +7,7 @@ import { readFingerprint } from "@/lib/agents/fingerprint";
 import { agentParams } from "@/lib/agents/plan";
 import { canViewAgent } from "@/lib/agents/visibility";
 import { getSessionAddress, LOGIN_METHOD_COOKIE } from "@/lib/auth/session";
-import { getAgentDetail } from "@/lib/data/agents";
+import { loadAgentDetail } from "@/lib/data/agents";
 import { storedLiveCheck } from "@/lib/data/live-check";
 import { palisecLinkStatus } from "@/lib/data/palisec";
 import { loadLedger } from "@/lib/data/ledger";
@@ -26,7 +26,7 @@ const canView = canViewAgent;
 export async function generateMetadata({ params }: PageProps<"/agents/[id]">): Promise<Metadata> {
   const client = db();
   const { id } = await params;
-  const [detail, address, share] = await Promise.all([getAgentDetail(client, id), getSessionAddress(), getAgentShare(client, id)]);
+  const [detail, address, share] = await Promise.all([loadAgentDetail(id, "log"), getSessionAddress(), getAgentShare(client, id)]);
   if (!detail || !canView(detail, address)) return { title: "Agent not found" };
   // Shareable agents get their own preview text; the image comes from opengraph-image.tsx.
   if (!share) return { title: detail.agent.name };
@@ -43,7 +43,7 @@ export async function generateMetadata({ params }: PageProps<"/agents/[id]">): P
 export default async function AgentPage({ params }: PageProps<"/agents/[id]">) {
   const client = db();
   const { id } = await params;
-  const [detail, address, market] = await Promise.all([getAgentDetail(client, id), getSessionAddress(), getMarket(client, { perps: true })]);
+  const [detail, address, market] = await Promise.all([loadAgentDetail(id, "log"), getSessionAddress(), getMarket(client, { perps: true })]);
   // A private agent looks like it does not exist to everyone but its owner.
   if (!detail || !canView(detail, address)) notFound();
 

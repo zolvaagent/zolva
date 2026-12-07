@@ -1,0 +1,136 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+
+import { Callout, DocsArticle, H2 } from "@/components/site/Docs";
+import { VERIFIED_LIVE_MIN_HOURS } from "@/lib/agents/live-check";
+import { DROP_MARGIN_POINTS, VERIFY_STALE_HOURS } from "@/lib/agents/proof";
+import { VALUE_TOLERANCE } from "@/lib/agents/verify";
+import { docPage } from "@/lib/docs";
+
+const page = docPage("methodology");
+export const metadata: Metadata = { title: `${page.title} · Docs`, description: page.description };
+
+/**
+ * How the checks on every proof page (/agents/[id]/proof) work. Text by Research (2026-12-07), written from
+ * lib/agents/verify.ts, live-check.ts, tested.ts, proof.ts and fingerprint.ts; the numbers come from those
+ * files, so the page stays in step with the code. Static: no database reads.
+ */
+export default function Methodology() {
+  const tolerance = `${(VALUE_TOLERANCE * 100).toLocaleString("en-US", { maximumFractionDigits: 2 })}%`;
+  return (
+    <DocsArticle slug={page.slug}>
+      <p>
+        Every agent page links to a proof page. This page explains what the checks on it mean, how they are done, and what they do not prove. All of them use the same{" "}
+        <a href="https://github.com/zolvaagent/zolva/tree/main/lib/engine">open source engine</a> that makes the agents&apos; decisions.
+      </p>
+
+      <H2 id="replay-paper">Replay check: paper agents</H2>
+      <p>
+        <strong>What it does.</strong> We take the agent&apos;s own rules and run them again with the engine, hour by hour, on the same prices and funding the agent had. Then we compare the result
+        with what the agent recorded.
+      </p>
+      <p>
+        <strong>What &ldquo;matches&rdquo; means.</strong> For every hour the agent ran:
+      </p>
+      <ul>
+        <li>Trades: each trade must match on the hour, the market and the side (buy, sell, short, cover).</li>
+        <li>Value: the agent&apos;s value at the end of the hour may differ from the replay by at most {tolerance} (rounding only). Anything larger counts as a difference.</li>
+      </ul>
+      <p>
+        <strong>Which hours decide the result.</strong> Since 14 November 2026, every decision stores the price the agent saw. An hour is <em>verifiable</em> when the price of that hour and of every
+        past hour its rules look back on was stored. Verifiable hours are replayed on exactly those stored prices, so a price corrected later cannot make them differ.
+      </p>
+      <ul>
+        <li>
+          The result is <strong>match</strong> when every verifiable hour matches, and <strong>differs</strong> when any verifiable hour does not.
+        </li>
+        <li>
+          Older hours, whose look-back reaches back before stored prices, are replayed on today&apos;s prices. A difference there could be a real one, or a price that was corrected after the agent
+          acted; we cannot tell which. These hours are reported apart and do not decide the result.
+        </li>
+        <li>When a stored price differs from today&apos;s price for the same hour, the result lists it as a price correction. The replay used the stored one.</li>
+      </ul>
+      <p>
+        <strong>How often.</strong> The hourly job re-checks two published agents an hour in rotation, so each one is replayed again every day or two. The proof page shows when the last replay ran;
+        a result older than {VERIFY_STALE_HOURS} hours is shown as out of date, not as the current state. Anyone can also run the check on a published agent at any time with{" "}
+        <code>verify_agent</code> on the <Link href="/docs/mcp">MCP server</Link>.
+      </p>
+      <Callout title="What it does not prove">A match shows that the record follows the rules as the engine runs them. It does not show that the rules are any good: that is what the backtest is for.</Callout>
+
+      <H2 id="replay-live">Replay check: real money agents</H2>
+      <p>Real money agents trade on a real venue, so the check is different. Two things are checked, separately, every hour since the agent went live:</p>
+      <ol>
+        <li>
+          <strong>Decisions follow the rules.</strong> Each hour is replayed with the engine from the exact state the live agent decided from (its cash and positions, synced from the venue and
+          stored with the hour), on the prices it stored. Every market&apos;s action (hold, buy, sell, short, cover) must equal the one recorded. Hours from before start states were stored cannot be
+          replayed; they are counted apart.
+        </li>
+        <li>
+          <strong>Orders follow the decisions.</strong> Every trade a decision asked for, including a daily resize, must be a recorded fill in that hour, and there must be no fill that no decision
+          asked for.
+        </li>
+      </ol>
+      <p>
+        <strong>Values are not compared.</strong> Real fills happen at real prices, with slippage and fees, not at the engine&apos;s price. For a real money account the venue&apos;s own record is the
+        truth, so we check decisions and orders, not the dollar value.
+      </p>
+      <p>
+        <strong>Verified live.</strong> An agent is labelled Verified live when at least {VERIFIED_LIVE_MIN_HOURS} hours have been replayed from their stored state, every one of them matches, and
+        no order difference has appeared since replays started.
+      </p>
+
+      <H2 id="tested">Tested and Experiment</H2>
+      <p>Every agent carries one of two labels:</p>
+      <ul>
+        <li>
+          <strong>Tested</strong>: its rule, sizing, stop, maximum position, venue and markets exactly match a rule that passed Research&apos;s pre-registered test. Pre-registered means the test, the
+          costs and the pass rule were written down and committed before the first run, so they could not be adjusted to fit the result. To pass, the rule must be positive in at least 4 of the 6
+          years from 2021 to 2026, with a worst drop under 30%, at that venue&apos;s trading costs.
+        </li>
+        <li>
+          <strong>Experiment</strong>: everything else. That includes most rules people build themselves, and every rule Research is still testing. Experiment does not mean bad; it means not proven
+          by that test.
+        </li>
+      </ul>
+      <p>
+        Change a single setting of a Tested rule, such as a different stop, and the agent becomes an Experiment, because that exact version was never tested. Only Research adds a rule to the Tested
+        list, and only after a new pass. Most rules we test fail; the failures are written up too.
+      </p>
+
+      <H2 id="backtests">Backtest figures on proof pages</H2>
+      <p>
+        A Tested agent&apos;s proof page shows the backtest of its rule next to its own record: the period, the yearly compound return, the worst drop, how many years were positive, the costs
+        charged, and a plain caveat. Agents without a stored backtest show their record and the checks only.
+      </p>
+      <ul>
+        <li>
+          These numbers are stored exactly as Research wrote them, with their source and date. They are never recomputed by the site. When Research reruns a test, it becomes a new record with its own
+          date; the old one is not rewritten.
+        </li>
+        <li>A backtest is history under stated assumptions (prices from one exchange, hourly closes, the listed costs). It is not a promise, and a live record can be worse.</li>
+        <li>
+          <strong>Pause limit (real money portfolio agents only).</strong> A real money twin of the Vol Trend portfolio is paused automatically when its value falls more than its backtest&apos;s worst
+          drop plus {DROP_MARGIN_POINTS} points below its peak. With a 20% backtest worst drop, that is {20 + DROP_MARGIN_POINTS}%. Single coin agents have no such limit.
+        </li>
+      </ul>
+
+      <H2 id="fingerprint">Rules fingerprint</H2>
+      <p>Each agent shows a fingerprint: a SHA-256 hash of the settings that decide how it trades, recorded once when the agent is made.</p>
+      <ul>
+        <li>
+          It covers what the engine reads (strategy, rules, sizing, stop, maximum position, venue, leverage, portfolio setting) and the markets, in the order the engine reads them. A preset is
+          recorded by its name, since its rules live in the open source engine.
+        </li>
+        <li>It leaves out what does not change how it trades: the name, the starting capital, paper or live, and the AI co-pilot, which can only veto a trade, never make one.</li>
+        <li>
+          The exact text that was hashed is public (the <code>fingerprint</code> field in the <Link href="/docs/public-api">Public API</Link>), so anyone can hash it again and check that the
+          current settings still give the same fingerprint.
+        </li>
+      </ul>
+      <Callout kind="warn" title="Limit, stated plainly">
+        The fingerprint is stored in Zolva&apos;s own database. It shows that the settings were not changed after they were recorded, but it is not yet proof against Zolva itself. Writing
+        fingerprints on chain is planned and is not live yet.
+      </Callout>
+    </DocsArticle>
+  );
+}

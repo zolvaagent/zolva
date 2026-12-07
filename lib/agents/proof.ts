@@ -5,7 +5,7 @@
  * The backtest figures are fixed numbers from Research, stored as Research wrote them and never
  * recomputed (portfolio: docs/perps-research.md "Many-coin momentum portfolio", 2026-11-25; single coin
  * agents: Research's answer of 2026-12-04). A rerun is a new record with its own date. Only Tested agents
- * (lib/agents/tested.ts) get a record: an Experiment has no backtest of its own to stand next to.
+ * (lib/agents/tested.ts) get a backtest record: an Experiment has no backtest of its own to stand next to.
  */
 import type { AgentParams } from "../engine/engine.ts";
 
@@ -120,12 +120,12 @@ export type ReplayCheck = { kind: "match" | "differs" | "none" | "stale"; text: 
 
 /**
  * One plain sentence on whether the agent's record matches a replay of its rules with the open source engine
- * (lib/agents/verify.ts, refreshed in rotation by the hourly tick). Paper agents only: real money agents are
- * not replayed yet, and the sentence says so.
+ * (lib/agents/verify.ts, refreshed in rotation by the hourly tick). Paper agents only: a real money agent's
+ * check is its stored live check (lib/agents/live-check.ts); this sentence shows only while it has none.
  */
 export function replayCheck(verify: StoredVerify | null, options: { live: boolean; nowSeconds: number }): ReplayCheck {
-  if (options.live) return { kind: "none", text: "Real money trades are not replayed against the rules here yet; every order is listed on the agent page." };
-  if (!verify) return { kind: "none", text: "Not replayed yet. The hourly check reaches every published agent within about a day." };
+  if (options.live) return { kind: "none", text: "Real money hours are not replayed yet: the hourly check starts once the agent has hours with a stored start state. Every order is listed on the agent page." };
+  if (!verify) return { kind: "none", text: "Not replayed yet. The hourly check replays two published agents an hour in rotation, so it reaches each one within a day or two." };
   const checkedSeconds = Date.parse(verify.checkedAt) / 1000;
   const when = new Date(verify.checkedAt).toISOString().slice(0, 16).replace("T", " ");
   if (options.nowSeconds - checkedSeconds > VERIFY_STALE_HOURS * 3600) return { kind: "stale", text: `Last replayed ${when} UTC, more than ${VERIFY_STALE_HOURS} hours ago; it is checked again in rotation.` };

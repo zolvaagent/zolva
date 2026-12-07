@@ -34,7 +34,7 @@ export async function askAgent(client: SupabaseClient, asker: string, agentId: s
   const parsed = parseQuestion(rawQuestion);
   if (!parsed.ok) return { ok: false, status: 400, error: parsed.error };
 
-  const detail = /^[0-9a-f-]{36}$/i.test(agentId) ? await getAgentDetail(client, agentId.toLowerCase()) : null;
+  const detail = /^[0-9a-f-]{36}$/i.test(agentId) ? await getAgentDetail(client, agentId.toLowerCase(), { hours: RUN_HOURS }) : null;
   const isOwner = detail?.agent.owner === asker;
   const isPublic = detail?.agent.mode === "paper" && detail.agent.published_at !== null;
   // Same answer for unknown and private agents, so ids of private agents can't be probed.
