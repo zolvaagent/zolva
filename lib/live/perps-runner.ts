@@ -3,7 +3,7 @@ import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 import { planAgentHours, type AgentRow, type PositionRow } from "../agents/plan.ts";
-import { getMarket, RUNNER_MARKET_HOURS } from "../data/market.ts";
+import { getMarket, RUNNER_MARKET_HOURS, type Market } from "../data/market.ts";
 import {
   attributeFills,
   drawdownPause,
@@ -50,7 +50,8 @@ export type PerpsLiveResult = {
   durationMs?: number;
 };
 
-export type RunnerOptions = { sleep?: (ms: number) => Promise<void>; now?: () => number };
+/** market: the tick's one shared load (loadRunnerMarket); alone the runner reads the prices directly. */
+export type RunnerOptions = { sleep?: (ms: number) => Promise<void>; now?: () => number; market?: () => Promise<Market> };
 
 type Settings = { enabled: boolean; daily_volume_usd: number; max_slippage_bps: number };
 type LighterAgent = AgentRow & { owner: string; lighter_account_index: number };
@@ -66,11 +67,18 @@ const SETTLE_WAIT_MS = 1500;
 export async function runLighterAgents(db: SupabaseClient, lighter: LighterBinding | null, internalToken: string | null, options: RunnerOptions = {}): Promise<PerpsLiveResult> {
   const now = options.now ?? Date.now;
   const started = now();
-  const result = await runAll(db, lighter, internalToken, options.sleep ?? ((ms) => new Promise((resolve) => setTimeout(resolve, ms))));
+  const loadMarket = options.market ?? (() => getMarket(db, { perps: true, hours: RUNNER_MARKET_HOURS, fresh: true }));
+  const result = await runAll(db, lighter, internalToken, options.sleep ?? ((ms) => new Promise((resolve) => setTimeout(resolve, ms))), loadMarket);
   return { ...result, durationMs: now() - started };
 }
 
-async function runAll(db: SupabaseClient, lighter: LighterBinding | null, internalToken: string | null, sleep: (ms: number) => Promise<void>): Promise<PerpsLiveResult> {
+async function runAll(
+  db: SupabaseClient,
+  lighter: LighterBinding | null,
+  internalToken: string | null,
+  sleep: (ms: number) => Promise<void>,
+  loadMarket: () => Promise<Market>,
+): Promise<PerpsLiveResult> {
   const result: PerpsLiveResult = { enabled: false, note: null, agents: 0, orders: [], paused: [], failed: [] };
   const { data: settings, error: settingsError } = await db.from("live_settings").select("enabled, daily_volume_usd, max_slippage_bps").eq("id", 1).single<Settings>();
   if (settingsError) throw new Error(`Loading live settings failed: ${settingsError.message}`);
@@ -96,7 +104,7 @@ async function runAll(db: SupabaseClient, lighter: LighterBinding | null, intern
   const marketOfToken = new Map(perpTokens.map((token) => [token.address, Number(token.lighter_market_id)]));
   const symbolOf = new Map(perpTokens.map((token) => [token.address, token.symbol]));
 
-  const market = await getMarket(db, { perps: true, hours: RUNNER_MARKET_HOURS, fresh: true });
+  const market = await loadMarket();
   if (!market.hours) return result;
   const latestTs = market.startTs + (market.hours - 1) * HOUR;
   const latestIndex = market.hours - 1;

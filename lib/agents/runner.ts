@@ -4,7 +4,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 
 import { withCopilot, type CopilotAgent } from "@/lib/agents/copilot-runner";
 import { planAgentHours, type PositionRow } from "@/lib/agents/plan";
-import { getMarket, RUNNER_MARKET_HOURS } from "@/lib/data/market";
+import { getMarket, RUNNER_MARKET_HOURS, type Market } from "@/lib/data/market";
 
 export type RunnerResult = {
   agents: number;
@@ -21,9 +21,13 @@ export type RunnerResult = {
  * newest stored price. Each hour is written atomically and at most once, so
  * running this twice (or two ticks at once) cannot double-trade.
  */
-export async function runActiveAgents(db: SupabaseClient): Promise<RunnerResult> {
+export async function runActiveAgents(
+  db: SupabaseClient,
+  // The tick passes its one shared load (loadRunnerMarket); alone it reads the prices directly.
+  loadMarket: () => Promise<Market> = () => getMarket(db, { perps: true, hours: RUNNER_MARKET_HOURS, fresh: true }),
+): Promise<RunnerResult> {
   // Perps included: Lab agents trade them on paper. The longer window covers the longest rule.
-  const market = await getMarket(db, { perps: true, hours: RUNNER_MARKET_HOURS, fresh: true });
+  const market = await loadMarket();
   const result: RunnerResult = { agents: 0, hoursWritten: 0, hoursSkipped: 0, failed: [], copilot: [] };
   if (!market.hours) return result;
   const latestTs = market.startTs + (market.hours - 1) * 3600;

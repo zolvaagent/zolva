@@ -2,7 +2,9 @@ import "server-only";
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 
-import { buildCloseSeries, HOUR_SECONDS, OUTLIER_WINDOW, type CloseCandle } from "@/lib/engine/series";
+import { HOUR_SECONDS, OUTLIER_WINDOW } from "@/lib/engine/series";
+
+import { joinParts, marketFromRows, olderPart, splitPoint, type Market, type RawToken } from "./market-build";
 
 /** Hours of closes sent to pages: 30 day backtests + a week of look-back + spare. */
 export const MARKET_HOURS = 900;
@@ -12,34 +14,7 @@ export const MARKET_HOURS = 900;
  */
 export const RUNNER_MARKET_HOURS = 1400;
 
-export type AssetClass = "stock" | "crypto";
-/** uniswap: stock and crypto tokens on the DEX; lighter: perps (paper only, Lab agents). */
-export type MarketVenue = "uniswap" | "lighter";
-
-export type MarketToken = {
-  address: string;
-  symbol: string;
-  name: string;
-  assetClass: AssetClass;
-  /** Index of the first hour with a price, or null if none in the window. */
-  firstIndex: number | null;
-  /** One cleaned close per hour (forward-filled, outliers removed); null before the first price. */
-  closes: (number | null)[];
-  venue: MarketVenue;
-  /** Perps only: funding per hour as a signed fraction (positive: longs pay); null when unknown. */
-  funding?: (number | null)[];
-  /** Perps only: open interest (coins) stored each hour from 2026-11-16, for the Lab oiChange gate; null when not stored. */
-  openInterest?: (number | null)[];
-};
-
-export type Market = {
-  /** Start of the first hour, unix seconds. */
-  startTs: number;
-  hours: number;
-  tokens: MarketToken[];
-};
-
-type RawToken = { address: string; symbol: string; name: string; assetClass?: AssetClass; venue?: MarketVenue; candles: [number, number, (number | null)?, (number | null)?][] };
+export type { AssetClass, Market, MarketToken, MarketVenue } from "./market-build";
 
 // Prices change once an hour; keep a built snapshot for a few minutes per Worker isolate.
 const CACHE_MS = 5 * 60 * 1000;
@@ -84,24 +59,7 @@ async function loadMarket(db: SupabaseClient, hours: number, fresh: boolean): Pr
     if (!fresh) await toEdgeCache(hours, pFrom, latest, data);
   }
 
-  const tokens = (data as RawToken[]).map((token) => {
-    const candles: CloseCandle[] = token.candles.map(([time, close]) => ({ time: Number(time), close: Number(close) }));
-    const series = buildCloseSeries(candles, startTs, latest);
-    const firstIndex = series.closes.findIndex((close) => close !== null);
-    const venue = token.venue ?? "uniswap";
-    return {
-      address: token.address,
-      symbol: token.symbol,
-      name: token.name,
-      assetClass: token.assetClass ?? "stock",
-      firstIndex: firstIndex === -1 ? null : firstIndex,
-      closes: series.closes,
-      venue,
-      ...(venue === "lighter" ? { funding: hourlySeries(token.candles, 2, startTs, latest), openInterest: hourlySeries(token.candles, 3, startTs, latest) } : {}),
-    };
-  });
-
-  const market = { startTs, hours, tokens };
+  const market = marketFromRows(data as RawToken[], startTs, latest, hours);
   if (!fresh) cached.set(hours, { at: Date.now(), market });
   return market;
 }
@@ -134,19 +92,78 @@ async function toEdgeCache(hours: number, pFrom: string, latest: number, data: u
   }
 }
 
-/** One stored perps value per hour (2: funding rate, 3: open interest) from startTs to latest (inclusive); missing hours are null. */
-function hourlySeries(candles: RawToken["candles"], column: 2 | 3, startTs: number, latest: number): (number | null)[] {
-  const byTime = new Map(candles.map((candle) => [Number(candle[0]), candle[column] == null ? null : Number(candle[column])]));
-  const out: (number | null)[] = [];
-  for (let time = startTs; time <= latest; time += HOUR_SECONDS) out.push(byTime.get(time) ?? null);
-  return out;
-}
-
 /** Start of the newest stored hour (unix seconds), or null with no data. */
 export async function latestCandleTime(db: SupabaseClient): Promise<number | null> {
   const { data, error } = await db.from("candles").select("ts").order("ts", { ascending: false }).limit(1).maybeSingle();
   if (error) throw new Error(`Loading the latest price failed: ${error.message}`);
   return data ? Date.parse(data.ts) / 1000 : null;
+}
+
+export type RunnerMarketSource = "split" | "full" | "check";
+
+/**
+ * The hourly runners' market (paper, live spot and Lighter share one load per tick): the same rows a full fresh
+ * load returns, but only the recent hours (from splitPoint, 72 to 96 hours) are read from the database every tick.
+ * The older hours come from Cloudflare's edge cache, filled by a full load once a day (the key changes with the
+ * split point). Before 2026-12-06 each tick read 1,400 hours of every token three times over (about 1.6 MB each),
+ * which used up the database's egress quota.
+ *
+ * Safety: a decision must never rest on a stale price. Candle repairs and catch-up only touch the last 48 hours,
+ * inside the fresh part. Any doubt (no cache, a token added or removed, a fresh candle older than the split) means a
+ * full load. Once a day (the 03:00 UTC hour) the split result is also compared with a full load; on any difference
+ * the full load is used and the difference is logged.
+ */
+export async function loadRunnerMarket(db: SupabaseClient, hours: number): Promise<{ market: Market; source: RunnerMarketSource }> {
+  const latest = await latestCandleTime(db);
+  if (latest === null) return { market: { startTs: 0, hours: 0, tokens: [] }, source: "full" };
+  const startTs = latest - (hours - 1) * HOUR_SECONDS;
+  const from = startTs - OUTLIER_WINDOW * HOUR_SECONDS;
+  const cutoff = splitPoint(latest);
+  // The cached part starts a day before from, so it still covers from for the whole day the key lives.
+  const olderFrom = from - 86_400;
+  const key = new Request(`https://cache.zolvaagent.app/runner-history/${olderFrom - (olderFrom % 86_400)}/${cutoff}`);
+
+  const full = async (): Promise<RawToken[]> => {
+    const { data, error } = await db.rpc("candle_closes", { p_from: new Date(Math.min(from, olderFrom - (olderFrom % 86_400)) * 1000).toISOString() });
+    if (error) throw new Error(`Loading prices failed: ${error.message}`);
+    return data as RawToken[];
+  };
+  const trim = (rows: RawToken[]) => rows.map((row) => ({ ...row, candles: row.candles.filter((candle) => Number(candle[0]) >= from) }));
+
+  let older: RawToken[] | undefined;
+  try {
+    const hit = await priceCache()?.match(key);
+    older = hit ? ((await hit.json()) as RawToken[]) : undefined;
+  } catch {
+    older = undefined;
+  }
+
+  if (older) {
+    const { data, error } = await db.rpc("candle_closes", { p_from: new Date(cutoff * 1000).toISOString() });
+    if (error) throw new Error(`Loading prices failed: ${error.message}`);
+    const joined = joinParts(older, data as RawToken[], cutoff, from);
+    if (joined) {
+      const split = marketFromRows(joined, startTs, latest, hours);
+      // Daily check against a full load.
+      if (Math.floor(latest / 3600) % 24 === 3) {
+        const checked = marketFromRows(trim(await full()), startTs, latest, hours);
+        if (JSON.stringify(checked) !== JSON.stringify(split)) {
+          console.error("runner market: the split load differs from a full load; using the full load");
+          return { market: checked, source: "check" };
+        }
+      }
+      return { market: split, source: "split" };
+    }
+  }
+
+  // No cache, or it could not be joined: a full load, and the older part goes to the cache for the next ticks.
+  const rows = await full();
+  try {
+    await priceCache()?.put(key, Response.json(olderPart(rows, cutoff), { headers: { "Cache-Control": "public, max-age=93600" } }));
+  } catch {
+    // Not cached: the next tick does a full load again.
+  }
+  return { market: marketFromRows(trim(rows), startTs, latest, hours), source: "full" };
 }
 
 /** Forget the cached snapshot (after the hourly tick wrote new prices). */

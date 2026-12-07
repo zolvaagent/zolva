@@ -5,7 +5,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { erc20Abi, formatUnits, parseUnits, type Hex } from "viem";
 
 import { liveEquity, planAgentHours, type AgentRow, type PositionRow } from "@/lib/agents/plan";
-import { getMarket, RUNNER_MARKET_HOURS } from "@/lib/data/market";
+import { getMarket, RUNNER_MARKET_HOURS, type Market } from "@/lib/data/market";
 import { blocksTrading, fetchSession } from "@/lib/harmonic";
 import { env } from "@/lib/env";
 import { USDG } from "@/lib/live/contracts";
@@ -46,7 +46,11 @@ const usdOf = (side: string, amountIn: number, amountOut: number) => (side === "
  * money is worse than waiting. Each decision becomes an execution row first
  * (unique per agent, hour, token and side), so two ticks cannot double-trade.
  */
-export async function runLiveAgents(db: SupabaseClient): Promise<LiveResult> {
+export async function runLiveAgents(
+  db: SupabaseClient,
+  // The tick passes its one shared load without perps; alone it reads the prices directly.
+  loadMarket: () => Promise<Market> = () => getMarket(db, { hours: RUNNER_MARKET_HOURS, fresh: true }),
+): Promise<LiveResult> {
   const result: LiveResult = { enabled: false, note: null, agents: 0, skippedHours: 0, orders: [], recovered: 0, failed: [] };
   const { data: settings, error: settingsError } = await db.from("live_settings").select("enabled, daily_volume_usd, max_slippage_bps, max_deviation_bps").eq("id", 1).single<Settings>();
   if (settingsError) throw new Error(`Loading live settings failed: ${settingsError.message}`);
@@ -108,7 +112,7 @@ export async function runLiveAgents(db: SupabaseClient): Promise<LiveResult> {
   // 2. Decide on the newest hour and execute.
   // The same long window as the paper runner, so rules with a long look-back (the 1,200 hour Vol
   // Trend average) see their whole history.
-  const market = await getMarket(db, { hours: RUNNER_MARKET_HOURS, fresh: true });
+  const market = await loadMarket();
   if (!market.hours) return result;
   const latestTs = market.startTs + (market.hours - 1) * HOUR;
   const closes = Object.fromEntries(market.tokens.map((token) => [token.address, token.closes]));
