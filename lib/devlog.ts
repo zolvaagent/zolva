@@ -38,6 +38,14 @@ const commit = (hash: string) => ({
 
 export const DEVLOG: DevlogEntry[] = [
   {
+    id: "2026-12-07-ledger-reads",
+    date: "2026-12-07",
+    area: "Site",
+    title: "The order ledger reads a fraction of what it did",
+    body: "The order ledger on every agent page used to read every hour of cash the agent ever recorded, and on perps every price and funding rate of its markets since its first trade: up to 574 KB per view, growing every hour. It now reads only the cash around the hours it traded, and takes perps prices and funding from the market data the page already holds in the edge cache, the same series the engine charges funding on. On average the ledger's database read fell from about 40 KB to 2 KB a view, and from about 157 KB to none on perps agents. Totals are unchanged; one perps agent's funding line moved by 3 cents because it now uses the engine's cleaned prices.",
+    sources: [commit("a567720")],
+  },
+  {
     id: "2026-12-07-proof-page-every-agent",
     date: "2026-12-07",
     area: "Agents",
