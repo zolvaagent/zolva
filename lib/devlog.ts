@@ -38,6 +38,19 @@ const commit = (hash: string) => ({
 
 export const DEVLOG: DevlogEntry[] = [
   {
+    id: "2026-12-07-fingerprint-on-chain",
+    date: "2026-12-07",
+    area: "Agents",
+    title: "Every rules fingerprint is now written on Robinhood Chain",
+    body: "Each agent's rules fingerprint (a SHA-256 of the settings that decide how it trades) is now also written on Robinhood Chain: one transaction from Zolva's notary wallet to itself, whose input data is zolva:zr1: followed by the hash. No name or id goes on chain. The wallet's signing policy allows only value 0 transactions to itself, so it can do nothing else. New agents are written as they are made, before their first decision; every older agent was written today, after it started, and its proof page says so: for those, the block time proves the settings from today on. The proof page and the Public API (fingerprint.anchorTx) link each transaction. Each costs about $0.0007 of gas.",
+    sources: [
+      commit("e3bbbab"),
+      { label: "Notary wallet", href: "https://robinhoodchain.blockscout.com/address/0x05e2df03f5de0bea4f955c76b580ad9907f8466f" },
+      { label: "First transaction", href: "https://robinhoodchain.blockscout.com/tx/0x6d30625157550f56043d0f3a67493c0b497fea8ea0054dd2fed27892028b7eaf" },
+      { label: "Methodology", href: "/docs/methodology#fingerprint" },
+    ],
+  },
+  {
     id: "2026-12-07-verify-cached-6-hours",
     date: "2026-12-07",
     area: "API & MCP",
