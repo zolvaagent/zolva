@@ -22,6 +22,8 @@ describe("verifyBadge", () => {
   it("is yellow, not green, while an agent has no fresh result", () => {
     expect(verifyBadge(["a", "b"], [row("a", "match")], NOW)).toMatchObject({ message: "1/2 agents", color: "yellow" });
     expect(verifyBadge(["a", "b"], [row("a", "match"), row("b", "match", VERIFY_STALE_SECONDS + 1)], NOW)).toMatchObject({ message: "1/2 agents", color: "yellow" });
+    // A full rotation takes about 30 hours; a 30 hour old result still counts.
+    expect(verifyBadge(["a"], [row("a", "match", 30 * 3600)], NOW)).toMatchObject({ message: "1/1 agents", color: "brightgreen" });
   });
 
   it("ignores results of agents that are no longer public", () => {

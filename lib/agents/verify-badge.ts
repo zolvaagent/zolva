@@ -3,13 +3,18 @@
  * (https://shields.io/badges/endpoint-badge), from the stored verify results (agent_verify_status).
  * Pure: the loader (lib/data/verify-status.ts) brings the rows.
  */
+import { VERIFY_STALE_HOURS } from "./proof.ts";
 
 export type StoredVerify = { agentId: string; status: "match" | "differs" | "no_history"; checkedAt: number };
 
 export type ShieldsBadge = { schemaVersion: 1; label: string; message: string; color: string; cacheSeconds: number };
 
-/** A stored result older than this no longer counts: the agent is "being checked" again. */
-export const VERIFY_STALE_SECONDS = 24 * 3600;
+/**
+ * A stored result older than this no longer counts: the agent is "being checked" again. The same window as the
+ * proof page (VERIFY_STALE_HOURS, 48 h): the rotation checks two agents an hour, so a full round over ~60 published
+ * agents takes about 30 hours, and a 24 hour window left matching agents out of the count.
+ */
+export const VERIFY_STALE_SECONDS = VERIFY_STALE_HOURS * 3600;
 /** How long shields.io may reuse the badge (it re-reads the endpoint after this). */
 const BADGE_CACHE_SECONDS = 3600;
 
