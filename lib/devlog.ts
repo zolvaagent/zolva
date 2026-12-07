@@ -38,6 +38,14 @@ const commit = (hash: string) => ({
 
 export const DEVLOG: DevlogEntry[] = [
   {
+    id: "2026-12-07-verify-cached-6-hours",
+    date: "2026-12-07",
+    area: "API & MCP",
+    title: "Verify results are cached for 6 hours",
+    body: "GET /api/public/v1/agents/{id}/verify and the MCP tool verify_agent replay every hour an agent ran, which reads its whole record from the database. One caller was re-verifying all 60 public agents every 30 minutes, about 3,100 full replays a day, and that was our largest database read. A result is now reused for 6 hours (it was 5 minutes): the replay covers past hours, which barely change in that time, and lastHour in the response says how far it replayed. The README badge and proof pages are unchanged; the hourly tick keeps re-checking agents in turn.",
+    sources: [commit("4d37c3f"), { label: "Public API docs", href: "/docs/public-api" }],
+  },
+  {
     id: "2026-12-07-ledger-reads",
     date: "2026-12-07",
     area: "Site",
