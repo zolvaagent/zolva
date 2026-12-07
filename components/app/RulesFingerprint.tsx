@@ -2,6 +2,7 @@
 
 import { useToast } from "@/components/ui/Providers";
 import type { Fingerprint } from "@/lib/agents/fingerprint";
+import { EXPLORER_URL } from "@/lib/chain";
 import { dayAt } from "@/lib/format";
 
 /**
@@ -10,7 +11,7 @@ import { dayAt } from "@/lib/format";
  */
 export function RulesFingerprint({ fingerprint }: { fingerprint: Fingerprint }) {
   const toast = useToast();
-  const { sha256, recordedAt, matches } = fingerprint;
+  const { sha256, recordedAt, matches, anchorTx, anchoredAt } = fingerprint;
   const copy = () => {
     navigator.clipboard?.writeText(sha256).then(
       () => toast("Fingerprint copied"),
@@ -37,7 +38,18 @@ export function RulesFingerprint({ fingerprint }: { fingerprint: Fingerprint }) 
         </p>
       )}
       <p className="strategy-prompt__note">
-        SHA-256 of the trading settings and markets, recorded by Zolva on {dayAt(Date.parse(recordedAt) / 1000)}. Not on chain yet.
+        SHA-256 of the trading settings and markets, recorded by Zolva on {dayAt(Date.parse(recordedAt) / 1000)}.{" "}
+        {anchorTx && anchoredAt ? (
+          <>
+            Written on Robinhood Chain on {dayAt(Date.parse(anchoredAt) / 1000)}:{" "}
+            <a className="text-link" href={`${EXPLORER_URL}/tx/${anchorTx}`} target="_blank" rel="noreferrer">
+              view the transaction
+            </a>
+            .
+          </>
+        ) : (
+          "Not on chain yet."
+        )}
       </p>
     </section>
   );

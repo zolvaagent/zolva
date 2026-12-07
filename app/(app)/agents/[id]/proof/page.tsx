@@ -2,7 +2,9 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
+import { anchoredAfterStart } from "@/lib/agents/anchor";
 import { readFingerprint } from "@/lib/agents/fingerprint";
+import { EXPLORER_URL } from "@/lib/chain";
 import { agentParams } from "@/lib/agents/plan";
 import { backtestFor, DROP_MARGIN_POINTS, proofOf } from "@/lib/agents/proof";
 import { canViewAgent } from "@/lib/agents/visibility";
@@ -81,7 +83,19 @@ export default async function ProofPage({ params }: ProofProps) {
               </code>
               <p className="strategy-prompt__note">
                 Recorded by Zolva on {dayAt(Date.parse(fingerprint.recordedAt) / 1000)}.{" "}
-                {fingerprint.matches ? "The current settings still hash to it." : "The current settings no longer match it."} Not on chain yet.
+                {fingerprint.matches ? "The current settings still hash to it." : "The current settings no longer match it."}{" "}
+                {fingerprint.anchorTx && fingerprint.anchoredAt ? (
+                  <>
+                    Written on Robinhood Chain on {dayAt(Date.parse(fingerprint.anchoredAt) / 1000)} (
+                    <a className="text-link" href={`${EXPLORER_URL}/tx/${fingerprint.anchorTx}`} target="_blank" rel="noreferrer">
+                      transaction
+                    </a>
+                    ): its input data is <code>zolva:zr1:</code> followed by this hash.
+                    {anchoredAfterStart(detail.agent.created_at, fingerprint.anchoredAt) && " That was after the agent started, so it proves the settings from that day on."}
+                  </>
+                ) : (
+                  "Not on chain yet."
+                )}
               </p>
             </>
           ) : (

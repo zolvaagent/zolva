@@ -2,9 +2,11 @@ import type { Metadata } from "next";
 import Link from "next/link";
 
 import { Callout, DocsArticle, H2 } from "@/components/site/Docs";
+import { ANCHOR_TAG, NOTARY_WALLET } from "@/lib/agents/anchor";
 import { VERIFIED_LIVE_MIN_HOURS } from "@/lib/agents/live-check";
 import { DROP_MARGIN_POINTS, VERIFY_STALE_HOURS } from "@/lib/agents/proof";
 import { VALUE_TOLERANCE } from "@/lib/agents/verify";
+import { EXPLORER_URL } from "@/lib/chain";
 import { docPage } from "@/lib/docs";
 
 const page = docPage("methodology");
@@ -126,10 +128,19 @@ export default function Methodology() {
           The exact text that was hashed is public (the <code>fingerprint</code> field in the <Link href="/docs/public-api">Public API</Link>), so anyone can hash it again and check that the
           current settings still give the same fingerprint.
         </li>
+        <li>
+          Since 7 December 2026 every fingerprint is also written on Robinhood Chain: one transaction from Zolva&apos;s notary wallet (
+          <a href={`${EXPLORER_URL}/address/${NOTARY_WALLET}`}>
+            <code>{NOTARY_WALLET}</code>
+          </a>
+          ) to itself, whose input data is{" "}
+          <code>{ANCHOR_TAG}</code> followed by the hash. No agent name or id goes on chain. New agents are written as they are made, before their first decision; the proof page and the Public API
+          (<code>fingerprint.anchorTx</code>) link the transaction.
+        </li>
       </ul>
       <Callout kind="warn" title="Limit, stated plainly">
-        The fingerprint is stored in Zolva&apos;s own database. It shows that the settings were not changed after they were recorded, but it is not yet proof against Zolva itself. Writing
-        fingerprints on chain is planned and is not live yet.
+        The block time proves the settings existed from that moment on, so it is proof against Zolva itself from then. Agents made before 7 December 2026 were written on chain that day, after they
+        started: for their earlier hours, the fingerprint is only Zolva&apos;s own record, and their proof pages say so.
       </Callout>
     </DocsArticle>
   );

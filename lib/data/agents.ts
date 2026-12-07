@@ -316,6 +316,9 @@ export type AgentDetail = {
     /** Rules fingerprint recorded for this agent, and when (lib/agents/fingerprint.ts). */
     rules_hash?: string | null;
     rules_hash_at?: string | null;
+    /** The Robinhood Chain transaction that recorded rules_hash, and its block time (lib/agents/anchor.ts). */
+    rules_anchor_tx?: string | null;
+    rules_anchor_at?: string | null;
   };
   /** What the AI co-pilot has spent on this agent so far, USD. */
   aiSpentUsd: number;
@@ -347,7 +350,7 @@ export async function getAgentDetail(db: SupabaseClient, id: string, decisionSco
   if (!/^[0-9a-f-]{36}$/.test(id)) return null;
   const { data: agent, error } = await db
     .from("agents")
-    .select("id, owner, name, strategy, params, token_addresses, start_capital, cash, last_run_ts, status, created_at, ai_model, published_at, first_published_at, ai_limit_micro, ai_limit_expires_at, mode, trading_wallet, strategy_prompt, palisec_account, rules_hash, rules_hash_at")
+    .select("id, owner, name, strategy, params, token_addresses, start_capital, cash, last_run_ts, status, created_at, ai_model, published_at, first_published_at, ai_limit_micro, ai_limit_expires_at, mode, trading_wallet, strategy_prompt, palisec_account, rules_hash, rules_hash_at, rules_anchor_tx, rules_anchor_at")
     .eq("id", id)
     .maybeSingle();
   if (error) throw new Error(`Loading the agent failed: ${error.message}`);

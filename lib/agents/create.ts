@@ -6,6 +6,7 @@ import { dcaPlanError, maxMarketsFor, STUDIO_STRATEGIES, strategyNeedsPerps } fr
 import { getMarket, latestCandleTime } from "@/lib/data/market";
 import { parseAiLimit, type AiLimit } from "@/lib/ai/limits";
 import { rulesFingerprint } from "@/lib/agents/fingerprint";
+import { anchorSoon } from "@/lib/data/anchor";
 import { parsePalisecAccount } from "@/lib/agents/palisec";
 import type { AgentRow } from "@/lib/agents/plan";
 import { aiModel } from "@/lib/ai/models";
@@ -96,6 +97,8 @@ export async function createAgent(db: SupabaseClient, owner: string, input: Crea
   }
 
   await db.from("wallets").update({ terms_accepted_at: new Date().toISOString() }).eq("address", owner).is("terms_accepted_at", null);
+  // The fingerprint goes on chain in the background, before the agent's first decision (next hourly tick).
+  anchorSoon(db, data.id);
   return { id: data.id };
 }
 

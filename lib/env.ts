@@ -179,6 +179,13 @@ export const env = {
     if (!walletId || !address || !/^0x[0-9a-f]{40}$/.test(address)) return null;
     return { walletId, address: address as `0x${string}` };
   },
+  /** The notary wallet that writes rules fingerprints on chain (lib/agents/anchor.ts, scripts/notary-setup.mts). */
+  get notary(): { walletId: string; address: `0x${string}` } | null {
+    const walletId = optional("PRIVY_NOTARY_WALLET_ID");
+    const address = optional("NOTARY_WALLET")?.toLowerCase();
+    if (!walletId || !address || !/^0x[0-9a-f]{40}$/.test(address)) return null;
+    return { walletId, address: address as `0x${string}` };
+  },
   get privy(): { appId: string; appSecret: string } | null {
     const appId = optional("PRIVY_APP_ID");
     const appSecret = optional("PRIVY_APP_SECRET");

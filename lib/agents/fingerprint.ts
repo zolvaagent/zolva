@@ -8,7 +8,8 @@
  * and the AI co-pilot (it can only veto a rule's trade). A preset is recorded by its name: its
  * rules live in the open source engine, not in the fingerprint.
  *
- * It is not proof against Zolva itself, which holds the database; anchoring on chain is later work.
+ * Since 2026-12-07 each hash is also written on Robinhood Chain (lib/agents/anchor.ts): the transaction and its
+ * block time make it proof against Zolva itself, from that time on.
  *
  * Server only (node:crypto). Scripts import it too, so imports stay relative.
  */
@@ -31,6 +32,9 @@ export type Fingerprint = {
   recordedAt: string;
   /** The current settings still hash to the recorded value. */
   matches: boolean;
+  /** The Robinhood Chain transaction that recorded the hash (lib/agents/anchor.ts), and its block time, ISO; null until sent. */
+  anchorTx: string | null;
+  anchoredAt: string | null;
 };
 
 /** The canonical text that is hashed. Changing it needs a new FINGERPRINT_VERSION and new hashes. */
@@ -58,7 +62,9 @@ export function rulesFingerprint(agent: FingerprintAgent): string {
 }
 
 /** What the agent page and the public API show; null until a hash is recorded. */
-export function readFingerprint(agent: FingerprintAgent & { rules_hash?: string | null; rules_hash_at?: string | null }): Fingerprint | null {
+export function readFingerprint(
+  agent: FingerprintAgent & { rules_hash?: string | null; rules_hash_at?: string | null; rules_anchor_tx?: string | null; rules_anchor_at?: string | null },
+): Fingerprint | null {
   if (!agent.rules_hash || !agent.rules_hash_at) return null;
   const input = fingerprintInput(agent);
   return {
@@ -67,5 +73,7 @@ export function readFingerprint(agent: FingerprintAgent & { rules_hash?: string 
     input,
     recordedAt: new Date(agent.rules_hash_at).toISOString(),
     matches: sha256(input) === agent.rules_hash,
+    anchorTx: agent.rules_anchor_tx ?? null,
+    anchoredAt: agent.rules_anchor_tx && agent.rules_anchor_at ? new Date(agent.rules_anchor_at).toISOString() : null,
   };
 }
