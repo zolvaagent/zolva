@@ -77,7 +77,7 @@ export default async function AgentPage({ params }: PageProps<"/agents/[id]">) {
   const palisec = detail.agent.mode === "paper" ? detail.agent.palisec_account : null;
   const [credits, ledger, palisecLink, liveCheck] = await Promise.all([
     isOwner && address ? getCredits(client, address) : Promise.resolve(null),
-    loadLedger(client, detail, prices),
+    loadLedger(client, detail, prices, market),
     palisec ? palisecLinkStatus(palisec, detail.agent.id) : Promise.resolve(null),
     // Real money agents: the replay check behind the Verified live badge (the proof page shares the cache).
     detail.agent.mode === "live" ? storedLiveCheck(client, detail.agent.id) : Promise.resolve(null),

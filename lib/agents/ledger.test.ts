@@ -4,6 +4,7 @@ import { equityAt, simulate, type AgentParams } from "../engine/engine.ts";
 import { RULE_TEMPLATES } from "../engine/rules.ts";
 
 import { buildLedger, type LedgerInput } from "./ledger.ts";
+import { hoursMissingPrevious, ledgerRunHours } from "./ledger-inputs.ts";
 
 /** A seeded random walk around 100. */
 function walk(seed: number, length: number, step = 0.02): number[] {
@@ -65,6 +66,17 @@ function expectBalanced(input: LedgerInput, equity: number) {
 const series = { AAA: walk(7, 900), BBB: walk(42, 900), CCC: walk(99, 900) };
 const funding = Object.fromEntries(Object.keys(series).map((token, t) => [token, series[token as keyof typeof series].map((_, i) => Math.sin(i / 17 + t) * 0.00004)]));
 
+const trendRules = {
+  entry: { join: "all" as const, conditions: [{ left: { kind: "price" as const }, op: "above" as const, right: { kind: "sma" as const, hours: 120, offsetPct: 3 } }] },
+  exit: { join: "any" as const, conditions: [{ left: { kind: "price" as const }, op: "below" as const, right: { kind: "sma" as const, hours: 120 } }] },
+  shortEntry: { join: "all" as const, conditions: [{ left: { kind: "price" as const }, op: "below" as const, right: { kind: "sma" as const, hours: 120, offsetPct: -3 } }] },
+  shortExit: { join: "any" as const, conditions: [{ left: { kind: "price" as const }, op: "above" as const, right: { kind: "sma" as const, hours: 120 } }] },
+  takeProfitPct: null,
+  maxHoldHours: null,
+};
+const PORTFOLIO_2X: AgentParams = { strategy: "custom", rules: trendRules, maxPositionPct: 100, stopLossPct: 15, venue: "perps", sizing: { kind: "volTarget", targetPct: 20, hours: 72 }, portfolio: { leverage: 2 } };
+const trending = { AAA: walk(7, 900, 0.03), BBB: walk(42, 900, 0.03), CCC: walk(99, 900, 0.03) };
+
 describe("buildLedger", () => {
   it("balances a spot agent, with costs and realised P&L on each sell", () => {
     const { input, result, equity } = recorded({ strategy: "momentum", maxPositionPct: 33, stopLossPct: 8 }, series);
@@ -106,17 +118,7 @@ describe("buildLedger", () => {
   });
 
   it("balances a Lab portfolio at 2x: margined longs and shorts, resizes and funding", () => {
-    const trendRules = {
-      entry: { join: "all" as const, conditions: [{ left: { kind: "price" as const }, op: "above" as const, right: { kind: "sma" as const, hours: 120, offsetPct: 3 } }] },
-      exit: { join: "any" as const, conditions: [{ left: { kind: "price" as const }, op: "below" as const, right: { kind: "sma" as const, hours: 120 } }] },
-      shortEntry: { join: "all" as const, conditions: [{ left: { kind: "price" as const }, op: "below" as const, right: { kind: "sma" as const, hours: 120, offsetPct: -3 } }] },
-      shortExit: { join: "any" as const, conditions: [{ left: { kind: "price" as const }, op: "above" as const, right: { kind: "sma" as const, hours: 120 } }] },
-      takeProfitPct: null,
-      maxHoldHours: null,
-    };
-    const params: AgentParams = { strategy: "custom", rules: trendRules, maxPositionPct: 100, stopLossPct: 15, venue: "perps", sizing: { kind: "volTarget", targetPct: 20, hours: 72 }, portfolio: { leverage: 2 } };
-    const trending = { AAA: walk(7, 900, 0.03), BBB: walk(42, 900, 0.03), CCC: walk(99, 900, 0.03) };
-    const { input, result, equity } = recorded(params, trending, funding);
+    const { input, result, equity } = recorded(PORTFOLIO_2X, trending, funding);
     expect(result.fills.some((fill) => fill.side === "buy" && fill.reason === "signal")).toBe(true);
     expect(result.fills.some((fill) => fill.side === "short" && fill.reason === "signal")).toBe(true);
     expect(result.fills.some((fill) => fill.reason === "resize")).toBe(true);
@@ -146,5 +148,41 @@ describe("buildLedger", () => {
     const { input } = recorded({ strategy: "momentum", maxPositionPct: 33, stopLossPct: 8 }, series);
     const ledger = buildLedger({ ...input, trades: input.trades.slice(1) });
     expect(ledger.totals.balances).toBe(false);
+  });
+});
+
+/** The runs lib/data/ledger.ts loads: trade hours and the hour before each, plus the latest earlier run where that hour is missing. */
+function loadedRuns(input: LedgerInput): LedgerInput["runs"] {
+  const tradeHours = input.trades.map((trade) => trade.ts);
+  const wanted = new Set(ledgerRunHours(tradeHours));
+  const runs = input.runs.filter((run) => wanted.has(run.ts));
+  for (const ts of hoursMissingPrevious(tradeHours, runs.map((run) => run.ts))) {
+    const earlier = input.runs.filter((run) => run.ts < ts).at(-1);
+    if (earlier) runs.push(earlier);
+  }
+  return [...new Map(runs.map((run) => [run.ts, run])).values()].sort((a, b) => a.ts - b.ts);
+}
+
+describe("ledger from the trade hours' runs only", () => {
+  const cases: [string, AgentParams, Record<string, number[]>, Record<string, number[]> | undefined][] = [
+    ["spot momentum", { strategy: "momentum", maxPositionPct: 33, stopLossPct: 8 }, series, undefined],
+    ["perps dip fade with shorts", { strategy: "dip_fade", maxPositionPct: 50, stopLossPct: 10, venue: "perps" }, series, funding],
+    ["Lab portfolio at 2x", PORTFOLIO_2X, trending, funding],
+  ];
+
+  it.each(cases)("%s: same rows and totals as from every run", (_, params, closes, rates) => {
+    const { input } = recorded(params, closes, rates);
+    const runs = loadedRuns(input);
+    expect(runs.length).toBeLessThan(input.runs.length / 2);
+    expect(buildLedger({ ...input, runs })).toEqual(buildLedger(input));
+  });
+
+  it("finds the cash before a trade hour after a pause", () => {
+    const { input } = recorded(PORTFOLIO_2X, trending, funding);
+    // Drop the hour before a mid-record trade hour, as if the agent was paused then.
+    const trade = input.trades[Math.floor(input.trades.length / 2)];
+    const paused = { ...input, runs: input.runs.filter((run) => run.ts !== trade.ts - HOUR) };
+    expect(hoursMissingPrevious(paused.trades.map((item) => item.ts), paused.runs.map((run) => run.ts))).toContain(trade.ts);
+    expect(buildLedger({ ...paused, runs: loadedRuns(paused) })).toEqual(buildLedger(paused));
   });
 });
