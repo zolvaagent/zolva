@@ -38,6 +38,14 @@ const commit = (hash: string) => ({
 
 export const DEVLOG: DevlogEntry[] = [
   {
+    id: "2026-12-07-proof-page-every-agent",
+    date: "2026-12-07",
+    area: "Agents",
+    title: "A proof page for every agent, and how the checks work",
+    body: "Every agent now has a proof page, not only the ones with a stored backtest: its rules fingerprint, the Tested or Experiment badge, the replay check (paper agents: the latest Verify result; real money agents: the hourly live check), its record next to holding the same markets, and its latest trades. Agents Research stored a backtest for still show it, with its fixed figures. A new docs page explains what each check means and what it does not prove: what counts as a match, why real money values are not compared, the Tested rule, and why backtest figures are stored and never recomputed. The agent page also reads far less from the database: decisions only for the hours its decision log shows, about 91 KB a view instead of 456 KB on average.",
+    sources: [commit("a8d361b"), { label: "Methodology", href: "https://zolvaagent.app/docs/methodology" }],
+  },
+  {
     id: "2026-12-04-portfolio-tested-single-coin-proof",
     date: "2026-12-04",
     area: "Research",
