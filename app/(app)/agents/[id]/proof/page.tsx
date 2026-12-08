@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 
 import { anchoredAfterStart } from "@/lib/agents/anchor";
 import { readFingerprint } from "@/lib/agents/fingerprint";
+import { symbolFor } from "@/lib/agents/settings-versions";
 import { EXPLORER_URL } from "@/lib/chain";
 import { agentParams } from "@/lib/agents/plan";
 import { backtestFor, DROP_MARGIN_POINTS, proofOf } from "@/lib/agents/proof";
@@ -45,7 +46,7 @@ export default async function ProofPage({ params }: ProofProps) {
     // Real money agents: decisions and orders replayed since going live, stored once an hour by the tick.
     live ? storedLiveCheck(client, detail.agent.id) : Promise.resolve(null),
   ]);
-  const fingerprint = readFingerprint(detail.agent);
+  const fingerprint = readFingerprint(detail.agent, detail.settingsVersions, symbolFor(detail));
   const since = detail.runs[0] ? dayAt(detail.runs[0].ts) : null;
 
   return (
@@ -83,7 +84,13 @@ export default async function ProofPage({ params }: ProofProps) {
               </code>
               <p className="strategy-prompt__note">
                 Recorded by Zolva on {dayAt(Date.parse(fingerprint.recordedAt) / 1000)}.{" "}
-                {fingerprint.matches ? "The current settings still hash to it." : "The current settings no longer match it."}{" "}
+                {fingerprint.versions.length > 0
+                  ? fingerprint.matches
+                    ? `The current settings are version ${fingerprint.versions[fingerprint.versions.length - 1].version}, listed below.`
+                    : "The current settings match no recorded version."
+                  : fingerprint.matches
+                    ? "The current settings still hash to it."
+                    : "The current settings no longer match it."}{" "}
                 {fingerprint.anchorTx && fingerprint.anchoredAt ? (
                   <>
                     Written on Robinhood Chain on {dayAt(Date.parse(fingerprint.anchoredAt) / 1000)} (
@@ -97,6 +104,31 @@ export default async function ProofPage({ params }: ProofProps) {
                   "Not on chain yet."
                 )}
               </p>
+              {fingerprint.versions.length > 0 && (
+                <>
+                  <p className="strategy-prompt__note">
+                    <strong>Settings changed after the start.</strong> The hash above is version 1. Each later version is recorded with the time it took effect and written on chain
+                    the same way; the replay checks use the settings that were in force each hour.
+                  </p>
+                  <ul className="strategy-prompt__note">
+                    {fingerprint.versions.map((version) => (
+                      <li key={version.version}>
+                        Version {version.version}, from {new Date(version.validFrom).toISOString().slice(0, 16).replace("T", " ")} UTC
+                        {version.timeSource === "zolva" ? " (time entered by Zolva: this change was made before the database recorded changes)" : ""}:{" "}
+                        {version.changes.join("; ") || "no visible change"}.{" "}
+                        {version.sha256 ? <code style={{ wordBreak: "break-all" }}>{version.sha256}</code> : "Hash pending."}{" "}
+                        {version.anchorTx ? (
+                          <a className="text-link" href={`${EXPLORER_URL}/tx/${version.anchorTx}`} target="_blank" rel="noreferrer">
+                            transaction
+                          </a>
+                        ) : (
+                          "Not on chain yet."
+                        )}
+                      </li>
+                    ))}
+                  </ul>
+                </>
+              )}
             </>
           ) : (
             <p className="strategy-prompt__note">No fingerprint recorded for this agent.</p>

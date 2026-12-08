@@ -7,6 +7,7 @@ import { agentParams, type AgentRow, type PositionRow } from "@/lib/agents/plan"
 import type { Decision } from "@/lib/engine/engine";
 
 import { allRows } from "./paged";
+import { loadReplayVersions } from "./settings-versions";
 import { loadReplaySeries } from "./verify";
 
 export type LiveCheckReport = LiveCheckSummary & { liveSince: number; verified: VerifiedLive };
@@ -49,10 +50,13 @@ export async function loadLiveCheck(db: SupabaseClient, agentId: string): Promis
   const params = agentParams(agent as unknown as AgentRow);
   const first = Date.parse(runs[0].ts) / 1000;
   const last = Date.parse(runs[runs.length - 1].ts) / 1000;
-  const { startTs, series, funding, openInterest } = await loadReplaySeries(db, agent.token_addresses as string[], params, first, last);
+  // Settings in force each hour (agent_settings_versions): a change of sizing must not turn earlier hours into differences.
+  const { versions, markets, lookbackParams } = await loadReplayVersions(db, agentId, params, agent.token_addresses as string[]);
+  const { startTs, series, funding, openInterest } = await loadReplaySeries(db, markets, lookbackParams, first, last);
   const liveRuns: LiveRun[] = runs.map((run) => ({ ts: Date.parse(run.ts) / 1000, decisions: run.decisions ?? [], startState: run.start_state ?? null }));
   const check = checkLive({
     params,
+    versions,
     series,
     funding,
     openInterest,

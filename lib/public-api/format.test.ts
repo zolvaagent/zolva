@@ -45,6 +45,7 @@ function detail(overrides: Partial<AgentDetail["agent"]> = {}): AgentDetail {
     return { ts, equity: 10_000 + i, holdEquity: 10_000 - i, cash: 5_000, decisions: [{ token: "0xaaa", action: "hold" as const, reasoning: `hour ${i}` }] };
   });
   return {
+    settingsVersions: [],
     agent: {
       id: summary.id,
       owner: OWNER,

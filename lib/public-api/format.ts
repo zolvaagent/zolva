@@ -111,7 +111,7 @@ export function publicAgentDetail(detail: AgentDetail, nowSeconds: number) {
         aiCoPilot: agent.ai_model !== null,
       },
       // SHA-256 of the settings recorded for the agent; `input` is the hashed text, so anyone can check it.
-      fingerprint: readFingerprint(agent),
+      fingerprint: readFingerprint(agent, detail.settingsVersions, (address) => symbolOf.get(address) ?? address),
       // The Palisec smart account the owner named, { chainId: 4663, address } or null (lib/agents/palisec.ts).
       palisecAccount: publicPalisecAccount(agent.palisec_account),
       // The strategy in plain words, built from the settings (never AI), one sentence per item.

@@ -13,8 +13,15 @@
  */
 import { paramsLookback, runHour, type AgentParams, type AgentState, type Decision } from "../engine/engine.ts";
 
+import { seriesFor, versionAt, type ParamsVersion } from "./settings-versions.ts";
+
 export type VerifyInput = {
   params: AgentParams;
+  /**
+   * The agent's settings versions (lib/agents/settings-versions.ts), oldest first, when its settings changed:
+   * each hour is replayed with the settings in force when it was decided. Empty or absent: params for every hour.
+   */
+  versions?: readonly ParamsVersion[];
   startCapital: number;
   /** Cleaned hourly closes per token address, index 0 at startTs (the runner's own series). */
   series: Record<string, (number | null)[]>;
@@ -151,7 +158,9 @@ export function verifyAgent(input: VerifyInput): VerifyResult {
     }
   }
   // Verifiable: the agent stored the close of this hour and of every hour of its rules' look-back.
-  const lookback = paramsLookback(input.params);
+  const versions = input.versions ?? [];
+  // The longest look-back of any version: an hour is verifiable only when every close it may read was stored.
+  const lookback = Math.max(paramsLookback(input.params), ...versions.map((version) => paramsLookback(version.params)));
   const verifiable = (index: number) => {
     for (let i = index - lookback; i <= index; i++) if (!stored.has(i)) return false;
     return true;
@@ -178,13 +187,15 @@ export function verifyAgent(input: VerifyInput): VerifyResult {
     const veto = passed.length ? new Map(passed.map((decision) => [decision.token, decision.ai!.reasoning])) : undefined;
     const options = { funding: input.funding, ...(input.openInterest ? { openInterest: input.openInterest } : {}), ...(veto ? { veto } : {}) };
     const recordedKeys = [...(recordedByHour.get(run.ts) ?? [])].sort();
+    const version = versionAt(versions, run.ts);
+    const params = version?.params ?? input.params;
     // First on the closes as each decision stored them. A candle repaired before this hour ran was already
     // corrected in the look-back the agent read, so an hour that does not match is replayed once more on
     // today's closes: both are closes the agent really had, and either one matching is a match.
-    let hour = runHour(state, input.params, seen, index, run.ts, options);
+    let hour = runHour(state, params, version ? seriesFor(seen, version.markets) : seen, index, run.ts, options);
     let difference = compare(run, hour, recordedKeys);
     if (difference && overlaid) {
-      const corrected = runHour(state, input.params, input.series, index, run.ts, options);
+      const corrected = runHour(state, params, version ? seriesFor(input.series, version.markets) : input.series, index, run.ts, options);
       if (!compare(run, corrected, recordedKeys)) {
         hour = corrected;
         difference = null;

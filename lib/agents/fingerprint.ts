@@ -11,12 +11,17 @@
  * Since 2026-12-07 each hash is also written on Robinhood Chain (lib/agents/anchor.ts): the transaction and its
  * block time make it proof against Zolva itself, from that time on.
  *
+ * Since 2026-12-08 a change of settings is kept as a new version (agent_settings_versions, recorded by the
+ * database) with its own hash and transaction; `versions` lists them and `matches` compares the current
+ * settings with the latest version.
+ *
  * Server only (node:crypto). Scripts import it too, so imports stay relative.
  */
 import { createHash } from "node:crypto";
 
 import { canonicalJson } from "./canonical-json.ts";
 import { agentParams, type AgentRow } from "./plan.ts";
+import { describeChange, type SettingsVersionRow } from "./settings-versions.ts";
 
 export const FINGERPRINT_VERSION = "zr1";
 
@@ -30,11 +35,29 @@ export type Fingerprint = {
   input: string;
   /** When the hash was recorded, ISO. Later than the agent's start for agents made before fingerprints. */
   recordedAt: string;
-  /** The current settings still hash to the recorded value. */
+  /** The current settings still hash to the latest recorded version (the first one when they never changed). */
   matches: boolean;
   /** The Robinhood Chain transaction that recorded the hash (lib/agents/anchor.ts), and its block time, ISO; null until sent. */
   anchorTx: string | null;
   anchoredAt: string | null;
+  /**
+   * Later versions, oldest first, when the settings changed after the agent started (version 1 is the fields
+   * above). validFrom is when the change took effect; timeSource "database" means the database recorded that
+   * time, "zolva" that Zolva entered it by hand (a change made before versions were recorded).
+   */
+  versions: FingerprintVersion[];
+};
+
+export type FingerprintVersion = {
+  version: number;
+  validFrom: string;
+  timeSource: "database" | "zolva";
+  /** null for a moment after the change, until the hourly job hashes it. */
+  sha256: string | null;
+  anchorTx: string | null;
+  anchoredAt: string | null;
+  /** What changed from the version before, in short plain lines. */
+  changes: string[];
 };
 
 /** The canonical text that is hashed. Changing it needs a new FINGERPRINT_VERSION and new hashes. */
@@ -64,16 +87,31 @@ export function rulesFingerprint(agent: FingerprintAgent): string {
 /** What the agent page and the public API show; null until a hash is recorded. */
 export function readFingerprint(
   agent: FingerprintAgent & { rules_hash?: string | null; rules_hash_at?: string | null; rules_anchor_tx?: string | null; rules_anchor_at?: string | null },
+  settingsVersions: readonly SettingsVersionRow[] = [],
+  symbolOf?: (address: string) => string,
 ): Fingerprint | null {
   if (!agent.rules_hash || !agent.rules_hash_at) return null;
   const input = fingerprintInput(agent);
+  const rows = [...settingsVersions].sort((a, b) => a.version - b.version);
+  const latest = rows[rows.length - 1];
+  // The latest version's settings, hashed here too, so a version the hourly job has not hashed yet still compares.
+  const expected = latest ? rulesFingerprint(latest as unknown as FingerprintAgent) : agent.rules_hash;
   return {
     sha256: agent.rules_hash,
     version: FINGERPRINT_VERSION,
     input,
     recordedAt: new Date(agent.rules_hash_at).toISOString(),
-    matches: sha256(input) === agent.rules_hash,
+    matches: sha256(input) === expected,
     anchorTx: agent.rules_anchor_tx ?? null,
     anchoredAt: agent.rules_anchor_tx && agent.rules_anchor_at ? new Date(agent.rules_anchor_at).toISOString() : null,
+    versions: rows.slice(1).map((row, i) => ({
+      version: row.version,
+      validFrom: new Date(row.valid_from).toISOString(),
+      timeSource: row.time_source,
+      sha256: row.rules_hash,
+      anchorTx: row.anchor_tx,
+      anchoredAt: row.anchor_tx && row.anchor_at ? new Date(row.anchor_at).toISOString() : null,
+      changes: describeChange(rows[i], row, symbolOf),
+    })),
   };
 }

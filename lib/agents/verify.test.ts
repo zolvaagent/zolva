@@ -75,6 +75,28 @@ describe("verifyAgent", () => {
     expect(verifyAgent(input(recorded)).differences).toEqual([]);
   });
 
+  it("replays each hour with the settings in force then, so a later change does not create differences", () => {
+    const before: AgentParams = { ...momentum, maxPositionPct: 30 };
+    // Hours 60..299 ran with maxPositionPct 30, hours 300..599 with 50 (the change took effect at hour 300's close).
+    let state: AgentState = { cash: 1000, positions: {} };
+    const runs: VerifyInput["runs"] = [];
+    const trades: VerifyInput["trades"] = [];
+    for (const index of range(60, 599)) {
+      const ts = START + index * 3600;
+      const hour = runHour(state, index < 300 ? before : momentum, series, index, ts);
+      state = hour.state;
+      runs.push({ ts, equity: hour.equity, decisions: hour.decisions });
+      trades.push(...hour.fills.map((fill) => ({ ts, token: fill.token, side: fill.side })));
+    }
+    const markets = Object.keys(series);
+    const versions = [
+      { from: START, params: before, markets },
+      { from: START + 300 * 3600 + 600, params: momentum, markets },
+    ];
+    expect(verifyAgent(input({ runs, trades })).status).toBe("differs");
+    expect(verifyAgent({ ...input({ runs, trades }), versions })).toMatchObject({ status: "match", hoursDiffering: 0 });
+  });
+
   it("replays the AI co-pilot's vetoes from the stored decisions", () => {
     // The co-pilot passes on every buy signal in the first 200 hours.
     const recorded = record(momentum, range(60, 400), (index, decisions) => {

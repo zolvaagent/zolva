@@ -8,6 +8,7 @@ import { paramsLookback, type AgentParams, type Decision } from "@/lib/engine/en
 import { buildCloseSeries, HOUR_SECONDS, OUTLIER_WINDOW } from "@/lib/engine/series";
 
 import { allRows } from "./paged";
+import { loadReplayVersions } from "./settings-versions";
 
 /**
  * Loads one published paper agent and everything its replay needs: every hour it ran, its trades, and the
@@ -47,7 +48,9 @@ export async function loadAndVerifyAgent(db: SupabaseClient, id: string): Promis
 
   const first = Date.parse(runs[0].ts) / 1000;
   const last = Date.parse(runs[runs.length - 1].ts) / 1000;
-  const { startTs, series, funding, openInterest } = await loadReplaySeries(db, agent.token_addresses as string[], params, first, last);
+  // Settings in force each hour (agent_settings_versions); nearly every agent has none.
+  const { versions, markets, lookbackParams } = await loadReplayVersions(db, id, params, agent.token_addresses as string[]);
+  const { startTs, series, funding, openInterest } = await loadReplaySeries(db, markets, lookbackParams, first, last);
 
   // Spot long-only agents are checked hour by hour from the recorded state (see anchorsFromRecord). A preset
   // can short too (spike_fade, bounce_short, dip_fade), so any trade other than a buy or sell rules it out.
@@ -60,6 +63,7 @@ export async function loadAndVerifyAgent(db: SupabaseClient, id: string): Promis
 
   const result = verifyAgent({
     params,
+    versions,
     startCapital: Number(agent.start_capital),
     series,
     funding,

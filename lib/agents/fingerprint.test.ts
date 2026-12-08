@@ -61,4 +61,29 @@ describe("rules fingerprint", () => {
     expect(readFingerprint(recorded)).toMatchObject({ sha256: hash, matches: true, recordedAt: "2026-11-27T08:00:00.000Z" });
     expect(readFingerprint({ ...recorded, params: { ...agent.params, stop_loss_pct: 20 } })).toMatchObject({ sha256: hash, matches: false });
   });
+
+  it("lists later settings versions and compares the current settings with the latest one", () => {
+    const recorded = { ...agent, rules_hash: hash, rules_hash_at: "2026-11-27T08:00:00+00:00" };
+    const changed = { ...recorded, params: { ...agent.params, stop_loss_pct: 20 } };
+    const version = (n: number, params: Record<string, unknown>, rules_hash: string | null) => ({
+      version: n,
+      valid_from: n === 1 ? "2026-11-26T00:00:00Z" : "2026-12-08T04:10:00Z",
+      strategy: agent.strategy,
+      params,
+      token_addresses: agent.token_addresses,
+      rules_hash,
+      time_source: "database" as const,
+      anchor_tx: null,
+      anchor_at: null,
+    });
+    const versions = [version(1, agent.params, hash), version(2, changed.params, null)];
+    const fingerprint = readFingerprint(changed, versions)!;
+    expect(fingerprint).toMatchObject({ sha256: hash, matches: true });
+    expect(fingerprint.versions).toEqual([
+      { version: 2, validFrom: "2026-12-08T04:10:00.000Z", timeSource: "database", sha256: null, anchorTx: null, anchoredAt: null, changes: [expect.stringContaining("stop_loss_pct")] },
+    ]);
+    // Changed again by hand after version 2: no recorded version matches.
+    expect(readFingerprint({ ...changed, params: { ...agent.params, stop_loss_pct: 25 } }, versions)?.matches).toBe(false);
+    expect(readFingerprint(recorded)?.versions).toEqual([]);
+  });
 });

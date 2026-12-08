@@ -4,7 +4,8 @@ import { getCloudflareContext } from "@opennextjs/cloudflare";
 import { PrivyClient } from "@privy-io/node";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
-import { anchorAgent, type NotaryContext } from "@/lib/agents/anchor-send";
+import { anchorAgent, anchorVersion, type NotaryContext } from "@/lib/agents/anchor-send";
+import { rulesFingerprint } from "@/lib/agents/fingerprint";
 import { env } from "@/lib/env";
 import { createChainClient } from "@/lib/prices/onchain";
 
@@ -47,30 +48,59 @@ export function anchorSoon(db: SupabaseClient, agentId: string): void {
 }
 
 /**
- * Hourly tick step: anchors agents that have a fingerprint but no transaction yet, made more than
- * RETRY_AFTER_MINUTES ago (so the anchor sent at creation is not doubled), oldest first. Normally finds none;
- * the read uses the agents_unanchored partial index. One at a time (one nonce); stops at the first failure,
- * since an empty wallet or a stuck nonce would fail the next ones too.
+ * Hourly tick step. First, agents that have a fingerprint but no transaction yet, made more than
+ * RETRY_AFTER_MINUTES ago (so the anchor sent at creation is not doubled), oldest first. Then settings versions
+ * (agent_settings_versions, version 2 on) that the database recorded when an agent's settings changed: each is
+ * hashed like the fingerprint and written on chain. Both normally find nothing; the reads use partial indexes.
+ * One transaction at a time (one nonce); stops at the first failure, since an empty wallet or a stuck nonce
+ * would fail the next ones too.
  */
-export async function anchorMissing(db: SupabaseClient, limit = ANCHOR_RETRIES_PER_TICK): Promise<{ anchored: number; failed: string[] } | { skipped: string }> {
+export async function anchorMissing(db: SupabaseClient, limit = ANCHOR_RETRIES_PER_TICK): Promise<{ anchored: number; versions: number; failed: string[] }> {
   const ctx = notaryContext();
-  if (!ctx) return { skipped: "notary not configured" };
-  const before = new Date(Date.now() - RETRY_AFTER_MINUTES * 60_000).toISOString();
-  const { data, error } = await db
-    .from("agents")
-    .select("id")
-    .not("rules_hash", "is", null)
-    .is("rules_anchor_tx", null)
-    .lt("created_at", before)
-    .order("created_at")
+  const result = { anchored: 0, versions: 0, failed: [] as string[] };
+
+  if (ctx) {
+    const before = new Date(Date.now() - RETRY_AFTER_MINUTES * 60_000).toISOString();
+    const { data, error } = await db
+      .from("agents")
+      .select("id")
+      .not("rules_hash", "is", null)
+      .is("rules_anchor_tx", null)
+      .lt("created_at", before)
+      .order("created_at")
+      .limit(limit);
+    if (error) throw new Error(`Loading agents without an anchor failed: ${error.message}`);
+    for (const { id } of data as { id: string }[]) {
+      const sent = await anchorAgent(db, ctx, id);
+      if (sent.status === "anchored") result.anchored += 1;
+      if (sent.status === "failed") {
+        result.failed.push(`${id}: ${sent.detail ?? "failed"}`);
+        return result;
+      }
+    }
+  }
+
+  const { data: pending, error: pendingError } = await db
+    .from("agent_settings_versions")
+    .select("agent_id, version, strategy, params, token_addresses, rules_hash")
+    .gt("version", 1)
+    .is("anchor_tx", null)
+    .order("valid_from")
     .limit(limit);
-  if (error) throw new Error(`Loading agents without an anchor failed: ${error.message}`);
-  const result = { anchored: 0, failed: [] as string[] };
-  for (const { id } of data as { id: string }[]) {
-    const sent = await anchorAgent(db, ctx, id);
-    if (sent.status === "anchored") result.anchored += 1;
+  if (pendingError) throw new Error(`Loading settings versions failed: ${pendingError.message}`);
+  for (const row of pending as { agent_id: string; version: number; strategy: string; params: Record<string, unknown>; token_addresses: string[]; rules_hash: string | null }[]) {
+    // The hash is stored before it is sent, so the transaction always matches a recorded value.
+    let hash = row.rules_hash;
+    if (!hash) {
+      hash = rulesFingerprint({ strategy: row.strategy, params: row.params, token_addresses: row.token_addresses } as Parameters<typeof rulesFingerprint>[0]);
+      const { error } = await db.from("agent_settings_versions").update({ rules_hash: hash }).eq("agent_id", row.agent_id).eq("version", row.version).is("rules_hash", null);
+      if (error) throw new Error(`Saving a settings version's hash failed: ${error.message}`);
+    }
+    if (!ctx) continue;
+    const sent = await anchorVersion(db, ctx, row.agent_id, row.version, hash);
+    if (sent.status === "anchored") result.versions += 1;
     if (sent.status === "failed") {
-      result.failed.push(`${id}: ${sent.detail ?? "failed"}`);
+      result.failed.push(`${row.agent_id} v${row.version}: ${sent.detail ?? "failed"}`);
       break;
     }
   }

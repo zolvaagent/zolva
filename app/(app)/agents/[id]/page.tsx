@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 
 import { AgentView, type Preview } from "@/components/app/AgentView";
 import { readFingerprint } from "@/lib/agents/fingerprint";
+import { symbolFor } from "@/lib/agents/settings-versions";
 import { agentParams } from "@/lib/agents/plan";
 import { canViewAgent } from "@/lib/agents/visibility";
 import { getSessionAddress, LOGIN_METHOD_COOKIE } from "@/lib/auth/session";
@@ -92,5 +93,5 @@ export default async function AgentPage({ params }: PageProps<"/agents/[id]">) {
   });
   // The creator's prompt reaches the browser only for the owner, or while the agent is published.
   const shown = isOwner || detail.agent.published_at ? detail : { ...detail, agent: { ...detail.agent, strategy_prompt: null } };
-  return <AgentView detail={shown} isOwner={isOwner} ledger={ledger} credits={credits} prices={prices} preview={preview} symbols={symbols} howItTrades={howItTrades} loginMethod={loginMethod} palisecLink={palisecLink} fingerprint={readFingerprint(detail.agent)} verifiedLive={liveCheck?.verified ?? null} />;
+  return <AgentView detail={shown} isOwner={isOwner} ledger={ledger} credits={credits} prices={prices} preview={preview} symbols={symbols} howItTrades={howItTrades} loginMethod={loginMethod} palisecLink={palisecLink} fingerprint={readFingerprint(detail.agent, detail.settingsVersions, symbolFor(detail))} verifiedLive={liveCheck?.verified ?? null} />;
 }

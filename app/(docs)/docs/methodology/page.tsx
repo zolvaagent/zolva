@@ -138,6 +138,12 @@ export default function Methodology() {
           (<code>fingerprint.anchorTx</code>) link the transaction.
         </li>
       </ul>
+      <p>
+        <strong>When settings change.</strong> Since 8 December 2026 the database records every change to an agent&apos;s trading settings, whatever made it, with the time it took
+        effect. Each change becomes a new version with its own fingerprint, written on chain the same way, and the proof page lists every version and what changed. The replay
+        checks use the settings that were in force each hour, so a change does not turn earlier hours into differences. The badges (Tested or Experiment) follow the current
+        settings.
+      </p>
       <Callout kind="warn" title="Limit, stated plainly">
         The block time proves the settings existed from that moment on, so it is proof against Zolva itself from then. Agents made before 7 December 2026 were written on chain that day, after they
         started: for their earlier hours, the fingerprint is only Zolva&apos;s own record, and their proof pages say so.

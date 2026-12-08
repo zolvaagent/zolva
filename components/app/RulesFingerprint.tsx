@@ -11,7 +11,8 @@ import { dayAt } from "@/lib/format";
  */
 export function RulesFingerprint({ fingerprint }: { fingerprint: Fingerprint }) {
   const toast = useToast();
-  const { sha256, recordedAt, matches, anchorTx, anchoredAt } = fingerprint;
+  const { sha256, recordedAt, matches, anchorTx, anchoredAt, versions } = fingerprint;
+  const latest = versions[versions.length - 1];
   const copy = () => {
     navigator.clipboard?.writeText(sha256).then(
       () => toast("Fingerprint copied"),
@@ -32,6 +33,12 @@ export function RulesFingerprint({ fingerprint }: { fingerprint: Fingerprint }) 
           Copy
         </button>
       </div>
+      {latest && (
+        <p className="strategy-prompt__note" role="status">
+          Settings changed {versions.length === 1 ? "once" : `${versions.length} times`} since the start; version {latest.version} since{" "}
+          {dayAt(Date.parse(latest.validFrom) / 1000)}: {latest.changes.join("; ") || "no visible change"}. The proof page lists every version.
+        </p>
+      )}
       {!matches && (
         <p className="strategy-prompt__note rules-fingerprint__warning" role="status">
           <i className="ph ph-warning" aria-hidden="true" /> The current settings no longer match this fingerprint.

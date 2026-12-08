@@ -10,6 +10,7 @@ import { cache } from "react";
 import { isHouseOwner, isLabOwner, LAB_AGENTS } from "@/lib/agents/house";
 import { openPnlAt } from "@/lib/agents/pnl-split";
 import { periodsOf, type AgentPeriod, type PeriodRow, type PeriodStats } from "@/lib/agents/periods";
+import { SETTINGS_VERSION_COLUMNS, type SettingsVersionRow } from "@/lib/agents/settings-versions";
 import { attachDecisions, latestDecisionHours, loadsTradeHours, LOG_TRADE_HOURS, TRADED_RUN_FILTER, type DecisionScope } from "@/lib/agents/run-decisions";
 import { isTested, type TestedInput } from "@/lib/agents/tested";
 import type { AgentRow } from "@/lib/agents/plan";
@@ -325,6 +326,8 @@ export type AgentDetail = {
   /** The AI limit end date has passed (computed on the server, at request time). */
   aiLimitExpired: boolean;
   summary: AgentSummary;
+  /** Changes to its trading settings, oldest first (lib/agents/settings-versions.ts); empty when it never changed. */
+  settingsVersions: SettingsVersionRow[];
   runs: RunPoint[];
   /** Live trades carry the swap's transaction hash. */
   /** short opens a short and cover closes it (spike fade, paper only). */
@@ -358,7 +361,7 @@ export async function getAgentDetail(db: SupabaseClient, id: string, decisionSco
 
   const latestHours = latestDecisionHours(decisionScope);
   const noRows = Promise.resolve({ data: [] as { ts: string; decisions: Decision[] | null }[], error: null });
-  const [stats, runs, latestDecisions, tradeDecisions, trades, positions, symbols, usage, orders] = await Promise.all([
+  const [stats, runs, latestDecisions, tradeDecisions, trades, positions, symbols, usage, orders, versions] = await Promise.all([
     db.from("agent_stats").select(STATS_COLUMNS).eq("id", id).single(),
     db.from("agent_runs").select("ts, equity, hold_equity, cash").eq("agent_id", id).order("ts", { ascending: false }).limit(720),
     latestHours > 0 ? db.from("agent_runs").select("ts, decisions").eq("agent_id", id).order("ts", { ascending: false }).limit(latestHours) : noRows,
@@ -369,8 +372,10 @@ export async function getAgentDetail(db: SupabaseClient, id: string, decisionSco
     tokenSymbols(db),
     db.from("ai_usage").select("cost_micro").eq("agent_id", id),
     db.from("executions").select("decided_ts, token_address, side, status, tx_hash, error").eq("agent_id", id).order("created_at", { ascending: false }).limit(20),
+    // Primary key lookup; no rows for an agent whose settings never changed.
+    db.from("agent_settings_versions").select(SETTINGS_VERSION_COLUMNS).eq("agent_id", id).order("version"),
   ]);
-  for (const result of [stats, runs, latestDecisions, tradeDecisions, trades, positions, usage, orders]) if (result.error) throw new Error(result.error.message);
+  for (const result of [stats, runs, latestDecisions, tradeDecisions, trades, positions, usage, orders, versions]) if (result.error) throw new Error(result.error.message);
 
   const decisionRows = [...(latestDecisions.data ?? []), ...(tradeDecisions.data ?? [])].map((row) => ({ ts: Date.parse(row.ts) / 1000, decisions: row.decisions as Decision[] | null }));
   const [listed] = await toSummaries(db, [stats.data as StatsRow]);
@@ -379,6 +384,7 @@ export async function getAgentDetail(db: SupabaseClient, id: string, decisionSco
   return {
     agent: agent as AgentDetail["agent"],
     summary,
+    settingsVersions: (versions.data ?? []) as SettingsVersionRow[],
     aiSpentUsd: (usage.data ?? []).reduce((sum, row) => sum + Number(row.cost_micro), 0) / 1_000_000,
     aiLimitExpired: agent.ai_limit_expires_at !== null && Date.parse(agent.ai_limit_expires_at) <= Date.now(),
     runs: attachDecisions(

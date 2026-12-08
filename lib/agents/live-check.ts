@@ -13,6 +13,7 @@
  */
 import { runHour, type AgentParams, type Decision } from "../engine/engine.ts";
 import { stateFromRows, type PositionRow } from "./plan.ts";
+import { seriesFor, versionAt, type ParamsVersion } from "./settings-versions.ts";
 
 export type LiveRun = {
   ts: number;
@@ -24,6 +25,11 @@ export type LiveTrade = { ts: number; token: string; side: string };
 
 export type LiveCheckInput = {
   params: AgentParams;
+  /**
+   * The agent's settings versions (lib/agents/settings-versions.ts), oldest first, when its settings changed:
+   * each hour is replayed with the settings in force when it was decided. Empty or absent: params for every hour.
+   */
+  versions?: readonly ParamsVersion[];
   /** Cleaned hourly closes per token address, index 0 at startTs. */
   series: Record<string, (number | null)[]>;
   funding: Record<string, (number | null)[]>;
@@ -86,7 +92,8 @@ export function checkLive(input: LiveCheckInput): LiveCheck {
       const passed = run.decisions.filter((decision) => decision.ai?.verdict === "passed");
       const veto = passed.length ? new Map(passed.map((decision) => [decision.token, decision.ai!.reasoning])) : undefined;
       const options = { funding: input.funding, ...(input.openInterest ? { openInterest: input.openInterest } : {}), ...(veto ? { veto } : {}) };
-      const replay = runHour(stateFromRows(run.startState.cash, run.startState.positions), input.params, seen, index, run.ts, options);
+      const version = versionAt(input.versions ?? [], run.ts);
+      const replay = runHour(stateFromRows(run.startState.cash, run.startState.positions), version?.params ?? input.params, version ? seriesFor(seen, version.markets) : seen, index, run.ts, options);
       const replayActions = replay.decisions.map((decision) => `${decision.token}:${decision.action}`).sort();
       const recordedActions = run.decisions.map((decision) => `${decision.token}:${decision.action}`).sort();
       decisions.checked += 1;

@@ -35,6 +35,41 @@ function reason(cause: unknown): string {
   return text.replace(/https?:\/\/\S+/g, "[url]").slice(0, 200);
 }
 
+type Sent = { ok: true; tx: Hex; at: string } | { ok: false; tx?: Hex; detail: string };
+
+/** Sends one hash from the notary wallet to itself, waits for the receipt and reads the calldata back. */
+async function sendHash(ctx: NotaryContext, hash: string): Promise<Sent> {
+  const data = anchorCalldata(hash);
+  const [nonce, fees] = await Promise.all([ctx.chain.getTransactionCount({ address: ctx.wallet, blockTag: "pending" }), ctx.chain.estimateFeesPerGas()]);
+  const signed = await ctx.privy
+    .wallets()
+    .ethereum()
+    .signTransaction(ctx.walletId, {
+      params: {
+        transaction: {
+          type: 2,
+          chain_id: ROBINHOOD_CHAIN_ID,
+          to: ctx.wallet,
+          data,
+          value: 0,
+          nonce,
+          gas_limit: Number(GAS_LIMIT),
+          max_fee_per_gas: Number(fees.maxFeePerGas * 2n),
+          max_priority_fee_per_gas: Number(fees.maxPriorityFeePerGas ?? 0n),
+        },
+      },
+      authorization_context: { authorization_private_keys: [ctx.authorizationKey] },
+    });
+  const tx = await ctx.chain.sendRawTransaction({ serializedTransaction: signed.signed_transaction as Hex });
+  const receipt = await ctx.chain.waitForTransactionReceipt({ hash: tx, timeout: RECEIPT_TIMEOUT_MS });
+  if (receipt.status !== "success") return { ok: false, tx, detail: "transaction reverted" };
+  // Read back what the chain holds before recording it.
+  const sent = await ctx.chain.getTransaction({ hash: tx });
+  if (readAnchor(sent.input) !== hash) return { ok: false, tx, detail: "calldata on chain does not match the hash" };
+  const block = await ctx.chain.getBlock({ blockNumber: receipt.blockNumber });
+  return { ok: true, tx, at: new Date(Number(block.timestamp) * 1000).toISOString() };
+}
+
 /** Writes one agent's fingerprint on chain, waits for the receipt and records it. Never throws. */
 export async function anchorAgent(db: SupabaseClient, ctx: NotaryContext, agentId: string): Promise<AnchorResult> {
   try {
@@ -42,40 +77,32 @@ export async function anchorAgent(db: SupabaseClient, ctx: NotaryContext, agentI
     if (error) throw new Error(error.message);
     if (!agent?.rules_hash) return { agentId, status: "no_hash" };
     if (agent.rules_anchor_tx) return { agentId, status: "already", tx: agent.rules_anchor_tx as Hex };
+    const sent = await sendHash(ctx, agent.rules_hash);
+    if (!sent.ok) return { agentId, status: "failed", tx: sent.tx, detail: sent.detail };
+    const { error: updateError } = await db.from("agents").update({ rules_anchor_tx: sent.tx, rules_anchor_at: sent.at }).eq("id", agentId).is("rules_anchor_tx", null);
+    if (updateError) return { agentId, status: "failed", tx: sent.tx, detail: `sent but not recorded: ${updateError.message}` };
+    return { agentId, status: "anchored", tx: sent.tx };
+  } catch (cause) {
+    return { agentId, status: "failed", detail: reason(cause) };
+  }
+}
 
-    const data = anchorCalldata(agent.rules_hash);
-    const [nonce, fees] = await Promise.all([ctx.chain.getTransactionCount({ address: ctx.wallet, blockTag: "pending" }), ctx.chain.estimateFeesPerGas()]);
-    const signed = await ctx.privy
-      .wallets()
-      .ethereum()
-      .signTransaction(ctx.walletId, {
-        params: {
-          transaction: {
-            type: 2,
-            chain_id: ROBINHOOD_CHAIN_ID,
-            to: ctx.wallet,
-            data,
-            value: 0,
-            nonce,
-            gas_limit: Number(GAS_LIMIT),
-            max_fee_per_gas: Number(fees.maxFeePerGas * 2n),
-            max_priority_fee_per_gas: Number(fees.maxPriorityFeePerGas ?? 0n),
-          },
-        },
-        authorization_context: { authorization_private_keys: [ctx.authorizationKey] },
-      });
-    const tx = await ctx.chain.sendRawTransaction({ serializedTransaction: signed.signed_transaction as Hex });
-    const receipt = await ctx.chain.waitForTransactionReceipt({ hash: tx, timeout: RECEIPT_TIMEOUT_MS });
-    if (receipt.status !== "success") return { agentId, status: "failed", tx, detail: "transaction reverted" };
-
-    // Read back what the chain holds before recording it.
-    const sent = await ctx.chain.getTransaction({ hash: tx });
-    if (readAnchor(sent.input) !== agent.rules_hash) return { agentId, status: "failed", tx, detail: "calldata on chain does not match the hash" };
-    const block = await ctx.chain.getBlock({ blockNumber: receipt.blockNumber });
-    const at = new Date(Number(block.timestamp) * 1000).toISOString();
-    const { error: updateError } = await db.from("agents").update({ rules_anchor_tx: tx, rules_anchor_at: at }).eq("id", agentId).is("rules_anchor_tx", null);
-    if (updateError) return { agentId, status: "failed", tx, detail: `sent but not recorded: ${updateError.message}` };
-    return { agentId, status: "anchored", tx };
+/**
+ * Writes a later settings version's fingerprint on chain (agent_settings_versions, version 2 on) and records
+ * it; the database keeps the first value. The hash must already be stored. Never throws.
+ */
+export async function anchorVersion(db: SupabaseClient, ctx: NotaryContext, agentId: string, version: number, hash: string): Promise<AnchorResult> {
+  try {
+    const sent = await sendHash(ctx, hash);
+    if (!sent.ok) return { agentId, status: "failed", tx: sent.tx, detail: sent.detail };
+    const { error } = await db
+      .from("agent_settings_versions")
+      .update({ anchor_tx: sent.tx, anchor_at: sent.at })
+      .eq("agent_id", agentId)
+      .eq("version", version)
+      .is("anchor_tx", null);
+    if (error) return { agentId, status: "failed", tx: sent.tx, detail: `sent but not recorded: ${error.message}` };
+    return { agentId, status: "anchored", tx: sent.tx };
   } catch (cause) {
     return { agentId, status: "failed", detail: reason(cause) };
   }
