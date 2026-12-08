@@ -1163,3 +1163,22 @@ Full grid: 21 variants per size, all printed by the script.
   trail brings the drop back under 30%, but that is the same as holding less, and 20% without any exit does better
   per point of drop (+46% / 20%).
 - No 19-coin holdout run: the rule asks for it only for a BETTER variant.
+
+## Regime-switching ("adaptive") portfolio (2026-12-08): NO-GO everywhere
+Owner: "saya lebih butuh agent yang adaptive" -> switch style by market regime. `MODE=regime` in
+scripts/research-portfolio-momentum.mts, pre-registered in 41f3580: per coin and hour, CRASH (30 d vol above 1.5x its
+yearly average, or off) = flat; TREND (price 3%+ from SMA 1200 h and the SMA moving 0.5% / 1% a week the same way) =
+Vol Trend L+S; RANGE = mean reversion on a 72 h z-score (+-2 / 2.5, 4% stop, 72 h max). 8 classifiers, chosen on
+2021-2023, L+S portfolio 2x, real funding.
+| | Vol Trend alone, vol 20% | best regime classifier, vol 20% | Vol Trend alone, vol 40% | best regime, vol 40% |
+|---|---|---|---|---|
+| 6 Lighter markets | +46%/yr, drop 20% | +14%/yr, drop 40% | +95%/yr, drop 38% | +24%/yr, drop 70% |
+| 19-coin half a | +35%, 19% | +18%, 30% | +68%, 34% | +32%, 52% |
+| 19-coin half b | +29%, 21% | +13%, 36% | +56%, 40% | +22%, 60% |
+- Every classifier is worse than Vol Trend alone on return and on drop, in every set: return per point of drop
+  0.1-0.8 against Vol Trend's 1.3-2.5. The regime flips 80-115 times per coin per year, and each flip closes a trend
+  position early or opens a mean-reversion trade that the next leg runs over.
+- The range part repeats the old result: mean reversion and spike fades lose on these coins, so giving them part
+  of the time costs more than the crash filter saves.
+- Conclusion: "adaptive by switching rules" hurts here. What already adapts in Vol Trend is the size (volatility
+  target) and the direction (long or short by trend); that is the version that works.
