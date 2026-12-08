@@ -107,3 +107,19 @@ export async function anchorVersion(db: SupabaseClient, ctx: NotaryContext, agen
     return { agentId, status: "failed", detail: reason(cause) };
   }
 }
+
+/**
+ * Writes a pre-registration's hash on chain (preregistrations, made with preregister_rules) and records it; the
+ * database keeps the first value. Never throws.
+ */
+export async function anchorPreregistration(db: SupabaseClient, ctx: NotaryContext, id: string, hash: string): Promise<AnchorResult> {
+  try {
+    const sent = await sendHash(ctx, hash);
+    if (!sent.ok) return { agentId: id, status: "failed", tx: sent.tx, detail: sent.detail };
+    const { error } = await db.from("preregistrations").update({ anchor_tx: sent.tx, anchor_at: sent.at }).eq("id", id).is("anchor_tx", null);
+    if (error) return { agentId: id, status: "failed", tx: sent.tx, detail: `sent but not recorded: ${error.message}` };
+    return { agentId: id, status: "anchored", tx: sent.tx };
+  } catch (cause) {
+    return { agentId: id, status: "failed", detail: reason(cause) };
+  }
+}

@@ -4,13 +4,18 @@ import { getCloudflareContext } from "@opennextjs/cloudflare";
 import { PrivyClient } from "@privy-io/node";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
-import { anchorAgent, anchorVersion, type NotaryContext } from "@/lib/agents/anchor-send";
+import { anchorAgent, anchorPreregistration, anchorVersion, type NotaryContext } from "@/lib/agents/anchor-send";
 import { rulesFingerprint } from "@/lib/agents/fingerprint";
 import { env } from "@/lib/env";
 import { createChainClient } from "@/lib/prices/onchain";
 
 /** Agents the hourly tick anchors at most per run (each waits for its block, about a second). */
 export const ANCHOR_RETRIES_PER_TICK = 3;
+/**
+ * Pre-registrations (preregister_rules) the tick writes on chain per run: up to 120 a day overall, whatever
+ * the number of accounts, so the notary wallet's spending stays bounded. Oldest first.
+ */
+export const PREREGISTRATIONS_PER_TICK = 5;
 /** Left to the anchor sent right after the agent was made (anchorSoon) before the tick retries it. */
 const RETRY_AFTER_MINUTES = 10;
 
@@ -51,13 +56,14 @@ export function anchorSoon(db: SupabaseClient, agentId: string): void {
  * Hourly tick step. First, agents that have a fingerprint but no transaction yet, made more than
  * RETRY_AFTER_MINUTES ago (so the anchor sent at creation is not doubled), oldest first. Then settings versions
  * (agent_settings_versions, version 2 on) that the database recorded when an agent's settings changed: each is
- * hashed like the fingerprint and written on chain. Both normally find nothing; the reads use partial indexes.
+ * hashed like the fingerprint and written on chain. Last, pre-registrations from preregister_rules (at most
+ * PREREGISTRATIONS_PER_TICK). All normally find nothing; the reads use partial indexes.
  * One transaction at a time (one nonce); stops at the first failure, since an empty wallet or a stuck nonce
  * would fail the next ones too.
  */
-export async function anchorMissing(db: SupabaseClient, limit = ANCHOR_RETRIES_PER_TICK): Promise<{ anchored: number; versions: number; failed: string[] }> {
+export async function anchorMissing(db: SupabaseClient, limit = ANCHOR_RETRIES_PER_TICK): Promise<{ anchored: number; versions: number; preregistrations: number; failed: string[] }> {
   const ctx = notaryContext();
-  const result = { anchored: 0, versions: 0, failed: [] as string[] };
+  const result = { anchored: 0, versions: 0, preregistrations: 0, failed: [] as string[] };
 
   if (ctx) {
     const before = new Date(Date.now() - RETRY_AFTER_MINUTES * 60_000).toISOString();
@@ -101,6 +107,23 @@ export async function anchorMissing(db: SupabaseClient, limit = ANCHOR_RETRIES_P
     if (sent.status === "anchored") result.versions += 1;
     if (sent.status === "failed") {
       result.failed.push(`${row.agent_id} v${row.version}: ${sent.detail ?? "failed"}`);
+      return result;
+    }
+  }
+
+  if (!ctx) return result;
+  const { data: preregistrations, error: preregistrationsError } = await db
+    .from("preregistrations")
+    .select("id, rules_hash")
+    .is("anchor_tx", null)
+    .order("created_at")
+    .limit(PREREGISTRATIONS_PER_TICK);
+  if (preregistrationsError) throw new Error(`Loading pre-registrations failed: ${preregistrationsError.message}`);
+  for (const row of preregistrations as { id: string; rules_hash: string }[]) {
+    const sent = await anchorPreregistration(db, ctx, row.id, row.rules_hash);
+    if (sent.status === "anchored") result.preregistrations += 1;
+    if (sent.status === "failed") {
+      result.failed.push(`preregistration ${row.id}: ${sent.detail ?? "failed"}`);
       break;
     }
   }

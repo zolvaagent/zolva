@@ -5,9 +5,10 @@ import { describe, expect, it } from "vitest";
 
 import { API_KEY_SCOPES, type ApiCaller, type ApiKeyScope } from "../api-keys/keys";
 import type { MarketData } from "../x402/premium";
-import { ACTION_CAPS, ActionError, runAction, type ActionDeps, type ActionStore, type AgentDraft, type AuditResult, type OwnAgent } from "./actions";
+import { ACTION_CAPS, ActionError, runAction, type ActionDeps, type ActionStore, type AgentDraft, type AuditResult, type OwnAgent, type PreregistrationRecord, type PreregistrationRow } from "./actions";
 import { registerActionTools } from "./mcp-actions";
 import { matchMeRoute } from "./me-routes";
+import { EXAMPLE_RULES } from "../docs-reference/rules";
 
 /**
  * The API key actions end to end through a real MCP SDK client, on an in-memory store
@@ -69,6 +70,7 @@ type Event = { keyId: string; owner: string; action: string; result: AuditResult
 
 function fakeStore(agents: OwnAgent[]) {
   const events: Event[] = [];
+  const preregistrations: { owner: string; rulesHash: string; row: PreregistrationRow; record: PreregistrationRecord }[] = [];
   const store: ActionStore = {
     async ownAgents(owner) {
       return agents.filter((item) => item.owner === owner);
@@ -98,6 +100,15 @@ function fakeStore(agents: OwnAgent[]) {
     async writeStrategy() {
       return { rules: {}, notes: "", summary: "", costUsd: 0.001 };
     },
+    async findPreregistration(owner, rulesHash) {
+      const found = preregistrations.find((item) => item.owner === owner && item.rulesHash === rulesHash);
+      return found ? found.record : null;
+    },
+    async savePreregistration(caller, row) {
+      const record = { id: `prereg-${preregistrations.length + 1}`, createdAt: "2026-12-08T00:00:00.000Z", anchorTx: null, anchoredAt: null };
+      preregistrations.push({ owner: caller.owner, rulesHash: row.rulesHash, row, record });
+      return record;
+    },
     async claim(caller, action, caps, idempotencyKey) {
       if (idempotencyKey) {
         const first = events.find((event) => event.keyId === caller.keyId && event.idempotencyKey === idempotencyKey);
@@ -116,15 +127,15 @@ function fakeStore(agents: OwnAgent[]) {
       events.push({ keyId: caller.keyId, owner: caller.owner, action, result, agentId, idempotencyKey: null, detail });
     },
   };
-  return { store, events };
+  return { store, events, preregistrations };
 }
 
 function setup(options: { scopes?: ApiKeyScope[]; agents?: OwnAgent[]; writesAllowed?: () => boolean } = {}) {
   const agents = options.agents ?? [];
-  const { store, events } = fakeStore(agents);
+  const { store, events, preregistrations } = fakeStore(agents);
   const caller: ApiCaller = { keyId: "key-1", owner: ME, scopes: options.scopes ?? [...API_KEY_SCOPES] };
   const deps: ActionDeps = { store, limit: async (_key, kind) => kind === "read" || (options.writesAllowed?.() ?? true) };
-  return { agents, events, caller, deps };
+  return { agents, events, preregistrations, caller, deps };
 }
 
 async function connect(caller: ApiCaller, deps: ActionDeps) {
@@ -152,7 +163,7 @@ describe("API key actions over MCP (SDK client)", () => {
     const client = await connect(caller, deps);
     const { tools } = await client.listTools();
     expect(tools.map((tool) => tool.name).sort()).toEqual(
-      ["backtest", "create_paper_agent", "my_agents", "pause_agent", "pause_live_agent", "publish_agent", "resume_agent", "set_ai_limit", "unpublish_agent", "validate_rules", "write_strategy"].sort(),
+      ["backtest", "create_paper_agent", "my_agents", "pause_agent", "pause_live_agent", "preregister_rules", "publish_agent", "resume_agent", "set_ai_limit", "unpublish_agent", "validate_rules", "write_strategy"].sort(),
     );
     const byName = new Map(tools.map((tool) => [tool.name, tool]));
     expect(byName.get("my_agents")?.annotations).toMatchObject({ readOnlyHint: true, destructiveHint: false, idempotentHint: true });
@@ -261,7 +272,7 @@ describe("API key actions over MCP (SDK client)", () => {
     const { caller, deps } = setup({ scopes: ["read:private", "compute"] });
     const client = await connect(caller, deps);
     const { tools } = await client.listTools();
-    expect(tools.map((tool) => tool.name).sort()).toEqual(["backtest", "my_agents", "validate_rules"]);
+    expect(tools.map((tool) => tool.name).sort()).toEqual(["backtest", "my_agents", "preregister_rules", "validate_rules"]);
   });
 
   it("returns 429 when the key is over its write limit", async () => {
@@ -319,6 +330,48 @@ describe("runAction", () => {
   });
 });
 
+describe("preregister_rules", () => {
+  const args = { label: "RSI dip v1", strategy: "custom", rules: EXAMPLE_RULES, markets: ["NVDA", "ETH"], maxPositionPct: 50, stopLossPct: 8 };
+
+  it("previews the hash and the text hashed without recording anything", async () => {
+    const { caller, deps } = setup({ scopes: ["compute"] });
+    const preview = await runAction("preregister_rules", args, { caller, deps, idempotencyKey: null });
+    expect(preview).toMatchObject({ preview: true, recorded: false, fingerprintVersion: "zr1", markets: ["NVDA", "ETH"] });
+    const { createHash } = await import("node:crypto");
+    expect(createHash("sha256").update(preview.hashedText as string, "utf8").digest("hex")).toBe(preview.rulesHash);
+    expect(preview.hashedText).toContain(NVDA);
+  });
+
+  it("records once per settings hash and counts toward the daily cap", async () => {
+    const { caller, deps, preregistrations, events } = setup({ scopes: ["compute"] });
+    const first = await runAction("preregister_rules", { ...args, confirm: true }, { caller, deps, idempotencyKey: null });
+    expect(first).toMatchObject({ recorded: true, duplicate: false, anchorTx: null, url: expect.stringContaining(`/preregistrations/${first.id}`) });
+    const again = await runAction("preregister_rules", { ...args, label: "renamed", confirm: true }, { caller, deps, idempotencyKey: null });
+    expect(again).toMatchObject({ id: first.id, duplicate: true });
+    expect(preregistrations).toHaveLength(1);
+    expect(events.filter((event) => event.action === "preregister_rules")).toHaveLength(1);
+    // Different settings are a new record with a new hash.
+    const other = await runAction("preregister_rules", { ...args, stopLossPct: 9, confirm: true }, { caller, deps, idempotencyKey: null });
+    expect(other.rulesHash).not.toBe(first.rulesHash);
+  });
+
+  it("refuses rules that do not parse, rules on a preset and markets outside the allowlist", async () => {
+    const { caller, deps } = setup({ scopes: ["compute"] });
+    const context = { caller, deps, idempotencyKey: null };
+    await expect(runAction("preregister_rules", { ...args, rules: { entry: { join: "all", conditions: [] } } }, context)).rejects.toMatchObject({ status: 400 });
+    await expect(runAction("preregister_rules", { ...args, strategy: "momentum" }, context)).rejects.toMatchObject({ status: 400, message: expect.stringContaining("custom only") });
+    await expect(runAction("preregister_rules", { ...args, markets: ["NVDAX"] }, context)).rejects.toMatchObject({ status: 400, message: expect.stringContaining("Unknown market") });
+    await expect(runAction("preregister_rules", { ...args, strategy: "dca" }, context)).rejects.toMatchObject({ status: 400 });
+  });
+
+  it("returns 429 after the daily cap", async () => {
+    const { caller, deps } = setup({ scopes: ["compute"] });
+    const context = { caller, deps, idempotencyKey: null };
+    for (let i = 0; i < ACTION_CAPS.preregister_rules.day; i++) await runAction("preregister_rules", { ...args, stopLossPct: 2 + (i % 24), maxPositionPct: 10 + Math.floor(i / 24), confirm: true }, context);
+    await expect(runAction("preregister_rules", { ...args, stopLossPct: 25, maxPositionPct: 99, confirm: true }, context)).rejects.toMatchObject({ status: 429, message: expect.stringContaining("pre-registrations") });
+  });
+});
+
 describe("matchMeRoute", () => {
   it("maps REST paths to actions", () => {
     expect(matchMeRoute("GET", ["agents"])).toEqual({ action: "my_agents", agentId: null });
@@ -326,6 +379,7 @@ describe("matchMeRoute", () => {
     expect(matchMeRoute("POST", ["agents", "abc", "pause"])).toEqual({ action: "pause_agent", agentId: "abc" });
     expect(matchMeRoute("PUT", ["agents", "abc", "ai-limit"])).toEqual({ action: "set_ai_limit", agentId: "abc" });
     expect(matchMeRoute("POST", ["live-agents", "abc", "pause"])).toEqual({ action: "pause_live_agent", agentId: "abc" });
+    expect(matchMeRoute("POST", ["preregistrations"])).toEqual({ action: "preregister_rules", agentId: null });
     expect(matchMeRoute("DELETE", ["agents"])).toEqual({ error: 405, allow: "GET, POST" });
     expect(matchMeRoute("POST", ["live-agents", "abc", "resume"])).toEqual({ error: 404 });
   });

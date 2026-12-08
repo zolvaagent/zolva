@@ -15,7 +15,8 @@ export const metadata: Metadata = { title: `${page.title} · Docs`, description:
 /**
  * How the checks on every proof page (/agents/[id]/proof) work. Text by Research (2026-12-07), written from
  * lib/agents/verify.ts, live-check.ts, tested.ts, proof.ts and fingerprint.ts; the numbers come from those
- * files, so the page stays in step with the code. Static: no database reads.
+ * files, so the page stays in step with the code. Twins, pre-registration and the trench scope added 2026-12-08.
+ * Static: no database reads.
  */
 export default function Methodology() {
   const tolerance = `${(VALUE_TOLERANCE * 100).toLocaleString("en-US", { maximumFractionDigits: 2 })}%`;
@@ -148,6 +149,36 @@ export default function Methodology() {
         The block time proves the settings existed from that moment on, so it is proof against Zolva itself from then. Agents made before 7 December 2026 were written on chain that day, after they
         started: for their earlier hours, the fingerprint is only Zolva&apos;s own record, and their proof pages say so.
       </Callout>
+
+      <H2 id="twins">Paper and live twins</H2>
+      <p>
+        When the same rule runs on paper and with real money, both proof pages show the two side by side: return and worst drop over the hours both recorded since the real money twin went live (an hour
+        one of them missed is left out of both), the gap between them, and the backtest where Research stored one. Paper fills at the hourly close; real money pays the prices, fees and funding it actually
+        got, so some gap is expected. When one twin&apos;s settings change (for example a larger position size), the twins are no longer the same rule, and the page says from when.
+      </p>
+
+      <H2 id="preregistration">Pre-registered rules (outside agents, beta)</H2>
+      <p>
+        Any trading agent, also one that runs outside Zolva, can pre-register its rules: send them in Zolva&apos;s rule format with its markets and sizing through the API or MCP (
+        <code>preregister_rules</code>, see the <Link href="/docs/public-api#preregistrations">Public API</Link>). Zolva checks them like the Studio, hashes them exactly like its own agents&apos;
+        fingerprints, and the hourly job writes the hash on Robinhood Chain from the same notary wallet. The record, the exact text hashed, the time and the transaction are public; the account that made
+        it is not.
+      </p>
+      <Callout kind="warn" title="What it does not prove yet">
+        A pre-registration proves which settings were recorded and from when. Zolva does not yet receive or replay an outside agent&apos;s trades, so it cannot say whether the agent followed them.
+      </Callout>
+
+      <H2 id="out-of-scope">Not covered: trench agents</H2>
+      <p>Trench agents (memecoins on Rushr, deciding every minute) are outside these checks, by choice:</p>
+      <ul>
+        <li>They are private pages for a handful of accounts (3 agents today), not published records.</li>
+        <li>
+          Their decisions read inputs that change by the minute: Rushr&apos;s quotes and its safety check at that moment. Zolva stores each decision and its reason, but not those inputs (only the
+          latest safety check per token is kept). Without them no one, Zolva included, can replay a decision, so a replay check would prove nothing.
+        </li>
+        <li>Their strategy did not pass its backtest (the result was no-go), so there is no backtest to compare them with.</li>
+      </ul>
+      <p>They get no fingerprint, replay or badge. This changes only if they become public and their inputs are stored.</p>
     </DocsArticle>
   );
 }

@@ -19,6 +19,7 @@ export const ME_ROUTES: Route[] = [
   { method: "POST", path: ["rules", "validate"], action: "validate_rules" },
   { method: "POST", path: ["backtest"], action: "backtest" },
   { method: "POST", path: ["strategy"], action: "write_strategy" },
+  { method: "POST", path: ["preregistrations"], action: "preregister_rules" },
 ];
 
 export type RouteMatch = { action: ActionName; agentId: string | null } | { error: 404 | 405; allow?: string };

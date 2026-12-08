@@ -14,6 +14,7 @@ import { loadAgentDetail } from "@/lib/data/agents";
 import { ProofBadges } from "@/components/app/ProofBadges";
 import { storedLiveCheck } from "@/lib/data/live-check";
 import { loadReplayCheck } from "@/lib/data/proof";
+import { loadTwin } from "@/lib/data/twin";
 import { dayAt, percent } from "@/lib/format";
 import { db } from "@/lib/supabase";
 
@@ -30,7 +31,8 @@ export async function generateMetadata({ params }: ProofProps): Promise<Metadata
 /**
  * Proof page, for every agent: its fingerprint, badges, the replay check, its record next to holding the
  * same markets, and its latest trades. Agents Research stored a backtest for (lib/agents/proof.ts) also show
- * the backtest and, for the portfolio, the pause limit. Reads no decisions (database egress).
+ * the backtest and, for the portfolio, the pause limit; a paper or live twin is shown next to its twin. Reads no
+ * decisions (database egress).
  */
 export default async function ProofPage({ params }: ProofProps) {
   const { id } = await params;
@@ -47,6 +49,11 @@ export default async function ProofPage({ params }: ProofProps) {
     live ? storedLiveCheck(client, detail.agent.id) : Promise.resolve(null),
   ]);
   const fingerprint = readFingerprint(detail.agent, detail.settingsVersions, symbolFor(detail));
+  // The paper and live twin side by side (about 9 KB a month of hourly values); null for agents without a twin.
+  const twin = await loadTwin(client, detail.agent, {
+    ...(live ? { liveSince: liveCheck?.liveSince ?? null, liveVersions: detail.settingsVersions } : {}),
+    symbolOf: symbolFor(detail),
+  });
   const since = detail.runs[0] ? dayAt(detail.runs[0].ts) : null;
 
   return (
@@ -181,6 +188,69 @@ export default async function ProofPage({ params }: ProofProps) {
             {proof.hours < 24 * 30 && (backtest ? "A record this short says little: compare it with the backtest again after 90 days." : "A record this short says little.")}
           </p>
         </section>
+
+        {twin && (
+          <section className="rules-summary" aria-labelledby="proof-twin">
+            <h3 className="rules-summary__title" id="proof-twin">
+              Paper and live twin
+            </h3>
+            <p className="strategy-prompt__note">
+              The same rule runs on paper (
+              <Link className="text-link" href={`/agents/${twin.paper.id}/proof`}>
+                {twin.paper.name}
+              </Link>
+              ) and with real money (
+              <Link className="text-link" href={`/agents/${twin.live.id}/proof`}>
+                {twin.live.name}
+              </Link>
+              ).{" "}
+              {twin.comparison
+                ? `Over the ${twin.comparison.hours} hours both recorded since the live twin went live on ${dayAt(twin.comparison.from)}:`
+                : "The live twin has no real money hours to compare yet."}
+            </p>
+            {twin.comparison && (
+              <>
+                <table className="table">
+                  <thead>
+                    <tr>
+                      <th scope="col" />
+                      <th scope="col">Paper</th>
+                      <th scope="col">Live</th>
+                      {backtest && <th scope="col">Backtest</th>}
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr>
+                      <th scope="row">Return</th>
+                      <td>{percent(twin.comparison.paper.returnPct)}</td>
+                      <td>{percent(twin.comparison.live.returnPct)}</td>
+                      {backtest && <td>{backtest.yearly} a year</td>}
+                    </tr>
+                    <tr>
+                      <th scope="row">Worst drop</th>
+                      <td>{percent(-twin.comparison.paper.worstDropPct, { signed: false })}</td>
+                      <td>{percent(-twin.comparison.live.worstDropPct, { signed: false })}</td>
+                      {backtest && <td>{percent(-backtest.worstDropPct, { signed: false })}</td>}
+                    </tr>
+                  </tbody>
+                </table>
+                <p className="strategy-prompt__note">
+                  Gap: live is {Math.abs(twin.comparison.gapPts).toFixed(2)} points {twin.comparison.gapPts >= 0 ? "above" : "below"} paper. Paper fills at the hourly close;
+                  real money pays the prices, fees and funding it actually got, so some gap is expected.
+                </p>
+              </>
+            )}
+            {twin.liveChanges.map((change) => (
+              <p className="strategy-prompt__note" key={change.version}>
+                <strong>The twins differ since {new Date(change.validFrom).toISOString().slice(0, 16).replace("T", " ")} UTC.</strong> The live twin&apos;s settings changed (
+                <Link className="text-link" href={`/agents/${twin.live.id}/proof#proof-fingerprint`}>
+                  version {change.version}
+                </Link>
+                : {change.changes.join("; ") || "no visible change"}), so from then on the gap also comes from different settings, not only from real fills.
+              </p>
+            ))}
+          </section>
+        )}
 
         {backtest && (
           <section className="rules-summary" aria-labelledby="proof-backtest">

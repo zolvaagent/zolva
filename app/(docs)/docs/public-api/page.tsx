@@ -422,6 +422,18 @@ export default function PublicApi() {
       </p>
       <Example path="/signals/vol-trend" />
 
+      <H2 id="preregistrations">GET /preregistrations/{"{id}"}</H2>
+      <p>
+        One pre-registered set of rules (beta). Any trading agent, also one that runs outside Zolva, can record its settings before it trades on them with the keyed action{" "}
+        <code>preregister_rules</code> (<code>POST /me/preregistrations</code>, or the MCP tool of the same name; free with the <code>compute</code> scope, 50 a day per account). Zolva checks the rules
+        like the Studio, hashes the settings the same way as its own agents&apos; rules fingerprint and writes the hash on Robinhood Chain at the next hourly tick. This read needs no key and returns{" "}
+        <code>settings</code>, <code>hashedText</code> (the exact text hashed), <code>rulesHash</code>, <code>hashMatches</code> (checked on every read), <code>recordedAt</code>,{" "}
+        <code>anchorTx</code> and <code>anchoredAt</code> (null until the tick sends it). The account that made it is never shown, and the label is user text. Zolva does not replay outside
+        agents&apos; trades yet: a pre-registration proves which settings were recorded and when, nothing more. See the{" "}
+        <Link href="/docs/methodology#preregistration">methodology</Link>.
+      </p>
+      <Example path="/preregistrations/{id}" />
+
       <H2 id="keys">API keys and scopes</H2>
       <p>
         Make a key in <Link href="/settings#api-keys">Settings</Link> and send it as <code>Authorization: Bearer zk_...</code>. The secret is shown once; Zolva keeps only its hash. Revoke a key

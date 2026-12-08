@@ -16,7 +16,9 @@
  */
 import { z } from "zod";
 
-import { DCA_LIMITS, STUDIO_STRATEGIES } from "../agents/copy";
+import { DCA_LIMITS, maxMarketsFor, STUDIO_STRATEGIES, strategyNeedsPerps } from "../agents/copy";
+import { fingerprintInput, FINGERPRINT_VERSION, rulesFingerprint } from "../agents/fingerprint";
+import { parsePositionSettings } from "../agents/position-settings";
 import type { ApiCaller, ApiKeyScope } from "../api-keys/keys";
 import type { AgentSummary } from "../data/agents";
 import { parseRules, rulesLookback } from "../engine/rules";
@@ -37,6 +39,8 @@ const SITE = "https://zolvaagent.app";
 export const ACTION_CAPS = {
   create_paper_agent: { day: 20, hour: null },
   backtest: { day: 200, hour: 60 },
+  // Free beta (owner, 2026-12-08): each record costs the notary wallet one transaction.
+  preregister_rules: { day: 50, hour: null },
 } as const;
 
 /** Paper hours an agent needs before publish_agent puts it on the leaderboard. */
@@ -83,6 +87,19 @@ export type AuditResult = "ok" | "preview" | "error";
 
 export type StrategyDraft = { rules: unknown; notes: string; summary: string; costUsd: number };
 
+/** Settings to pre-register, in the agents table's shape so the rules fingerprint hashes them like an agent's. */
+export type PreregistrationRow = {
+  label: string;
+  strategy: string;
+  params: Record<string, unknown>;
+  tokenAddresses: string[];
+  rulesHash: string;
+  input: string;
+};
+
+/** A stored pre-registration; anchorTx stays null until the hourly tick writes the hash on chain. */
+export type PreregistrationRecord = { id: string; createdAt: string; anchorTx: string | null; anchoredAt: string | null };
+
 export interface ActionStore {
   ownAgents(owner: string): Promise<OwnAgent[]>;
   /** null when the agent does not exist or belongs to someone else. */
@@ -98,6 +115,10 @@ export interface ActionStore {
   market(venue: Venue): Promise<MarketData>;
   /** The Studio strategy writer; throws ActionError with its status when it refuses. */
   writeStrategy(owner: string, prompt: string, venue: Venue): Promise<StrategyDraft>;
+  /** The account's earlier pre-registration of the same settings hash, if any. */
+  findPreregistration(owner: string, rulesHash: string): Promise<PreregistrationRecord | null>;
+  /** Stores a pre-registration; returns the existing record when the account already stored this hash. */
+  savePreregistration(caller: ApiCaller, row: PreregistrationRow): Promise<PreregistrationRecord>;
   /** api_key_claim: a capped action, with its Idempotency-Key. */
   claim(caller: ApiCaller, action: string, caps: { day: number; hour: number | null }, idempotencyKey: string | null): Promise<ClaimResult>;
   /** api_key_settle: how a claimed action ended. */
@@ -232,6 +253,53 @@ const createShape = {
   confirm,
   idempotencyKey: z.string().min(1).max(200).optional().describe("Any unique string: a retry with the same value never makes a second agent"),
 };
+
+/** Strategies that can be pre-registered: every Studio strategy except DCA (a schedule, not a rule). */
+const PREREGISTER_STRATEGIES = STUDIO_STRATEGIES.filter((strategy) => strategy !== "dca") as Exclude<(typeof STUDIO_STRATEGIES)[number], "dca">[];
+
+const preregisterShape = {
+  label: z.string().min(1).max(80).describe("A name for this record, up to 80 characters, such as your agent's name and version. Public"),
+  strategy: z.enum(PREREGISTER_STRATEGIES as [string, ...string[]]).describe("custom (with rules) or a Zolva preset; spike_fade needs venue perps"),
+  rules: rules.optional(),
+  markets,
+  venue,
+  maxPositionPct: z.number().int().min(10).max(100).describe("Most of the capital in one market, 10 to 100"),
+  stopLossPct: z.number().int().min(2).max(25).describe("Stop loss per position, 2 to 25"),
+  sizing,
+  leverage,
+  confirm: z.boolean().optional().describe("false (default): return the hash and the exact text hashed, record nothing. true: record it and write the hash on chain"),
+};
+
+/** Settings as an agent row would hold them, checked like the Studio's (lib/agents/create.ts checkAgentInput). */
+function preregistrationSettings(input: z.infer<z.ZodObject<typeof preregisterShape>>, market: MarketData) {
+  const perps = (input.venue ?? "spot") === "perps";
+  if (strategyNeedsPerps(input.strategy) && !perps) throw new ActionError(400, "invalid_input", "spike_fade opens shorts, which trade perps: use venue perps.");
+  let parsedRules: unknown;
+  if (input.strategy === "custom") {
+    const parsed = parseRules(input.rules, { venue: perps ? "perps" : "spot" });
+    if (!parsed.rules) throw new ActionError(400, "invalid_input", parsed.errors.join("; ").slice(0, 500));
+    parsedRules = parsed.rules;
+  } else if (input.rules !== undefined) {
+    throw new ActionError(400, "invalid_input", "rules go with strategy custom only; a preset's rules are in the open source engine.");
+  }
+  const position = parsePositionSettings({ sizing: input.sizing, leverage: input.leverage }, { strategy: input.strategy, perps, live: false });
+  if (!position.ok) throw new ActionError(400, "invalid_input", position.error);
+  const resolved = resolveMarkets(input.markets, market);
+  const most = maxMarketsFor(input.strategy);
+  if (resolved.tokens.length > most) throw new ActionError(400, "invalid_input", `Pick 1 to ${most} markets for ${input.strategy}.`);
+  const params: Record<string, unknown> = {
+    max_position_pct: input.maxPositionPct,
+    stop_loss_pct: input.stopLossPct,
+    ...(parsedRules ? { rules: parsedRules } : {}),
+    ...(perps ? { venue: "perps" } : {}),
+    ...(position.value.sizing ? { sizing: position.value.sizing } : {}),
+    ...(position.value.leverage ? { leverage: position.value.leverage } : {}),
+  };
+  const agent = { strategy: input.strategy, params, token_addresses: resolved.tokens } as unknown as Parameters<typeof rulesFingerprint>[0];
+  return { params, tokens: resolved.tokens, symbols: resolved.symbols, rulesHash: rulesFingerprint(agent), input: fingerprintInput(agent) };
+}
+
+const preregistrationUrl = (id: string) => `${SITE}/api/public/v1/preregistrations/${id}`;
 
 // ---------------------------------------------------------------------------
 // The actions
@@ -541,6 +609,46 @@ export const ACTIONS = {
       };
     },
   }),
+  preregister_rules: define({
+    title: "Pre-register rules",
+    description:
+      "For any trading agent, also one that runs outside Zolva: records its trading settings before it trades on them. Zolva checks the rules like the Studio, hashes the settings (rules fingerprint zr1, the same as Zolva's own agents) and writes the hash on Robinhood Chain at the next hourly tick. The hash, the settings, the time and the transaction are public at the returned url; your account is not. Two steps: confirm false (default) returns the hash and the exact text hashed and records nothing; confirm true records it. The same settings recorded again return the first record. Free beta: 50 a day per account. Trade feeds are not replayed yet.",
+    scopes: ["compute"],
+    kind: "write",
+    audit: false,
+    annotations: write(false, true),
+    input: preregisterShape,
+    async run(input, { caller, deps }) {
+      const settings = preregistrationSettings(input, await deps.store.market(input.venue ?? "spot"));
+      const label = cleanUserText(input.label, 80);
+      const shown = {
+        userText: { label },
+        strategy: input.strategy,
+        venue: input.venue ?? "spot",
+        markets: settings.symbols,
+        rulesHash: settings.rulesHash,
+        fingerprintVersion: FINGERPRINT_VERSION,
+        hashedText: settings.input,
+        howToCheck: "SHA-256 of hashedText (UTF-8) equals rulesHash. On chain, the notary's transaction input is the text zolva:zr1: followed by rulesHash.",
+      };
+      if (!input.confirm) {
+        return { result: "preview", body: { preview: true, recorded: false, ...shown, whatHappens: "Nothing is recorded until you call again with confirm: true." } };
+      }
+
+      const existing = await deps.store.findPreregistration(caller.owner, settings.rulesHash);
+      if (existing) return { body: preregisteredBody(existing, shown, true) };
+      const claim = await deps.store.claim(caller, "preregister_rules", ACTION_CAPS.preregister_rules, null);
+      if (claim.status !== "claimed") throw capError(claim.status === "hour_limit" ? "hour_limit" : "day_limit", "preregister_rules");
+      try {
+        const record = await deps.store.savePreregistration(caller, { label, strategy: input.strategy, params: settings.params, tokenAddresses: settings.tokens, rulesHash: settings.rulesHash, input: settings.input });
+        await deps.store.settle(claim.eventId, "ok", null, record.id);
+        return { body: preregisteredBody(record, shown, false) };
+      } catch (cause) {
+        await deps.store.settle(claim.eventId, "error", null, (cause instanceof Error ? cause.message : String(cause)).slice(0, 200));
+        throw cause;
+      }
+    },
+  }),
 };
 
 export type ActionName = keyof typeof ACTIONS;
@@ -559,9 +667,25 @@ function createdBody(id: string, duplicate: boolean) {
   };
 }
 
-function capError(status: "day_limit" | "hour_limit", action: "backtest" | "create_paper_agent"): ActionError {
+function preregisteredBody(record: PreregistrationRecord, shown: Record<string, unknown>, duplicate: boolean) {
+  return {
+    recorded: true,
+    duplicate,
+    id: record.id,
+    ...shown,
+    recordedAt: record.createdAt,
+    anchorTx: record.anchorTx,
+    anchoredAt: record.anchoredAt,
+    url: preregistrationUrl(record.id),
+    whatHappens: record.anchorTx
+      ? "The hash is on Robinhood Chain; the url shows the record and its transaction."
+      : "Recorded. The hourly tick writes the hash on Robinhood Chain; the url shows the transaction once it is sent.",
+  };
+}
+
+function capError(status: "day_limit" | "hour_limit", action: keyof typeof ACTION_CAPS): ActionError {
   const caps = ACTION_CAPS[action];
-  const what = action === "backtest" ? "backtests" : "agent creates";
+  const what = action === "backtest" ? "backtests" : action === "preregister_rules" ? "pre-registrations" : "agent creates";
   return new ActionError(
     429,
     "rate_limited",

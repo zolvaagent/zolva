@@ -42,6 +42,7 @@ export const EXAMPLE_BODIES: Record<ActionName, Record<string, unknown> | null> 
   unpublish_agent: null,
   set_ai_limit: { limitUsd: 1, expiryDays: 30 },
   pause_live_agent: null,
+  preregister_rules: { label: "RSI dip v1", strategy: "custom", rules: EXAMPLE_RULES, markets: ["NVDA", "ETH"], maxPositionPct: 50, stopLossPct: 8, confirm: false },
 };
 
 export type ActionReference = {

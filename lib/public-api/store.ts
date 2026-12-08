@@ -9,7 +9,7 @@ import { getMarket } from "@/lib/data/market";
 import { checkKeyLimit } from "@/lib/public-api/http";
 import { db } from "@/lib/supabase";
 
-import { ActionError, type ActionDeps, type ActionStore, type AgentDraft, type ClaimResult, type OwnAgent } from "./actions";
+import { ActionError, type ActionDeps, type ActionStore, type AgentDraft, type ClaimResult, type OwnAgent, type PreregistrationRecord } from "./actions";
 
 /**
  * The real ActionStore: Supabase plus the app's own agent functions (lib/agents/create.ts),
@@ -56,6 +56,12 @@ const WRITER_CODES: Record<number, string> = { 400: "invalid_input", 402: "out_o
 export function createActionStore(client: SupabaseClient = db()): ActionStore {
   let agents: Promise<OwnAgent[]> | null = null;
 
+  async function findPreregistration(owner: string, rulesHash: string): Promise<PreregistrationRecord | null> {
+    const { data, error } = await client.from("preregistrations").select("id, created_at, anchor_tx, anchor_at").eq("owner", owner).eq("rules_hash", rulesHash).maybeSingle();
+    if (error) throw new Error(`Loading the pre-registration failed: ${error.message}`);
+    return data ? preregistrationRecord(data) : null;
+  }
+
   async function loadAgents(owner: string): Promise<OwnAgent[]> {
     const [summaries, prompts] = await Promise.all([
       listAgentsByOwner(client, owner),
@@ -100,6 +106,23 @@ export function createActionStore(client: SupabaseClient = db()): ActionStore {
       if (!result.ok) throw new ActionError(result.status, WRITER_CODES[result.status] ?? "internal_error", result.error);
       return { rules: result.rules, notes: result.notes, summary: result.summary, costUsd: result.costUsd };
     },
+    findPreregistration,
+    async savePreregistration(caller, row) {
+      const { data, error } = await client
+        .from("preregistrations")
+        .upsert(
+          { owner: caller.owner, key_id: caller.keyId, label: row.label, strategy: row.strategy, params: row.params, token_addresses: row.tokenAddresses, rules_hash: row.rulesHash, input: row.input },
+          { onConflict: "owner,rules_hash", ignoreDuplicates: true },
+        )
+        .select("id, created_at, anchor_tx, anchor_at")
+        .maybeSingle();
+      if (error) throw new Error(`Saving the pre-registration failed: ${error.message}`);
+      if (data) return preregistrationRecord(data);
+      // A concurrent call stored the same hash first: return that record.
+      const existing = await findPreregistration(caller.owner, row.rulesHash);
+      if (!existing) throw new Error("Saving the pre-registration returned nothing.");
+      return existing;
+    },
     async claim(caller, action, caps, idempotencyKey): Promise<ClaimResult> {
       const { data, error } = await client.rpc("api_key_claim", {
         p_key_id: caller.keyId,
@@ -126,6 +149,10 @@ export function createActionStore(client: SupabaseClient = db()): ActionStore {
     },
   };
 }
+
+type PreregistrationData = { id: string; created_at: string; anchor_tx: string | null; anchor_at: string | null };
+
+const preregistrationRecord = (row: PreregistrationData): PreregistrationRecord => ({ id: row.id, createdAt: row.created_at, anchorTx: row.anchor_tx, anchoredAt: row.anchor_at });
 
 /** What runAction needs in production: the store and the Workers per-key limits. */
 export function actionDeps(): ActionDeps {
