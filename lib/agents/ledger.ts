@@ -67,6 +67,14 @@ export type LedgerInput = {
    * and funding moves the margin, not the quantity.
    */
   portfolio?: boolean;
+  /**
+   * Live perps on Lighter (isolated margin): a short puts in quantity x price / leverage as margin, and
+   * closing it returns that margin plus its P&L at the fill. Lighter charges no fees, so the only other
+   * cash mover is funding: it is taken as the gap between these orders and the cash Lighter reports
+   * (agents.cash, synced every hour). The recorded runs are not used: a live order is recorded under the
+   * hour it was decided, while its cash lands in the next run.
+   */
+  liveMargin?: { leverage: number };
 };
 
 export type LedgerRow = LedgerTrade & {
@@ -95,14 +103,19 @@ export type LedgerTotals = {
   balances: boolean;
   /** Markets where the ledger's quantity and the recorded position differ (spot only; funding moves perps). */
   quantityMismatches: string[];
+  /** Live perps: funding is the gap to the cash Lighter reports (it also holds any other difference). */
+  fundingFromVenue: boolean;
 };
 
 export type Ledger = { rows: LedgerRow[]; totals: LedgerTotals };
 
-type Book = { quantity: number; basis: number; side: "long" | "short" };
+type Book = { quantity: number; basis: number; side: "long" | "short"; notional: number };
 
 const isReduce = (side: LedgerSide) => side === "sell" || side === "cover";
 const centsTolerance = (start: number) => Math.max(0.01, start * 1e-6);
+
+/** A live perps gap above this (1% of start, at least $1) is not funding: the orders miss something. */
+const liveGapTolerance = (start: number) => Math.max(1, start * 0.01);
 
 /** Cash an order moves when it can be computed from the order alone; null for a cover. */
 function formulaFlow(trade: LedgerTrade, leverage: number): number | null {
@@ -133,8 +146,10 @@ export function buildLedger(input: LedgerInput): Ledger {
   // Cash per order. A short or cover in the same hour as a short resize shares one cash change,
   // so the hour's recorded change, minus the orders that can be computed, goes to those orders.
   const flows = new Map<LedgerTrade, number>();
+  const live = input.liveMargin ? Math.max(1, input.liveMargin.leverage) : null;
   const byHour = new Map<number, LedgerTrade[]>();
-  for (const trade of trades) byHour.set(trade.ts, [...(byHour.get(trade.ts) ?? []), trade]);
+  // Live perps compute every order from its fill (below), so no hour needs the recorded runs.
+  if (live === null) for (const trade of trades) byHour.set(trade.ts, [...(byHour.get(trade.ts) ?? []), trade]);
   for (const [ts, hour] of byHour) {
     // Portfolio agents record every order; a leveraged custom agent its covers and sells.
     const needsRecord = input.portfolio ? hour : hour.filter((trade) => trade.side === "cover" || (trade.side === "sell" && leverage > 1) || (trade.side === "short" && trade.reason === "resize"));
@@ -188,22 +203,42 @@ export function buildLedger(input: LedgerInput): Ledger {
     if (perps) payFundingUntil(trade.ts);
     const gas = trade.gasUsd ?? null;
     const gross = trade.quantity * trade.price;
-    const flow = gas === null ? flows.get(trade)! : trade.side === "buy" ? -Math.min(cash, gross + gas) : gross - gas;
+    const book = books.get(trade.token) ?? { quantity: 0, basis: 0, side: trade.side === "short" || trade.side === "cover" ? "short" : "long", notional: 0 };
+    let flow: number;
+    if (live !== null) {
+      if (!isReduce(trade.side)) flow = -gross / live - trade.costUsd;
+      else {
+        // Margin back for the share closed, plus that share's P&L at the fill price.
+        const share = book.quantity > 0 ? Math.min(1, trade.quantity / book.quantity) : 0;
+        const entry = book.quantity > 0 ? book.notional / book.quantity : trade.price;
+        const pnl = (book.side === "short" ? entry - trade.price : trade.price - entry) * trade.quantity;
+        flow = book.basis * share + pnl - trade.costUsd;
+      }
+    } else flow = gas === null ? flows.get(trade)! : trade.side === "buy" ? -Math.min(cash, gross + gas) : gross - gas;
     cash += flow;
-    const book = books.get(trade.token) ?? { quantity: 0, basis: 0, side: trade.side === "short" || trade.side === "cover" ? "short" : "long" };
     let realisedPnl: number | null = null;
     if (!isReduce(trade.side)) {
       book.quantity += trade.quantity;
       book.basis -= flow;
+      book.notional += gross;
     } else if (trade.reason === "resize" && trade.quantity < book.quantity * (1 - 1e-9)) {
       const share = book.basis * (trade.quantity / book.quantity);
       realisedPnl = flow - share;
       book.basis -= share;
+      book.notional -= book.notional * (trade.quantity / book.quantity);
+      book.quantity -= trade.quantity;
+    } else if (live !== null && trade.quantity < book.quantity * (1 - 1e-9)) {
+      // A live partial close (any reason) keeps the rest of the position.
+      const share = book.basis * (trade.quantity / book.quantity);
+      realisedPnl = flow - share;
+      book.basis -= share;
+      book.notional -= book.notional * (trade.quantity / book.quantity);
       book.quantity -= trade.quantity;
     } else {
       realisedPnl = flow - book.basis;
       book.quantity = 0;
       book.basis = 0;
+      book.notional = 0;
     }
     if (realisedPnl !== null) realised += realisedPnl;
     if (book.quantity > 0) books.set(trade.token, book);
@@ -211,6 +246,19 @@ export function buildLedger(input: LedgerInput): Ledger {
     rows.push({ ...trade, cashFlow: flow, cashAfter: cash, realisedPnl, heldAfter: book.quantity });
   }
   if (perps) payFundingUntil(Infinity);
+
+  // Live perps: what the orders do not explain is funding (Lighter has no fees), up to a tolerance.
+  let ledgerCash = cash;
+  let balances = Math.abs(cash - input.cash) <= centsTolerance(input.startCapital);
+  if (live !== null) {
+    const gap = input.cash - cash;
+    balances = Math.abs(gap) <= liveGapTolerance(input.startCapital);
+    if (balances) {
+      funding = gap;
+      realised += gap;
+      ledgerCash = input.cash;
+    }
+  }
 
   let unrealised = 0;
   let openValue = 0;
@@ -243,10 +291,11 @@ export function buildLedger(input: LedgerInput): Ledger {
       costs: trades.reduce((sum, trade) => sum + trade.costUsd, 0),
       funding,
       valueNow: input.cash + openValue,
-      ledgerCash: cash,
+      ledgerCash,
       recordedCash: input.cash,
-      balances: Math.abs(cash - input.cash) <= centsTolerance(input.startCapital),
+      balances,
       quantityMismatches,
+      fundingFromVenue: live !== null,
     },
   };
 }

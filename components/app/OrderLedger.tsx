@@ -13,7 +13,7 @@ const REASONS: Record<string, { label: string; pill: string; title?: string }> =
   stop_loss: { label: "Stop loss", pill: "pill--warn" },
   take_profit: { label: "Take profit", pill: "pill--running" },
   max_hold: { label: "Max hold", pill: "" },
-  manual: { label: "Manual", pill: "", title: "Sold by the owner with Sell position" },
+  manual: { label: "Manual", pill: "", title: "Closed by the owner (Sell position, or by hand on the venue)" },
   resize: { label: "Resize", pill: "", title: "Moved back toward the volatility target at 00:00 UTC" },
 };
 
@@ -121,7 +121,7 @@ export function OrderLedger({ ledger, live, perps, wallet, empty }: { ledger: Le
             </div>
             {totals.funding !== null && (
               <div>
-                <dt>Funding, net</dt>
+                <dt>{totals.fundingFromVenue ? "Funding and other, net (from Lighter)" : "Funding, net"}</dt>
                 <dd className={tone(totals.funding)}>{signedUsd(totals.funding)}</dd>
               </div>
             )}

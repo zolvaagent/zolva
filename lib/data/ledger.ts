@@ -35,8 +35,11 @@ export async function loadLedger(db: SupabaseClient, detail: AgentDetail, prices
   const tradeHours = [...new Set(trades.map((trade) => Date.parse(trade.ts) / 1000))];
   const firstTrade = tradeHours.length ? Math.min(...tradeHours) : null;
   const perps = agent.params.venue === "perps";
+  // Live perps (Lighter): every order is computed from its fill, and funding is the gap to the cash Lighter
+  // reports, so neither the runs nor the candles are read.
+  const livePerps = perps && agent.mode === "live";
 
-  const runHours = ledgerRunHours(tradeHours);
+  const runHours = livePerps ? [] : ledgerRunHours(tradeHours);
   const chunks: number[][] = [];
   for (let i = 0; i < runHours.length; i += IN_CHUNK) chunks.push(runHours.slice(i, i + IN_CHUNK));
   const [runChunks, olderCandles] = await Promise.all([
@@ -48,7 +51,7 @@ export async function loadLedger(db: SupabaseClient, detail: AgentDetail, prices
       }),
     ),
     // Perps hours older than the page's market window (agents trading for more than MARKET_HOURS).
-    perps && firstTrade !== null && firstTrade < market.startTs
+    perps && !livePerps && firstTrade !== null && firstTrade < market.startTs
       ? allRows<{ token_address: string; ts: string; close: number; funding_rate: number | null }>((from, to) =>
           db
             .from("candles")
@@ -64,7 +67,7 @@ export async function loadLedger(db: SupabaseClient, detail: AgentDetail, prices
   const runs = runChunks.flat().map((run) => ({ ts: Date.parse(run.ts) / 1000, cash: Number(run.cash) }));
   // A trade hour right after a pause: its cash before is the latest earlier run (rare, one small read each).
   const gaps = await Promise.all(
-    hoursMissingPrevious(tradeHours, runs.map((run) => run.ts)).map(async (ts) => {
+    (livePerps ? [] : hoursMissingPrevious(tradeHours, runs.map((run) => run.ts))).map(async (ts) => {
       const { data, error } = await db.from("agent_runs").select("ts, cash").eq("agent_id", agent.id).lt("ts", iso(ts)).order("ts", { ascending: false }).limit(1);
       if (error) throw new Error(error.message);
       return (data ?? []).map((run) => ({ ts: Date.parse(run.ts) / 1000, cash: Number(run.cash) }));
@@ -73,7 +76,7 @@ export async function loadLedger(db: SupabaseClient, detail: AgentDetail, prices
   const ledgerRuns = [...new Map([...runs, ...gaps.flat()].map((run) => [run.ts, run])).values()].sort((a, b) => a.ts - b.ts);
 
   let funding: Record<string, FundingHour[]> | undefined;
-  if (perps) {
+  if (perps && !livePerps) {
     funding = {};
     if (firstTrade !== null) {
       const older: Record<string, FundingHour[]> = {};
@@ -96,8 +99,8 @@ export async function loadLedger(db: SupabaseClient, detail: AgentDetail, prices
       costUsd: Number(trade.cost_usd),
       reason: trade.reason,
       txHash: trade.executions?.tx_hash ?? null,
-      // Live swaps move cash by the USDG swapped plus or minus gas (apply_live_fill).
-      ...(agent.mode === "live" ? { gasUsd: Number(trade.executions?.gas_cost_usd ?? 0) } : {}),
+      // Live swaps move cash by the USDG swapped plus or minus gas (apply_live_fill). Live perps swap nothing.
+      ...(agent.mode === "live" && !livePerps ? { gasUsd: Number(trade.executions?.gas_cost_usd ?? 0) } : {}),
     })),
     runs: ledgerRuns,
     cash: Number(agent.cash),
@@ -106,5 +109,6 @@ export async function loadLedger(db: SupabaseClient, detail: AgentDetail, prices
     ...(funding ? { funding } : {}),
     leverage: Number(agent.params.leverage ?? 1),
     portfolio: Boolean(agent.params.portfolio),
+    ...(livePerps ? { liveMargin: { leverage: Number(agent.params.portfolio?.leverage ?? agent.params.leverage ?? 1) } } : {}),
   });
 }

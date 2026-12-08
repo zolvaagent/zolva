@@ -186,3 +186,59 @@ describe("ledger from the trade hours' runs only", () => {
     expect(buildLedger({ ...paused, runs: loadedRuns(paused) })).toEqual(buildLedger(paused));
   });
 });
+
+describe("live perps on Lighter (liveMargin)", () => {
+  const T0 = START;
+  // The live Vol Trend Portfolio 2x: two shorts at 2x, closed by hand, then a new short still open.
+  const base: LedgerInput = {
+    startCapital: 500,
+    trades: [
+      { ts: T0, token: "btc", symbol: "BTC-PERP", side: "short", quantity: 0.001, price: 60_000, costUsd: 0, reason: "signal", txHash: null },
+      { ts: T0, token: "zec", symbol: "ZEC-PERP", side: "short", quantity: 0.04, price: 750, costUsd: 0, reason: "signal", txHash: null },
+      { ts: T0 + 90 * HOUR, token: "btc", symbol: "BTC-PERP", side: "cover", quantity: 0.001, price: 50_000, costUsd: 0, reason: "manual", txHash: null },
+      { ts: T0 + 90 * HOUR, token: "zec", symbol: "ZEC-PERP", side: "cover", quantity: 0.04, price: 900, costUsd: 0, reason: "manual", txHash: null },
+      { ts: T0 + 140 * HOUR, token: "btc", symbol: "BTC-PERP", side: "short", quantity: 0.001, price: 46_000, costUsd: 0, reason: "signal", txHash: null },
+    ],
+    runs: [],
+    // 500 + 10 (BTC) - 6 (ZEC) + 0.25 funding - 23 margin for the open BTC short.
+    cash: 481.25,
+    positions: [{ token: "btc", quantity: 0.001, entryPrice: 46_000, side: "short", margin: 23 }],
+    prices: { btc: 45_000 },
+    liveMargin: { leverage: 2 },
+  };
+
+  it("takes margin out for a short, gives margin plus P&L back on the close, and funding is the gap to Lighter's cash", () => {
+    const { rows, totals } = buildLedger(base);
+    expect(rows.map((row) => Number(row.cashFlow.toFixed(4)))).toEqual([-30, -15, 40, 9, -23]);
+    expect(rows.map((row) => row.realisedPnl === null ? null : Number(row.realisedPnl.toFixed(4)))).toEqual([null, null, 10, -6, null]);
+    expect(totals.funding).toBeCloseTo(0.25, 9);
+    expect(totals.realisedPnl).toBeCloseTo(4.25, 9);
+    expect(totals.unrealisedPnl).toBeCloseTo(1, 9);
+    expect(totals.valueNow).toBeCloseTo(481.25 + 23 + 1, 9);
+    expect(totals.balances).toBe(true);
+    expect(totals.fundingFromVenue).toBe(true);
+    // start + realised + unrealised = value now
+    expect(totals.startCapital + totals.realisedPnl + totals.unrealisedPnl).toBeCloseTo(totals.valueNow, 9);
+    expect(totals.quantityMismatches).toEqual([]);
+  });
+
+  it("does not hide a missing order as funding", () => {
+    // Without the manual closes the orders still hold the first shorts: far from Lighter's cash.
+    const { totals } = buildLedger({ ...base, trades: base.trades.filter((trade) => trade.reason !== "manual") });
+    expect(totals.balances).toBe(false);
+    expect(totals.ledgerCash).toBeCloseTo(500 - 30 - 15 - 23, 9);
+  });
+
+  it("closes part of a position and keeps the rest at its entry", () => {
+    const { rows } = buildLedger({
+      ...base,
+      trades: [base.trades[0], { ...base.trades[2], quantity: 0.0004, reason: "resize" }],
+      cash: 500 - 30 + 0.4 * 30 + 4,
+      positions: [{ token: "btc", quantity: 0.0006, entryPrice: 60_000, side: "short", margin: 18 }],
+      prices: { btc: 60_000 },
+    });
+    expect(Number(rows[1].cashFlow.toFixed(4))).toBe(16);
+    expect(Number(rows[1].realisedPnl!.toFixed(4))).toBe(4);
+    expect(rows[1].heldAfter).toBeCloseTo(0.0006, 12);
+  });
+});
