@@ -75,4 +75,17 @@ describe("describeAgent with Lab short rules", () => {
     expect(lines).toContain("Covers when any of these holds: price above 1200h average; 7d funding negative.");
     expect(lines).toContain("Stop loss: covers everything 15% above the short price.");
   });
+
+  it("describes the Lab structure setup, not just its trend filter", () => {
+    const smc = LAB_AGENTS.find((agent) => agent.name === "Lab · SMC Sweep + CHoCH 2x")!;
+    const params = { strategy: "custom" as const, rules: smc.rules, maxPositionPct: 100, stopLossPct: 15, venue: "perps" as const, sizing: smc.sizing, portfolio: smc.portfolio, structure: smc.structure };
+    const lines = describeAgent(params, { symbols: smc.symbols });
+    expect(lines).toContain("Long setup: a candle dips below the last swing low (a low below the 3 hours before and after it) and closes back above it. If a candle then closes above the last swing high within 2 days, it goes long at that close.");
+    expect(lines).toContain("Trend filter: longs only when price above 1200h average, shorts only when price below 1200h average.");
+    expect(lines).toContain("Stop: 0.1% beyond the sweep's low (or high). Take profit: 2 times that risk (2R). Skips a setup whose stop is under 0.5% or over 10% away.");
+    expect(lines).toContain("Backup stop loss: covers everything 15% above the short price.");
+    expect(lines.some((line) => line.startsWith("Buys when") || line.startsWith("No sell rule"))).toBe(false);
+    // Without the setup the same rules read as before.
+    expect(describeAgent({ ...params, structure: undefined }, { symbols: smc.symbols })).toContain("Buys when price above 1200h average.");
+  });
 });

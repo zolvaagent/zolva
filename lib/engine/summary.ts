@@ -7,6 +7,7 @@
  */
 import { costRateFor, LIQUIDATION_LOSS, RESIZE_BAND, type AgentParams } from "./engine.ts";
 import { describeCondition, type RuleGroup } from "./rules.ts";
+import { MAX_RISK, MIN_RISK, STOP_BUFFER } from "./structure.ts";
 import { BOUNCE_SHORT, DIP_FADE, LOOKBACK_HOURS, MEAN_REVERSION, MOMENTUM, SPIKE_FADE } from "./strategies.ts";
 
 export type SummaryOptions = {
@@ -37,8 +38,10 @@ export function describeAgent(params: AgentParams, options: SummaryOptions): str
   }
   if (params.rules?.maxHoldHours) lines.push(`${ruleShorts ? "Closes a position" : "Sells"} after holding a market for ${hours(params.rules.maxHoldHours)}.`);
 
-  if (longs) lines.push(`Stop loss: sells everything ${pct(params.stopLossPct)} below the entry price.`);
-  if (shorts) lines.push(`Stop loss: covers everything ${pct(params.stopLossPct)} above the short price.`);
+  // A structure agent's own stop sits at the sweep; the stop loss % only backs it up.
+  const stopLabel = structureOf(params) ? "Backup stop loss" : "Stop loss";
+  if (longs) lines.push(`${stopLabel}: sells everything ${pct(params.stopLossPct)} below the entry price.`);
+  if (shorts) lines.push(`${stopLabel}: covers everything ${pct(params.stopLossPct)} above the short price.`);
   // Same scope as the engine: bounce short's shorts, and custom rules' longs and shorts, on perps.
   const leverage = (params.strategy === "bounce_short" || (params.strategy === "custom" && !(params.sizing && params.portfolio))) && perps ? Math.max(1, params.leverage ?? 1) : 1;
   if (leverage > 1) {
@@ -112,6 +115,8 @@ function strategyLines(params: AgentParams): string[] {
       return [];
     case "custom": {
       if (!params.rules) return [];
+      const structure = structureOf(params);
+      if (structure) return structureLines(structure, params.rules);
       const exit = params.rules.exit.conditions.length
         ? `Sells when ${group(params.rules.exit)}.`
         : "No sell rule: it exits only on the stop loss, take profit or max holding time.";
@@ -124,6 +129,33 @@ function strategyLines(params: AgentParams): string[] {
       return lines;
     }
   }
+}
+
+/** The structure setup when the engine trades it: custom rules on perps (engine.ts runHour). */
+function structureOf(params: AgentParams) {
+  return params.strategy === "custom" && params.rules && params.venue === "perps" ? params.structure : undefined;
+}
+
+/** The Lab structure setup (structure.ts) in plain words; the agent's rules are only its trend filter. */
+function structureLines(structure: NonNullable<AgentParams["structure"]>, rules: NonNullable<AgentParams["rules"]>): string[] {
+  const bars = structure.swingBars;
+  const swing = bars === 1 ? "the hour before and after it" : `the ${bars} hours before and after it`;
+  const wait = hours(structure.setupHours);
+  const lines = [
+    "Trades market structure on hourly candles (the ICT/SMC liquidity sweep and change of character), not an indicator signal.",
+    `Long setup: a candle dips below the last swing low (a low below ${swing}) and closes back above it. If a candle then closes above the last swing high within ${wait}, it goes long at that close.`,
+    `Short setup, the mirror image: a candle pokes above the last swing high and closes back below it, then a close below the last swing low within ${wait} goes short.`,
+  ];
+  const filter = [
+    rules.entry.conditions.length ? `longs only when ${group(rules.entry)}` : null,
+    rules.shortEntry?.conditions.length ? `shorts only when ${group(rules.shortEntry)}` : null,
+  ].filter(Boolean);
+  if (filter.length) lines.push(`Trend filter: ${filter.join(", ")}.`);
+  lines.push(
+    `Stop: ${pct(STOP_BUFFER * 100)} beyond the sweep's low (or high). Take profit: ${structure.takeProfitR} times that risk (${structure.takeProfitR}R). Skips a setup whose stop is under ${pct(MIN_RISK * 100)} or over ${pct(MAX_RISK * 100)} away.`,
+    "One trade per market at a time; after an exit the same hour can enter the next setup.",
+  );
+  return lines;
 }
 
 const dipLine = () =>
