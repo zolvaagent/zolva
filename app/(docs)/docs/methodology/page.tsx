@@ -53,8 +53,8 @@ export default function Methodology() {
         <li>When a stored price differs from today&apos;s price for the same hour, the result lists it as a price correction. The replay used the stored one.</li>
       </ul>
       <p>
-        <strong>How often.</strong> The hourly job re-checks two published agents an hour in rotation, so each one is replayed again every day or two. The proof page shows when the last replay ran;
-        a result older than {VERIFY_STALE_HOURS} hours is shown as out of date, not as the current state. Anyone can also run the check on a published agent at any time with{" "}
+        <strong>How often.</strong> The hourly job re-checks two published agents an hour in rotation (private agents are not replayed), so each one is replayed again every day or two. The proof page shows when the last replay ran;
+        a result older than {VERIFY_STALE_HOURS} hours is shown as out of date, not as the current state. When hours differ, the proof page lists the most recent ones (up to 20), each with what differed. Anyone can also run the check on a published agent at any time with{" "}
         <code>verify_agent</code> on the <Link href="/docs/mcp">MCP server</Link>.
       </p>
       <Callout title="What it does not prove">A match shows that the record follows the rules as the engine runs them. It does not show that the rules are any good: that is what the backtest is for.</Callout>
@@ -134,7 +134,7 @@ export default function Methodology() {
             <code>{NOTARY_WALLET}</code>
           </a>
           ) to itself, whose input data is{" "}
-          <code>{ANCHOR_TAG}</code> followed by the hash. No agent name or id goes on chain. New agents are written as they are made, before their first decision; the proof page and the Public API
+          <code>{ANCHOR_TAG}</code> followed by the hash. No agent name or id goes on chain. New agents are written as they are made, before their first decision (if that send fails, the hourly job sends it); the proof page and the Public API
           (<code>fingerprint.anchorTx</code>) link the transaction.
         </li>
       </ul>

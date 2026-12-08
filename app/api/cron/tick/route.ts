@@ -4,6 +4,7 @@ import { env } from "@/lib/env";
 import { secretsMatch } from "@/lib/secrets";
 import { runActiveAgents } from "@/lib/agents/runner";
 import { clearMarketCache, latestCandleTime, loadRunnerMarket, RUNNER_MARKET_HOURS, type Market, type RunnerMarketSource } from "@/lib/data/market";
+import { anchorMissing } from "@/lib/data/anchor";
 import { refreshLiveChecks } from "@/lib/data/live-check";
 import { refreshVerifyStatuses } from "@/lib/data/verify-status";
 import { getCloudflareContext } from "@opennextjs/cloudflare";
@@ -98,10 +99,12 @@ export async function POST(request: NextRequest) {
   const verify = hourDone ? skipped : await refreshVerifyStatuses(client).catch((cause: unknown) => ({ error: cause instanceof Error ? cause.message : String(cause) }));
   // Real money replay check for the agent and proof pages (agent_live_checks). Best effort, after everything else.
   const liveChecks = hourDone ? skipped : await refreshLiveChecks(client).catch((cause: unknown) => ({ error: cause instanceof Error ? cause.message : String(cause) }));
+  // Rules fingerprints whose on-chain anchor failed when the agent was made (lib/data/anchor.ts). Best effort, last.
+  const anchors = hourDone ? skipped : await anchorMissing(client).catch((cause: unknown) => ({ error: cause instanceof Error ? cause.message.replace(/https?:\/\/\S+/g, "[url]").slice(0, 200) : String(cause) }));
   const liveOk = "skipped" in live || (!("error" in live) && live.failed.length === 0);
   const perpsOk = "skipped" in perps || (!("error" in perps) && perps.failed.length === 0);
   const ok = ingest.failed.length === 0 && agents.failed.length === 0 && liveOk && perpsOk;
-  return NextResponse.json({ ok, durationMs: Date.now() - startedAt, ingest, hourDone, marketSource, agents, live, perps, membership, guardian, verify, liveChecks }, { status: ok ? 200 : 502 });
+  return NextResponse.json({ ok, durationMs: Date.now() - startedAt, ingest, hourDone, marketSource, agents, live, perps, membership, guardian, verify, liveChecks, anchors }, { status: ok ? 200 : 502 });
 }
 
 

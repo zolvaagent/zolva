@@ -110,31 +110,46 @@ export type StoredVerify = {
   hoursDiffering: number;
   /** Hours whose look-back predates stored closes (before 2026-11-14) that differ; they do not decide the status. */
   unverifiableDiffering: number;
+  /** The most recent differing hours (at most 20, oldest first), in plain words with market symbols. */
+  differences: { at: number; detail: string }[];
   checkedAt: string;
 };
 
 /** A stored result older than this is shown as out of date rather than as the current state. */
 export const VERIFY_STALE_HOURS = 48;
 
-export type ReplayCheck = { kind: "match" | "differs" | "none" | "stale"; text: string };
+export type ReplayCheck = {
+  kind: "match" | "differs" | "none" | "stale";
+  text: string;
+  /** The hours to list under the sentence: the most recent differing hours when the result differs, else none. */
+  differences: { at: number; detail: string }[];
+};
 
 /**
  * One plain sentence on whether the agent's record matches a replay of its rules with the open source engine
  * (lib/agents/verify.ts, refreshed in rotation by the hourly tick). Paper agents only: a real money agent's
  * check is its stored live check (lib/agents/live-check.ts); this sentence shows only while it has none.
  */
-export function replayCheck(verify: StoredVerify | null, options: { live: boolean; nowSeconds: number }): ReplayCheck {
-  if (options.live) return { kind: "none", text: "Real money hours are not replayed yet: the hourly check starts once the agent has hours with a stored start state. Every order is listed on the agent page." };
-  if (!verify) return { kind: "none", text: "Not replayed yet. The hourly check replays two published agents an hour in rotation, so it reaches each one within a day or two." };
+export function replayCheck(verify: StoredVerify | null, options: { live: boolean; published: boolean; nowSeconds: number }): ReplayCheck {
+  const none = (text: string): ReplayCheck => ({ kind: "none", text, differences: [] });
+  if (options.live) return none("Real money hours are not replayed yet: the hourly check starts once the agent has hours with a stored start state. Every order is listed on the agent page.");
+  // The rotation covers published agents only (database egress, owner's call 2026-12-08); a stored result from
+  // before an agent was unpublished is not shown either, since it is no longer kept up to date.
+  if (!options.published) return none("The replay check runs on published agents only. Publish this agent to have it replayed in the hourly rotation.");
+  if (!verify) return none("Not replayed yet. The hourly check replays two published agents an hour in rotation, so it reaches each one within a day or two.");
   const checkedSeconds = Date.parse(verify.checkedAt) / 1000;
   const when = new Date(verify.checkedAt).toISOString().slice(0, 16).replace("T", " ");
-  if (options.nowSeconds - checkedSeconds > VERIFY_STALE_HOURS * 3600) return { kind: "stale", text: `Last replayed ${when} UTC, more than ${VERIFY_STALE_HOURS} hours ago; it is checked again in rotation.` };
-  if (verify.status === "no_history") return { kind: "none", text: "No hours to replay yet." };
+  if (options.nowSeconds - checkedSeconds > VERIFY_STALE_HOURS * 3600) {
+    return { kind: "stale", text: `Last replayed ${when} UTC, more than ${VERIFY_STALE_HOURS} hours ago; it is checked again in rotation.`, differences: [] };
+  }
+  if (verify.status === "no_history") return none("No hours to replay yet.");
   if (verify.status === "differs") {
-    return { kind: "differs", text: `Replayed ${when} UTC: ${verify.hoursDiffering} of ${verify.hours} hours differ from the record. Verify the agent for the first and last difference.` };
+    const listed = verify.differences.length;
+    const which = listed === 0 ? "" : listed < verify.hoursDiffering ? ` The most recent ${listed} are listed below.` : " They are listed below.";
+    return { kind: "differs", text: `Replayed ${when} UTC: ${verify.hoursDiffering} of ${verify.hours} hours differ from the record.${which}`, differences: verify.differences };
   }
   const apart = verify.unverifiableDiffering ? ` ${verify.unverifiableDiffering} older hours could not be checked on the closes the agent saw and are reported apart.` : "";
-  return { kind: "match", text: `Replayed ${when} UTC with the open source engine: all ${verify.hours} hours match the record, trades and value.${apart}` };
+  return { kind: "match", text: `Replayed ${when} UTC with the open source engine: all ${verify.hours} hours match the record, trades and value.${apart}`, differences: [] };
 }
 
 export type Proof = {

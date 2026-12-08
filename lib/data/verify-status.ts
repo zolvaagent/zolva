@@ -20,6 +20,8 @@ export async function saveVerifyStatus(db: SupabaseClient, report: VerifyReport)
     hours: report.hours,
     hours_differing: report.hoursDiffering,
     unverifiable_differing: report.unverifiable?.hoursDiffering ?? 0,
+    // The most recent differing hours (at most 20, market symbols), listed on the proof page.
+    differences: report.differences,
     checked_at: new Date().toISOString(),
   });
   if (error) throw new Error(`Saving the verify result failed: ${error.message}`);

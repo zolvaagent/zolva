@@ -75,12 +75,15 @@ export async function loadAndVerifyAgent(db: SupabaseClient, id: string): Promis
   const symbolOf = new Map(tokenSymbols.map((token) => [token.address, token.symbol]));
   const named = (detail: string) => tokenSymbols.reduce((text, token) => text.split(token.address).join(token.symbol), detail);
   const rename = (difference: VerifyResult["firstDifference"]) => (difference ? { ...difference, detail: named(difference.detail) } : null);
-  const renameWindow = (window: HourWindow | null) => (window ? { ...window, firstDifference: rename(window.firstDifference), lastDifference: rename(window.lastDifference) } : null);
+  const renameAll = (differences: HourWindow["differences"]) => differences.map((difference) => ({ ...difference, detail: named(difference.detail) }));
+  const renameWindow = (window: HourWindow | null) =>
+    window ? { ...window, firstDifference: rename(window.firstDifference), lastDifference: rename(window.lastDifference), differences: renameAll(window.differences) } : null;
   return {
     ...base,
     ...result,
     firstDifference: rename(result.firstDifference),
     lastDifference: rename(result.lastDifference),
+    differences: renameAll(result.differences),
     unverifiable: renameWindow(result.unverifiable),
     priceCorrections: {
       hours: result.priceCorrections.hours,

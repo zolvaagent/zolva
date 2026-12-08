@@ -37,7 +37,14 @@ export type VerifyInput = {
 type Difference = { at: number; detail: string };
 
 /** One stretch of hours and how many of them part ways with the record. */
-export type HourWindow = { hours: number; hoursDiffering: number; firstDifference: Difference | null; lastDifference: Difference | null };
+export type HourWindow = {
+  hours: number;
+  hoursDiffering: number;
+  firstDifference: Difference | null;
+  lastDifference: Difference | null;
+  /** The most recent differing hours, oldest first, at most MAX_LISTED_DIFFERENCES. */
+  differences: Difference[];
+};
 
 export type VerifyResult = {
   /**
@@ -60,6 +67,8 @@ export type VerifyResult = {
   /** The first and last of those hours, in plain words. */
   firstDifference: Difference | null;
   lastDifference: Difference | null;
+  /** The most recent of those hours, oldest first, at most MAX_LISTED_DIFFERENCES (the proof page lists them). */
+  differences: Difference[];
   /**
    * Hours whose look-back reads a close that was not stored (before 2026-11-14, or an hour the agent did not
    * run), replayed on today's closes. A difference there cannot be told apart from a close corrected after
@@ -90,8 +99,10 @@ export function priceRevisions(decisions: Decision[], series: Record<string, (nu
 export const VALUE_TOLERANCE = 0.0005;
 /** Price corrections listed in the result (the most recent ones). */
 const RECENT_CORRECTIONS = 5;
+/** Differing hours kept in the result, the most recent ones: enough to read, small to store (agent_verify_status). */
+export const MAX_LISTED_DIFFERENCES = 20;
 
-const emptyWindow = (): HourWindow => ({ hours: 0, hoursDiffering: 0, firstDifference: null, lastDifference: null });
+const emptyWindow = (): HourWindow => ({ hours: 0, hoursDiffering: 0, firstDifference: null, lastDifference: null, differences: [] });
 
 export function verifyAgent(input: VerifyInput): VerifyResult {
   const runs = [...input.runs].sort((a, b) => a.ts - b.ts);
@@ -105,6 +116,7 @@ export function verifyAgent(input: VerifyInput): VerifyResult {
       hoursDiffering: 0,
       firstDifference: null,
       lastDifference: null,
+      differences: [],
       unverifiable: null,
       priceCorrections: { hours: 0, recent: [] },
       trades: { replay: 0, recorded: input.trades.length, matched: 0 },
@@ -199,6 +211,8 @@ export function verifyAgent(input: VerifyInput): VerifyResult {
       window.hoursDiffering += 1;
       window.firstDifference ??= difference;
       window.lastDifference = difference;
+      window.differences.push(difference);
+      if (window.differences.length > MAX_LISTED_DIFFERENCES) window.differences.shift();
     }
   }
 
@@ -213,6 +227,7 @@ export function verifyAgent(input: VerifyInput): VerifyResult {
     hoursDiffering: deciding.hoursDiffering,
     firstDifference: deciding.firstDifference,
     lastDifference: deciding.lastDifference,
+    differences: deciding.differences,
     unverifiable: verifiedSince !== null && before.hours ? before : null,
     priceCorrections: { hours: correctedHours, recent: corrections.slice(-RECENT_CORRECTIONS) },
     trades: { replay: replayTrades, recorded: input.trades.length, matched },

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { paramsLookback, runHour, type AgentParams, type AgentState, type Decision } from "../engine/engine";
-import { anchorsFromRecord, priceRevisions, verifyAgent, type VerifyInput } from "./verify";
+import { anchorsFromRecord, MAX_LISTED_DIFFERENCES, priceRevisions, verifyAgent, type VerifyInput } from "./verify";
 
 function walk(seed: number, length: number): number[] {
   let state = seed;
@@ -62,6 +62,17 @@ describe("verifyAgent", () => {
     const recorded = record(momentum, range(60, 599));
     const runs = recorded.runs.map((run, i) => (i === 100 ? { ...run, equity: run.equity * 1.01 } : run));
     expect(verifyAgent(input({ ...recorded, runs })).firstDifference).toMatchObject({ at: recorded.runs[100].ts, detail: expect.stringMatching(/^value differs/) });
+  });
+
+  it("keeps the most recent differing hours, at most MAX_LISTED_DIFFERENCES, oldest first", () => {
+    const recorded = record(momentum, range(60, 599));
+    const runs = recorded.runs.map((run, i) => (i >= 100 && i < 130 ? { ...run, equity: run.equity * 1.01 } : run));
+    const result = verifyAgent(input({ ...recorded, runs }));
+    expect(result.hoursDiffering).toBe(30);
+    expect(result.differences).toHaveLength(MAX_LISTED_DIFFERENCES);
+    expect(result.differences[0].at).toBe(recorded.runs[130 - MAX_LISTED_DIFFERENCES].ts);
+    expect(result.differences.at(-1)).toEqual(result.lastDifference);
+    expect(verifyAgent(input(recorded)).differences).toEqual([]);
   });
 
   it("replays the AI co-pilot's vetoes from the stored decisions", () => {

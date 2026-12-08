@@ -41,7 +41,7 @@ export default async function ProofPage({ params }: ProofProps) {
   const proof = proofOf(detail.runs, backtest);
   const client = db();
   const [replay, liveCheck] = await Promise.all([
-    loadReplayCheck(client, detail.agent.id, live),
+    loadReplayCheck(client, detail.agent.id, live, detail.agent.published_at !== null),
     // Real money agents: decisions and orders replayed since going live, stored once an hour by the tick.
     live ? storedLiveCheck(client, detail.agent.id) : Promise.resolve(null),
   ]);
@@ -193,9 +193,20 @@ export default async function ProofPage({ params }: ProofProps) {
             </table>
           )}
           {!liveCheck && (
-            <p className="strategy-prompt__note">
-              <strong>Replay check:</strong> {replay.text}
-            </p>
+            <>
+              <p className="strategy-prompt__note">
+                <strong>Replay check:</strong> {replay.text}
+              </p>
+              {replay.differences.length > 0 && (
+                <ul className="strategy-prompt__note">
+                  {replay.differences.map((difference) => (
+                    <li key={difference.at}>
+                      {new Date(difference.at * 1000).toISOString().slice(0, 16).replace("T", " ")} UTC: {difference.detail}
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </>
           )}
         </section>
 
