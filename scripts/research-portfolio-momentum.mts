@@ -172,7 +172,7 @@ function volTrendReturns(c: Coin, shorts: boolean, cost: number): Float64Array {
 type ExitOpts = { sma: number; tp: { level: number; share: number } | null; trail: number | null; reentry: "reset" | "dip"; target: number };
 
 /** The P1 L+S sleeve with an optional take profit / trailing stop / faster trend / re-entry (MODE=exits). */
-function volTrendX(c: Coin, o: ExitOpts, cost: number): Float64Array {
+function volTrendX(c: Coin, o: ExitOpts, cost: number, entries?: Uint32Array): Float64Array {
   const n = c.close.length;
   const out = new Float64Array(n);
   const sma = mean(c.close, o.sma);
@@ -221,6 +221,7 @@ function volTrendX(c: Coin, o: ExitOpts, cost: number): Float64Array {
         if (o.reentry === "dip" && blocked * (price / extreme - 1) <= -0.1 && (blocked === 1 ? price > sma[i] : price < sma[i] && f7[i] >= 0)) {
           out[i] -= wanted * cost;
           side = blocked; size = wanted; entry = price; best = price; mult = 1; tpDone = false; blocked = 0;
+          if (entries) entries[i]++;
           continue;
         }
       }
@@ -232,6 +233,7 @@ function volTrendX(c: Coin, o: ExitOpts, cost: number): Float64Array {
       if (target !== 0) {
         out[i] -= wanted * cost;
         side = target; size = wanted; entry = price; best = price; mult = 1; tpDone = false;
+        if (entries) entries[i]++;
       }
     } else if (i % 24 === 0 && Math.abs(size - wanted * mult) > 0.25 * wanted * mult) {
       out[i] -= Math.abs(size - wanted * mult) * cost;
@@ -244,7 +246,7 @@ function volTrendX(c: Coin, o: ExitOpts, cost: number): Float64Array {
 type RegimeOpts = { slope: number; crashK: number | null; z: number; target: number };
 
 /** Regime switching sleeve (MODE=regime): CRASH flat, TREND Vol Trend L+S, RANGE mean reversion. */
-function volRegime(c: Coin, o: RegimeOpts, cost: number, flips: { n: number }): Float64Array {
+function volRegime(c: Coin, o: RegimeOpts, cost: number, flips: { n: number }, entries?: Uint32Array): Float64Array {
   const n = c.close.length;
   const out = new Float64Array(n);
   const sma = mean(c.close, SMA_H);
@@ -302,6 +304,7 @@ function volRegime(c: Coin, o: RegimeOpts, cost: number, flips: { n: number }): 
       entry = price;
       opened = i;
       mode = "trend";
+      if (entries) entries[i]++;
     } else if (side === 0 && regime === "range" && Number.isFinite(z)) {
       const want = z <= -o.z ? 1 : z >= o.z ? -1 : 0;
       if (want !== 0) {
@@ -311,6 +314,7 @@ function volRegime(c: Coin, o: RegimeOpts, cost: number, flips: { n: number }): 
         entry = price;
         opened = i;
         mode = "range";
+        if (entries) entries[i]++;
       }
     } else if (side !== 0 && mode === "trend" && i % 24 === 0 && Math.abs(size - wanted) > 0.25 * wanted) {
       out[i] -= Math.abs(size - wanted) * cost;
@@ -399,6 +403,7 @@ async function main() {
   const hours: number[] = [];
   for (let h = START - (SMA_H + 200) * HOUR_MS; h < now; h += HOUR_MS) hours.push(h);
   const data: Coin[] = [];
+  const allData = new Map<string, Coin>();
   let btc: Coin | null = null;
   for (const coin of ALL) {
     const rows = await binanceCloses(`${coin}USDT`, now);
@@ -418,6 +423,7 @@ async function main() {
     else for (let i = 0; i < hours.length; i++) fund[i] = 0.1 / 8760;
     const c = { close, fund, live };
     if (coin === "BTC") btc = c;
+    allData.set(coin, c);
     if (COINS.includes(coin)) data.push(c);
     console.log(`  ${coin}: ${rows.length} hours${f ? "" : " (no funding data: 10%/yr assumed)"}${coin === "LUNA" ? " (cut 2022-05-13)" : ""}`);
   }
@@ -433,6 +439,81 @@ async function main() {
     }
     return out;
   };
+  if (process.env.MODE === "window") {
+    // Informational only (2026-12-08, owner via the Lighter session: "coba ambil data 2 tahun atau 1 tahun terakhir
+    // saja"). Same detector as MODE=regime: chosen on the 6 Lighter markets by the 2021-2023 training ratio, never
+    // re-fitted on the short window. Reports the last 365 and 730 days only.
+    const LIGHTER = ["BTC", "ETH", "SOL", "XRP", "NEAR", "ZEC"];
+    const lighter = LIGHTER.map((s) => allData.get(s)!);
+    const bookOf = (set: Coin[], f: (c: Coin, j: number) => Float64Array) => {
+      const sleeves = set.map(f);
+      const out = new Float64Array(hours.length);
+      for (let i = 0; i < hours.length; i++) {
+        let sum = 0, count = 0;
+        for (let j = 0; j < set.length; j++) if (set[j].live[i]) { sum += sleeves[j][i]; count++; }
+        out[i] = count ? sum / count : 0;
+      }
+      return out;
+    };
+    const holdBook = bookOf(data, (c) => { const r = new Float64Array(hours.length); for (let i = 1; i < hours.length; i++) if (c.live[i] && c.live[i - 1]) r[i] = c.close[i] / c.close[i - 1] - 1; return r; });
+    const windowStats = (hourly: Float64Array, lev: number, from: number, entries?: Uint32Array[]) => {
+      const a = hours.findIndex((h) => h >= from);
+      let e = 1, peak = 1, drop = 0;
+      const yearly = new Map<number, number>();
+      let yStart = 1, year = new Date(hours[a]).getUTCFullYear();
+      for (let i = a + 1; i < hours.length; i++) {
+        const y = new Date(hours[i]).getUTCFullYear();
+        if (y !== year) { yearly.set(year, e / yStart - 1); yStart = e; year = y; }
+        e *= 1 + lev * hourly[i];
+        peak = Math.max(peak, e);
+        drop = Math.max(drop, 1 - e / peak);
+      }
+      yearly.set(year, e / yStart - 1);
+      const days = (hours[hours.length - 1] - hours[a]) / (24 * HOUR_MS);
+      let trades = 0;
+      if (entries) for (const en of entries) for (let i = a + 1; i < hours.length; i++) trades += en[i];
+      return { total: e - 1, perYear: Math.pow(Math.max(0, e), 365 / days) - 1, drop, yearly, trades };
+    };
+    const show = (name: string, w: ReturnType<typeof windowStats>, w2?: ReturnType<typeof windowStats>) =>
+      `  ${name.padEnd(34)} total ${pct(w.total)}  per yr ${pct(w.perYear)}  drop ${pct(-w.drop)}  ${[...w.yearly].map(([y, v]) => `${y} ${pct(v)}`).join(" ")}  trades ${String(w.trades).padStart(4)}${w2 ? `  2x-cost per yr ${pct(w2.perYear)}` : ""}`;
+    for (const target of [0.2, 0.4]) {
+      // Pick the detector exactly as MODE=regime did: best 2021-2023 training ratio on the 6 Lighter markets.
+      let pick: RegimeOpts | null = null, bestRatio = -Infinity;
+      for (const slope of [0.005, 0.01]) for (const crashK of [null, 1.5]) for (const z of [2, 2.5]) {
+        const o: RegimeOpts = { slope, crashK, z, target };
+        const s = leveraged(bookOf(lighter, (c) => volRegime(c, o, COST, { n: 0 })), 2, hours);
+        const trainCagr = Math.pow(Math.max(0, 1 + s.trainRet), 1 / 3.2) - 1;
+        const r = s.trainDrop > 0 ? trainCagr / s.trainDrop : 0;
+        if (r > bestRatio) { bestRatio = r; pick = o; }
+      }
+      const o = pick!;
+      const vtOpts: ExitOpts = { sma: 1200, tp: null, trail: null, reentry: "reset", target };
+      const vtEntries = data.map(() => new Uint32Array(hours.length));
+      const rgEntries = data.map(() => new Uint32Array(hours.length));
+      const vt = bookOf(data, (c, j) => volTrendX(c, vtOpts, COST, vtEntries[j]));
+      const vt2 = bookOf(data, (c) => volTrendX(c, vtOpts, COST * 2));
+      const rg = bookOf(data, (c, j) => volRegime(c, o, COST, { n: 0 }, rgEntries[j]));
+      const rg2 = bookOf(data, (c) => volRegime(c, o, COST * 2, { n: 0 }));
+      console.log(`\nVol target ${target * 100}%, portfolio 2x. Detector (from 2021-2023 on the 6 Lighter markets): slope ${o.slope * 100}% crash ${o.crashK ?? "off"} z ${o.z}`);
+      for (const days of [730, 365]) {
+        const from = hours[hours.length - 1] - days * 24 * HOUR_MS;
+        console.log(` Last ${days} days (from ${new Date(from).toISOString().slice(0, 10)}):`);
+        console.log(show("Vol Trend L+S", windowStats(vt, 2, from, vtEntries), windowStats(vt2, 2, from)));
+        console.log(show("Regime switching", windowStats(rg, 2, from, rgEntries), windowStats(rg2, 2, from)));
+        if (target === 0.2) {
+          console.log(show("Buy and hold, equal weight 1x", windowStats(holdBook, 1, from)));
+          const a = hours.findIndex((h) => h >= from);
+          const per = data.map((c, j) => `${ALL.filter((x) => COINS.includes(x))[j]} ${pct(c.live[a] ? c.close[c.live.lastIndexOf(1)] / c.close[a] - 1 : NaN)}`).join("  ");
+          let below = 0, count = 0;
+          const smas = data.map((c) => mean(c.close, SMA_H));
+          for (let i = a; i < hours.length; i++) for (let j = 0; j < data.length; j++) if (data[j].live[i] && Number.isFinite(smas[j][i])) { count++; if (data[j].close[i] < smas[j][i]) below++; }
+          console.log(`    per coin: ${per}`);
+          console.log(`    share of coin-hours below SMA 1200 h: ${((100 * below) / count).toFixed(0)}%`);
+        }
+      }
+    }
+    return;
+  }
   if (process.env.MODE === "regime") {
     const book = (f: (c: Coin) => Float64Array) => {
       const sleeves = data.map(f);

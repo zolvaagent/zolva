@@ -1182,3 +1182,25 @@ Vol Trend L+S; RANGE = mean reversion on a 72 h z-score (+-2 / 2.5, 4% stop, 72 
   of the time costs more than the crash filter saves.
 - Conclusion: "adaptive by switching rules" hurts here. What already adapts in Vol Trend is the size (volatility
   target) and the direction (long or short by trend); that is the version that works.
+
+### Regime switching on the last 1 and 2 years only (2026-12-08, informational)
+Owner: "coba ambil data 2 tahun atau 1 tahun terakhir saja". `MODE=window`, same detector as above (chosen on
+2021-2023 on the 6 Lighter markets: slope 0.5%, crash 1.5x, z 2.5; not re-fitted), portfolio 2x, real funding.
+Per yr = compound per year over the window; "2024" in the 2-year window is only 8-31 Dec.
+| Set, vol target | Window | Vol Trend: per yr / drop / trades | Regime: per yr / drop / trades | Hold 1x per yr / drop |
+|---|---|---|---|---|
+| 6 Lighter, 20% | 2 y | +42% / 13% / 340 | +18% / 23% / 1151 | -8% / 55% |
+| 6 Lighter, 20% | 1 y | +83% / 12% / 140 | +68% / 8% / 502 | -20% / 53% |
+| 6 Lighter, 40% | 2 y | +87% / 24% / 340 | +32% / 41% / 1151 | |
+| 6 Lighter, 40% | 1 y | +192% / 23% / 140 | +161% / 16% / 502 | |
+| Half a, 20% | 2 y / 1 y | +17% / 14% ; +34% / 12% | +10% / 21% ; +37% / 9% | -44% ; -44% |
+| Half a, 40% | 2 y / 1 y | +28% / 26% ; +63% / 21% | +16% / 38% ; +77% / 15% | |
+| Half b, 20% | 2 y / 1 y | +21% / 13% ; +35% / 11% | +15% / 19% ; +34% / 10% | -39% ; -42% |
+| Half b, 40% | 2 y / 1 y | +39% / 25% ; +71% / 22% | +27% / 36% ; +71% / 19% | |
+- Both windows are mostly a down market: hold lost 8-44% a year, 56-58% of coin-hours sat below the 1200 h SMA, and
+  every Lighter coin but ZEC fell 50-74% over two years (ZEC +989%). Shorts did most of the 2026 work.
+- 2 years: Vol Trend wins everywhere, on return and drop. Regime switching lost money in 2025 (-13% on the 6 markets).
+- 1 year: close. Regime has a smaller drop (8-16% vs 12-23%) and on half a a slightly higher return, but it trades
+  3-4x more and loses that edge at 2x costs (6 markets 20%: +59% vs +80%).
+- Weight: low. One year is one regime (a steady fall with a few sharp legs), which is exactly where a detector that
+  stays flat in crashes looks good. It does not change the NO-GO over 2021-2026; nothing to put on paper.
