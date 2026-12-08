@@ -39,6 +39,8 @@ describe("rules fingerprint", () => {
       withParams({ leverage: 2 }),
       withParams({ sizing: { kind: "volTarget", targetPct: 20, hours: 72 } }),
       withParams({ portfolio: { leverage: 2 } }),
+      withParams({ structure: { kind: "sweepChoch", swingBars: 3, setupHours: 48, takeProfitR: 2 } }),
+      withParams({ structure: { kind: "sweepChoch", swingBars: 3, setupHours: 48, takeProfitR: 3 } }),
       { ...agent, strategy: "momentum" as const },
       { ...agent, token_addresses: ["0xaa"] },
       { ...agent, token_addresses: ["0xbb", "0xaa"] },

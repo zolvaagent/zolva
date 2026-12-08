@@ -74,6 +74,8 @@ export function fingerprintInput(agent: FingerprintAgent): string {
     sizing: params.sizing,
     portfolio: params.portfolio ? { leverage: params.portfolio.leverage } : undefined,
     dca: params.dca ? { buys: params.dca.buys, everyHours: params.dca.everyHours } : undefined,
+    // Lab structure setup (2026-12-08). Left out when absent, so every hash recorded before it is unchanged.
+    structure: params.structure,
     markets: agent.token_addresses.map((address) => address.toLowerCase()),
   });
 }
