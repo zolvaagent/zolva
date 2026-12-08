@@ -38,6 +38,14 @@ const commit = (hash: string) => ({
 
 export const DEVLOG: DevlogEntry[] = [
   {
+    id: "2026-12-08-settings-versions",
+    date: "2026-12-08",
+    area: "Agents",
+    title: "Every settings change is now recorded and written on chain",
+    body: "Today we doubled the position size of our real money Vol Trend agent on Lighter (target 20% to 40%, an experiment with no backtest behind it). Its proof page then said only that its settings no longer matched its fingerprint. Now the database records every change to an agent's trading settings, whatever made it, with the time it took effect. Each change becomes a new version with its own fingerprint, written on Robinhood Chain like the first, and the proof page lists every version and what changed. The replay checks use the settings that were in force each hour, so the change does not make earlier hours look wrong. This first change was made before the database recorded changes, so its time (04:10 UTC) is marked as entered by Zolva. The agent is labelled Experiment, because the new size was never tested.",
+    sources: [commit("1e2c3a4"), { label: "Proof page", href: "/agents/5367c640-2be9-43a4-8323-c5c6ddeb33da/proof" }, { label: "Methodology", href: "/docs/methodology#fingerprint" }],
+  },
+  {
     id: "2026-12-08-proof-page-differing-hours",
     date: "2026-12-08",
     area: "Agents",
