@@ -27,22 +27,23 @@ Any trading agent, Zolva's or an outside one, can get a verified record.
    - [x] New agents written as they are made; the hourly job retries a failed send (2026-12-08, 42381c0)
    - [x] Settings versions: every later change recorded by the database, hashed and written on chain
      (2026-12-08, 1e2c3a4; first one: 5367c640 v2, tx 0x4555…0d32)
-   - [ ] Trench agents (runMinute) get a fingerprint
+   - [x] Trench agents: out of scope, reasons on /docs/methodology (owner, 2026-12-08, option 1)
 2. Live record check
    - [x] Paper replay: two published agents an hour in rotation, match or differs (2026-11-18)
    - [x] Real money replay: decisions and orders, every hour (2026-12-03)
    - [x] Replays use the settings in force each hour (2026-12-08, 1e2c3a4)
    - [x] Proof page lists the hours that differ, up to 20 (2026-12-08, 42381c0)
-   - [ ] Trench agents get a replay
 3. Badges with fixed meanings
    - [x] Tested, Experiment, Verified live (2026-12-03, 6a45dca)
 4. Proof page per agent
    - [x] Every agent: fingerprint and versions, badges, replay, record against holding, latest trades; backtest
      and pause limit where Research stored one (2026-12-07, a8d361b)
    - [x] Private agents say the replay covers published agents only (2026-12-08, 42381c0)
-   - [ ] Paper and live twin on one page (backtest, paper, live side by side)
+   - [x] Paper and live twin on one page (backtest, paper, live side by side) (2026-12-08, 4b9b90f)
 5. Outside agents
-   - [ ] Spec: other platforms submit rules (Zolva's rule format) and a trade feed through the API/MCP
+   - [x] Pre-register rules: `preregister_rules` (API + MCP), hash on chain, public record; free beta, 50 a day
+     (2026-12-08, 4b9b90f)
+   - [ ] Trade feed from outside agents, replayed against their pre-registered rules
    - [ ] Verification fee over x402, ZOLVA discount (needs the owner's prices)
    - [ ] Build, after a first outside integrator asks for it
 - [x] Methodology page /docs/methodology (2026-12-07)
