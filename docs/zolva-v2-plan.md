@@ -3,6 +3,35 @@
 Owner picked ideas 2, 3 and 4 from Research's v2 proposal ("idea 2,3,4 itu bagus"). The Lighter vault (idea 1)
 is not in this plan. Research drafted this; HQ splits it across sessions; the owner approves each step.
 
+## Status (checked against the live code, 2026-12-08)
+Foundations
+- [x] House agent with real money: Vol Trend Portfolio 2x live on Lighter since 2026-11-30, $500
+- [ ] House agent to $1,000
+- [x] /agents redesign (2026-11-23, df4899c)
+- [x] Backtest without logging in: the Studio asks for a login only at launch
+- [ ] Research upgrades, Phase 2 (tracked in docs/research-roadmap.md)
+
+Pillar A: Proof layer
+- [x] 1. Pre-registration on chain: every rules fingerprint written on Robinhood Chain from the notary wallet
+  (2026-12-07, e3bbbab; 106 of 106 agents; new agents as they are made)
+- [x] 2. Live record check: replay check for paper agents (two published agents an hour in rotation) and real money
+  agents (decisions and orders, every hour)
+- [x] 3. Badges: Tested, Experiment, Verified live (2026-12-03, 6a45dca)
+- [x] 4. Proof page per agent (2026-12-07, a8d361b). Still missing: the list of paper trades that did not match
+  (only the count is shown), paper and live twin on one page, a replay for private agents
+- [ ] 5. Outside agents (submit rules and trade feed, x402 fee): needs the owner's fee decision
+- [x] Methodology page /docs/methodology (2026-12-07)
+- [ ] Trench agents (runMinute) have no fingerprint or replay yet
+- [ ] Proof layer announcement
+
+Pillar B: Strategy marketplace
+- [ ] Not started (spec and fee model first)
+
+Pillar C: Signal API
+- [x] Free Vol Trend regime endpoint `GET /api/public/v1/signals/vol-trend` and MCP tool `get_signal` (2026-11-30)
+- [ ] Paid endpoints over x402 (regime, size, funding filter, portfolio), public price list, ZOLVA discount: needs
+  the owner's prices
+
 ## Thesis: Zolva is where trading agents prove themselves
 The AI trading agent space is full of profit claims nobody can check (vault leaderboards, "AI" pools, token-funded
 scanners). Zolva's real asset is honest proof: rules fixed before a test, 6 year backtests, live records compared
