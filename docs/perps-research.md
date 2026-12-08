@@ -1204,3 +1204,21 @@ Per yr = compound per year over the window; "2024" in the 2-year window is only 
   3-4x more and loses that edge at 2x costs (6 markets 20%: +59% vs +80%).
 - Weight: low. One year is one regime (a steady fall with a few sharp legs), which is exactly where a detector that
   stays flat in crashes looks good. It does not change the NO-GO over 2021-2026; nothing to put on paper.
+
+## ICT/SMC sweep + CHoCH portfolio (pre-registered 2026-12-08, before the first run)
+Owner (via the Lighter session): "tau konsep ICT/SMC ?", wants an agent that catches reversals and bottoms and takes
+profit. `scripts/research-smc.mts`, rules in its header, fixed before any run:
+- Hourly Binance OHLC; fractal swings with N bars each side, known only N bars later.
+- Long: a bar wicks below the last swing low and closes back above it (sweep); then within 48 bars a close above the
+  most recent swing high (CHoCH) -> buy on that close. Stop 0.1% beyond the sweep low; skip if the risk is under 0.5%
+  or over 10%. Short is the mirror image. No FVG retrace entry (one entry rule only).
+- Take profit 2R, or the nearest opposite swing (skip if under 1R away). Stop wins when both hit in one bar; 240 h max.
+- Filter: both directions, or only with the SMA 1200 h trend.
+- Size as the Vol Trend portfolio: vol target 20% (and 40% reported), 1x max per sleeve, equal weight, 2x, real funding,
+  0.05% a fill.
+- Grid N {3, 6, 12} x TP {2R, swing} x filter {both, trend} = 12. Chosen on the 6 Lighter markets at vol 20% by the
+  2021-2023 ratio of yearly compound to worst drop (at least 100 training trades).
+- GO for a paper agent only (never live) if the chosen variant passes the usual rule on the 6 markets (4 of 6 years
+  up, drop under 30%, positive 2024+, positive at 2x costs), has a positive average R after costs in 2024+, and is
+  positive with a drop under 30% on both 19-coin halves. The 1 and 2 year windows and the full 19 coins are
+  reported for information only.
