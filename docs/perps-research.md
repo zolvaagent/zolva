@@ -1222,3 +1222,24 @@ profit. `scripts/research-smc.mts`, rules in its header, fixed before any run:
   up, drop under 30%, positive 2024+, positive at 2x costs), has a positive average R after costs in 2024+, and is
   positive with a drop under 30% on both 19-coin halves. The 1 and 2 year windows and the full 19 coins are
   reported for information only.
+
+### Result (2026-12-08): GO for paper by the rule, but weak; not a Vol Trend replacement
+Grid on the 6 Lighter markets (vol 20%, training ratio): only N 3 works. N 3, 2R, with-trend: train +10%/yr, drop 20%,
+ratio 0.51 (chosen). N 3 both directions 0.28; every N 6 and N 12 variant is near zero or negative; the swing take
+profit almost never trades (1-11 trades in 3 years, since the nearest opposite swing is rarely 1R away).
+Chosen N 3, 2R, with-trend, portfolio 2x (per yr / drop; years 2021-2026; trades / win / avg R after costs):
+| Set | Vol 20% | Years | Trades, win, avg R | Last 2 y | Last 1 y | Vol 40% |
+|---|---|---|---|---|---|---|
+| 6 Lighter | +13% / 20% PASS | +19 +11 -8 +13 -2 +42 | 2210, 39%, 0.08 | +15% / 16% | +39% / 10% | +24% / 39% fail |
+| Half a | +11% / 18% PASS | +23 0 +8 +10 +5 +24 | 3251, 38%, 0.08 | +12% / 14% | +24% / 14% | +19% / 33% fail |
+| Half b | +7% / 22% fail (3 of 6 years) | +10 -1 -6 +12 -2 +24 | 3277, 37%, 0.04 | +8% / 17% | +24% / 8% | +11% / 42% fail |
+| All 19 | +9% / 15% PASS | +17 -1 0 +11 +1 +24 | 6528, 38%, 0.06 | +10% / 14% | +24% / 11% | +16% / 32% fail |
+- Pre-registered GO test: passes (6 markets pass, avg R 2024+ +0.08, both halves positive with drop under 30%). So
+  it may go to a paper agent at vol 20%; never 40% (drop 32-42% everywhere).
+- But it is much weaker than Vol Trend on the same markets: +13%/yr vs +46%/yr at the same 20% drop, 2024+ +58% vs
+  +180%. It trades 6x more, wins 38% of the time and makes about 0.06-0.08 R per trade after costs.
+- The owner's goal (catching bottoms) is the weakest part: longs make 0.00-0.07 R, shorts 0.07-0.13 R. Taking
+  counter-trend setups too (both directions) was worse in training (ratio 0.28 vs 0.51). Still far better than the
+  plain dip long (-84% on 2020-2026, section above).
+- Fragile to N: only N 3 is positive over training; N 6 and 12 lose. A paper agent should be read as a test of
+  whether this edge is real, not as a better agent.
