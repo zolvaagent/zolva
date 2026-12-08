@@ -7,6 +7,7 @@
 import { RULE_TEMPLATES, type Rules } from "../engine/rules.ts";
 import type { PortfolioSettings, Venue, VolTargetSizing } from "../engine/engine.ts";
 import type { StrategyKey } from "../engine/strategies.ts";
+import type { StructureSetup } from "../engine/structure.ts";
 
 /** Owner address of the house agents (not a real wallet; nobody can sign for it). */
 export const HOUSE_WALLET = "0x5174000000000000000000000000000000000000";
@@ -53,6 +54,8 @@ export type HouseAgent = {
   sizing?: VolTargetSizing;
   /** Lab portfolio: every market an equal sleeve at this account leverage (engine AgentParams.portfolio). */
   portfolio?: PortfolioSettings;
+  /** Lab structure setup (engine AgentParams.structure): entries only from the setup, paper custom perps only. */
+  structure?: StructureSetup;
   /** An AI co-pilot model id (lib/ai/models.ts); missing: rules only. */
   aiModel?: string;
   /** The co-pilot's spending limit in USD and its end date (ISO), like a user's agent. */
@@ -90,6 +93,19 @@ export const VOL_TREND_1200: Rules = {
  * positive (shorts are not paying longs); cover once the price is back above the average or funding
  * turns negative. The tiny negative threshold makes "above" mean "zero or more".
  */
+/**
+ * ICT/SMC sweep + change of character (Research, pre-registered 2026-12-08, docs/perps-research.md): the trend
+ * filter only. Entries, stops and take profits come from the structure setup (AgentParams.structure).
+ */
+export const SMC_TREND_1200: Rules = {
+  entry: { join: "all", conditions: [{ left: { kind: "price" }, op: "above", right: { kind: "sma", hours: 1200 } }] },
+  exit: { join: "any", conditions: [] },
+  shortEntry: { join: "all", conditions: [{ left: { kind: "price" }, op: "below", right: { kind: "sma", hours: 1200 } }] },
+  shortExit: { join: "any", conditions: [] },
+  takeProfitPct: null,
+  maxHoldHours: 240,
+};
+
 export const VOL_TREND_1200_LS: Rules = {
   ...VOL_TREND_1200,
   shortEntry: {
@@ -387,5 +403,21 @@ export const LAB_AGENTS: (HouseAgent & { owner: (typeof LAB_WALLETS)[number] })[
     venue: "perps" as const,
     sizing: { kind: "volTarget" as const, targetPct: 20, hours: 720 },
     portfolio: { leverage: 2, backtestDropPct: 20 },
+  },
+  // ICT/SMC sweep + change of character (owner 2026-12-08: "Ya, buat paper", "Ya, lanjut bangun versi persis";
+  // Research: GO for paper only, weak). Engine check on Research's data 2021-2026: +13.5% a year, worst drop 24%.
+  // Paper only (agent_structure_guard refuses live).
+  {
+    owner: LAB_WALLETS[9],
+    name: "Lab · SMC Sweep + CHoCH 2x",
+    strategy: "custom" as const,
+    rules: SMC_TREND_1200,
+    symbols: ["BTC-PERP", "ETH-PERP", "SOL-PERP", "XRP-PERP", "NEAR-PERP", "ZEC-PERP"],
+    maxPositionPct: 100,
+    stopLossPct: 15,
+    venue: "perps" as const,
+    sizing: { kind: "volTarget" as const, targetPct: 20, hours: 720 },
+    portfolio: { leverage: 2, backtestDropPct: 24 },
+    structure: { kind: "sweepChoch", swingBars: 3, setupHours: 48, takeProfitR: 2 },
   },
 ];

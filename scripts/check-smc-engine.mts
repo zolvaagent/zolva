@@ -18,6 +18,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
+import { SMC_TREND_1200 } from "../lib/agents/house.ts";
 import { maxDrawdown, realisedVolatility, simulate, type AgentParams } from "../lib/engine/engine.ts";
 import { checkRuleGroup } from "../lib/engine/rules.ts";
 import { replayStructure, type MayTrade, type StructureSetup } from "../lib/engine/structure.ts";
@@ -32,15 +33,8 @@ const FUNDING_CACHE = process.env.FUNDING_CACHE ?? join(tmpdir(), "zolva-binance
 const COST_SCALE = Number(process.env.COST_SCALE ?? 1);
 const TARGETS = (process.env.TARGETS ?? "20,40").split(",").map(Number);
 
-/** The pre-registered trend filter: longs only above the 1,200 hour average, shorts only below it. */
-export const SMC_TREND_RULES: Rules = {
-  entry: { join: "all", conditions: [{ left: { kind: "price" }, op: "above", right: { kind: "sma", hours: 1200 } }] },
-  exit: { join: "any", conditions: [] },
-  shortEntry: { join: "all", conditions: [{ left: { kind: "price" }, op: "below", right: { kind: "sma", hours: 1200 } }] },
-  shortExit: { join: "any", conditions: [] },
-  takeProfitPct: null,
-  maxHoldHours: 240,
-};
+/** The pre-registered trend filter: longs only above the 1,200 hour average, shorts only below it (the Lab agent's rules). */
+const SMC_TREND_RULES: Rules = SMC_TREND_1200;
 
 function cached<T>(file: string): T {
   if (!existsSync(file)) throw new Error(`Missing ${file}: run scripts/research-smc.mts first`);

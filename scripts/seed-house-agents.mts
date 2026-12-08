@@ -85,6 +85,7 @@ async function main() {
         ...("leverage" in config && config.leverage ? { leverage: config.leverage } : {}),
         ...("sizing" in config && config.sizing ? { sizing: config.sizing } : {}),
         ...("portfolio" in config && config.portfolio ? { portfolio: config.portfolio } : {}),
+        ...("structure" in config && config.structure ? { structure: config.structure } : {}),
         // DCA: the first buy is the agent's first run, the hour after the newest close.
         ...("dca" in config && config.dca ? { dca: { ...config.dca, startTs: Date.parse(latestTs) / 1000 + 3600 } } : {}),
       },
