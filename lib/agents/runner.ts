@@ -3,8 +3,9 @@ import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 import { withCopilot, type CopilotAgent } from "@/lib/agents/copilot-runner";
-import { planAgentHours, type PositionRow } from "@/lib/agents/plan";
+import { agentParams, planAgentHours, type AgentRow, type PositionRow } from "@/lib/agents/plan";
 import { getMarket, RUNNER_MARKET_HOURS, type Market } from "@/lib/data/market";
+import { loadRanges, needsRanges, RANGE_HOURS, type Ranges } from "@/lib/data/ranges";
 
 export type RunnerResult = {
   agents: number;
@@ -54,10 +55,27 @@ export async function runActiveAgents(
     );
   if (positionsError) throw new Error(`Loading positions failed: ${positionsError.message}`);
 
+  // Hourly highs and lows only when a Lab structure agent is active (the only reader), only for its markets and
+  // only for its replay window: about 110 KB a tick for 6 markets, nothing for every other agent.
+  const structureTokens = new Set<string>();
+  for (const agent of agents as AgentRow[]) {
+    if (needsRanges(agentParams(agent))) for (const address of agent.token_addresses) structureTokens.add(address);
+  }
+  let ranges: Ranges | undefined;
+  if (structureTokens.size) {
+    try {
+      ranges = await loadRanges(db, [...structureTokens], market.startTs, market.hours, latestTs - RANGE_HOURS * 3600, closes);
+    } catch (cause) {
+      // Without them a structure agent waits (no new entries) and its positions keep the stop loss % and the
+      // holding time; every other agent runs as usual.
+      console.error("runner: structure ranges", cause instanceof Error ? cause.message : String(cause));
+    }
+  }
+
   for (const agent of agents as CopilotAgent[]) {
     try {
       const own = (positions as (PositionRow & { agent_id: string })[]).filter((position) => position.agent_id === agent.id);
-      const series = { startTs: market.startTs, closes, funding, openInterest };
+      const series = { startTs: market.startTs, closes, funding, openInterest, ...(ranges ? { ranges } : {}) };
       const planned = planAgentHours(agent, own, series, latestTs);
       const { writes, note } = await withCopilot(db, agent, own, { ...series, symbols }, latestTs, planned);
       if (note) result.copilot.push({ agentId: agent.id, note });

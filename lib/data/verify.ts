@@ -8,6 +8,7 @@ import { paramsLookback, type AgentParams, type Decision } from "@/lib/engine/en
 import { buildCloseSeries, HOUR_SECONDS, OUTLIER_WINDOW } from "@/lib/engine/series";
 
 import { allRows } from "./paged";
+import { loadRanges, needsRanges } from "./ranges";
 import { loadReplayVersions } from "./settings-versions";
 
 /**
@@ -50,7 +51,7 @@ export async function loadAndVerifyAgent(db: SupabaseClient, id: string): Promis
   const last = Date.parse(runs[runs.length - 1].ts) / 1000;
   // Settings in force each hour (agent_settings_versions); nearly every agent has none.
   const { versions, markets, lookbackParams } = await loadReplayVersions(db, id, params, agent.token_addresses as string[]);
-  const { startTs, series, funding, openInterest } = await loadReplaySeries(db, markets, lookbackParams, first, last);
+  const { startTs, series, funding, openInterest, ranges } = await loadReplaySeries(db, markets, lookbackParams, first, last);
 
   // Spot long-only agents are checked hour by hour from the recorded state (see anchorsFromRecord). A preset
   // can short too (spike_fade, bounce_short, dip_fade), so any trade other than a buy or sell rules it out.
@@ -68,6 +69,7 @@ export async function loadAndVerifyAgent(db: SupabaseClient, id: string): Promis
     series,
     funding,
     openInterest,
+    ...(ranges ? { ranges } : {}),
     startTs,
     runs: runs.map((run) => ({ ts: Date.parse(run.ts) / 1000, equity: Number(run.equity), decisions: run.decisions ?? [] })),
     trades: recordedTrades,
@@ -126,5 +128,8 @@ export async function loadReplaySeries(db: SupabaseClient, tokenAddresses: strin
     const interest = new Map(candles.map(([time, , , value]) => [Number(time), value == null ? null : Number(value)]));
     openInterest[address] = series[address].map((_, i) => interest.get(startTs + i * HOUR_SECONDS) ?? null);
   }
-  return { startTs, series, funding, openInterest };
+  // Hourly highs and lows only for a Lab structure agent (the setup's only reader), over the same hours.
+  const hours = Math.round((last - startTs) / HOUR_SECONDS) + 1;
+  const ranges = needsRanges(params) ? await loadRanges(db, tokenAddresses, startTs, hours, startTs, series) : undefined;
+  return { startTs, series, funding, openInterest, ranges };
 }

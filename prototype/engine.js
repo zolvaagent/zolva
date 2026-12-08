@@ -49,6 +49,11 @@
   const LIQUIDATION_LOSS = 0.95;
   // Volatility sizing (custom rules only): resize once a day when more than 25% off the wanted size.
   const RESIZE_BAND = 0.25;
+  // Lab structure setup (lib/engine/structure.ts): stop 0.1% beyond the sweep, risk 0.5% to 10%, 400 hours replayed.
+  const STOP_BUFFER = 0.001;
+  const MIN_RISK = 0.005;
+  const MAX_RISK = 0.1;
+  const STRUCTURE_REPLAY_HOURS = 400;
 
   const STRATEGIES = {
     momentum: {
@@ -210,8 +215,14 @@
     const custom = options.strategy === "custom";
     const strategy = STRATEGIES[options.strategy];
     const sizing = custom ? options.sizing : undefined;
-    const ruleWarmup = custom ? rulesLookback(options.rules) : options.strategy === "dip_fade" || options.strategy === "bounce_short" ? TREND_HOURS : WARMUP_HOURS;
-    const warmup = sizing ? Math.max(ruleWarmup, sizing.hours + 1) : ruleWarmup;
+    // Lab structure setup (custom rules on perps; AgentParams.structure in lib/engine/engine.ts): entries only on the
+    // setup's trigger with the side's rule group met (the trend filter); exits at the trade's own stop or take
+    // profit within the hour (token.high / token.low), or the rules' max holding time.
+    const structure = custom && perps ? options.structure : undefined;
+    const baseWarmup = custom ? rulesLookback(options.rules) : options.strategy === "dip_fade" || options.strategy === "bounce_short" ? TREND_HOURS : WARMUP_HOURS;
+    // One decision's look-back; a structure agent replays STRUCTURE_REPLAY_HOURS hours, each with that look-back.
+    const decisionWarmup = sizing ? Math.max(baseWarmup, sizing.hours + 1) : baseWarmup;
+    const warmup = structure ? decisionWarmup + STRUCTURE_REPLAY_HOURS : decisionWarmup;
     const lastIndex = options.toIndex ?? options.tokens[0].closes.length - 1;
     const maxShare = options.maxPositionPct / 100;
     const stopDistance = options.stopLossPct / 100;
@@ -287,12 +298,30 @@
 
       for (const token of options.tokens) {
         const price = prices[token.symbol];
-        const position = positions[token.symbol];
+        let position = positions[token.symbol];
         const window = token.closes.slice(Math.max(0, index - warmup), index + 1);
 
         if (price == null || window.length <= warmup || window.some((value) => value == null)) {
           decisions.push({ symbol: token.symbol, action: "hold", reasoning: "Not enough price history yet. Waiting." });
           continue;
+        }
+
+        // Structure agents: replay the setup (lib/engine/structure.ts). A position the replay opened at its entry hour
+        // exits with the replay (stop, take profit, holding time), and the same hour may open the next trade.
+        const bars = structure && token.high && token.low ? { high: token.high, low: token.low, close: token.closes } : null;
+        const replay = structure && bars ? replayStructure(bars, structure, index, structureFilter(options.rules, token, decisionWarmup, sizing), options.rules.maxHoldHours || null) : null;
+        let exited = null;
+        if (replay && position) {
+          const isShort = position.side === "short";
+          const trade = replay.openBefore;
+          const tracked = trade && trade.opened === position.openedIndex && (trade.side === "short") === isShort;
+          if (tracked && replay.exit) {
+            const exitPrice = replay.exit.price;
+            cash += isShort ? cover(trades, index, token.symbol, position, exitPrice, replay.exit.reason, cost) : sell(trades, index, token.symbol, position, exitPrice, replay.exit.reason, cost);
+            delete positions[token.symbol];
+            exited = isShort ? "cover" : "sell";
+            position = undefined;
+          }
         }
 
         if (position && position.side === "short" && price >= (position.stopPrice ?? position.entryPrice) * (1 + (position.margin !== undefined ? leveredStop : stopDistance))) {
@@ -359,7 +388,13 @@
           }
         }
 
-        const decision = custom
+        const ruleInputs = {
+          funding: token.funding ? token.funding.slice(Math.max(0, index - warmup), index + 1) : undefined,
+          openInterest: token.openInterest ? token.openInterest.slice(Math.max(0, index - warmup), index + 1) : undefined,
+        };
+        const decision = structure
+          ? structureDecision(replay, position)
+          : custom
           ? evaluateRules(options.rules, window, position ? (position.side === "short" ? "short" : true) : false, {
               funding: token.funding ? token.funding.slice(Math.max(0, index - warmup), index + 1) : undefined,
               openInterest: token.openInterest ? token.openInterest.slice(Math.max(0, index - warmup), index + 1) : undefined,
@@ -367,6 +402,10 @@
           : dipFade
             ? strategy.decide(window, price, position ? (position.side === "short" ? "short" : "long") : null)
             : strategy.decide(window, price, Boolean(position));
+        if (structure && exited && decision.action === "hold") {
+          decisions.push({ symbol: token.symbol, action: exited, reasoning: "Structure exit." });
+          continue;
+        }
         if (decision.action === "buy" && (options.strategy === "dip_hunter" || dipFade) && token.symbol !== deepestDip) {
           const reasoning = dipFade && holdsLong
             ? `${decision.reasoning.replace(" Buying the dip.", "")} Already long another market: one long at a time.`
@@ -675,6 +714,142 @@
   function formatPercent(fraction) {
     const value = (fraction * 100).toFixed(1);
     return `${fraction >= 0 ? "+" : ""}${value}%`;
+  }
+
+  // -------------------------------------------------------------------------
+  // Lab structure setup: liquidity sweep + change of character (lib/engine/structure.ts has the full description)
+  // -------------------------------------------------------------------------
+
+  /**
+   * Replays the setup over bars from..to (inclusive), starting flat with nothing known, and returns what happened at
+   * bar `to`: the trade open when it started (openBefore), its exit, the trade opened at its close (entry).
+   */
+  function replayStructure(bars, setup, to, mayTrade, maxHoldHours) {
+    const from = Math.max(0, to - STRUCTURE_REPLAY_HOURS);
+    const n = setup.swingBars;
+    const known = (i) => i >= 0 && bars.high[i] != null && bars.low[i] != null && bars.close[i] != null;
+    let lastHigh = null;
+    let lastLow = null;
+    let long = null;
+    let short = null;
+    let trade = null;
+    const result = { openBefore: null, exit: null, entry: null };
+    for (let i = from; i <= to; i++) {
+      const last = i === to;
+      if (last) result.openBefore = trade;
+      if (!known(i) || !known(i - 1)) {
+        trade = null;
+        long = null;
+        short = null;
+        continue;
+      }
+      const k = i - n;
+      if (k - n >= from) {
+        let isHigh = true;
+        let isLow = true;
+        for (let j = 1; j <= n; j++) {
+          if (!known(k - j) || !known(k + j) || !known(k)) {
+            isHigh = false;
+            isLow = false;
+            break;
+          }
+          if (!(bars.high[k] > bars.high[k - j] && bars.high[k] >= bars.high[k + j])) isHigh = false;
+          if (!(bars.low[k] < bars.low[k - j] && bars.low[k] <= bars.low[k + j])) isLow = false;
+        }
+        if (isHigh) lastHigh = bars.high[k];
+        if (isLow) lastLow = bars.low[k];
+      }
+      const high = bars.high[i];
+      const low = bars.low[i];
+      const close = bars.close[i];
+      const previous = bars.close[i - 1];
+      if (trade) {
+        let exit = null;
+        if (trade.side === "long") {
+          if (low <= trade.stop) exit = { reason: "stop_loss", price: Math.min(trade.stop, previous) };
+          else if (high >= trade.takeProfit) exit = { reason: "take_profit", price: trade.takeProfit };
+        } else {
+          if (high >= trade.stop) exit = { reason: "stop_loss", price: Math.max(trade.stop, previous) };
+          else if (low <= trade.takeProfit) exit = { reason: "take_profit", price: trade.takeProfit };
+        }
+        if (!exit && maxHoldHours !== null && i - trade.opened >= maxHoldHours) exit = { reason: "max_hold", price: close };
+        if (exit) {
+          if (last) result.exit = exit;
+          trade = null;
+        }
+      }
+      if (lastLow !== null && lastHigh !== null && low < lastLow && close > lastLow && lastHigh > close) {
+        long = long && i - long.at <= setup.setupHours ? { extreme: Math.min(long.extreme, low), level: long.level, at: long.at } : { extreme: low, level: lastHigh, at: i };
+      }
+      if (lastHigh !== null && lastLow !== null && high > lastHigh && close < lastHigh && lastLow < close) {
+        short = short && i - short.at <= setup.setupHours ? { extreme: Math.max(short.extreme, high), level: short.level, at: short.at } : { extreme: high, level: lastLow, at: i };
+      }
+      if (long && (i - long.at > setup.setupHours || close < long.extreme)) long = null;
+      if (short && (i - short.at > setup.setupHours || close > short.extreme)) short = null;
+      if (trade || !mayTrade.ready(i)) continue;
+      const tryEnter = (side, pending) => {
+        if (!mayTrade.allows(i, side)) return false;
+        const plan = tradePlan(side, pending.extreme, close, setup.takeProfitR);
+        if (!plan) return false;
+        trade = { side, opened: i, entry: close, stop: plan.stop, takeProfit: plan.takeProfit };
+        if (last) result.entry = trade;
+        return true;
+      };
+      if (long && close > long.level) {
+        const used = long;
+        long = null;
+        if (tryEnter("long", used)) {
+          short = null;
+          continue;
+        }
+      }
+      if (short && close < short.level) {
+        const used = short;
+        short = null;
+        if (tryEnter("short", used)) long = null;
+      }
+    }
+    return result;
+  }
+
+  /** Stop and take profit for a trigger entered at `price`, or null when the risk is outside 0.5% to 10%. */
+  function tradePlan(side, extreme, price, takeProfitR) {
+    const sign = side === "long" ? 1 : -1;
+    const stop = side === "long" ? extreme * (1 - STOP_BUFFER) : extreme * (1 + STOP_BUFFER);
+    const risk = sign * (price - stop);
+    if (risk < MIN_RISK * price || risk > MAX_RISK * price) return null;
+    return { stop, takeProfit: price + sign * takeProfitR * risk, risk };
+  }
+
+  /** The replay's trend filter for one token: ready (history and volatility known at bar t) and allows (the side's rule group). */
+  function structureFilter(rules, token, lookback, sizing) {
+    const windowAt = (t) => token.closes.slice(t - lookback, t + 1);
+    const inputsAt = (t) => ({
+      funding: token.funding ? token.funding.slice(Math.max(0, t - lookback), t + 1) : undefined,
+      openInterest: token.openInterest ? token.openInterest.slice(Math.max(0, t - lookback), t + 1) : undefined,
+    });
+    return {
+      ready(t) {
+        if (t - lookback < 0) return false;
+        const window = windowAt(t);
+        if (window.some((value) => value == null)) return false;
+        return !sizing || realisedVolatility(window, sizing.hours) > 0;
+      },
+      allows(t, side) {
+        const group = side === "long" ? rules.entry : rules.shortEntry;
+        if (!group) return false;
+        if (!group.conditions.length) return true;
+        const checks = group.conditions.map((condition) => checkCondition(condition, windowAt(t), inputsAt(t)));
+        return group.join === "all" ? checks.every((check) => check.met) : checks.some((check) => check.met);
+      },
+    };
+  }
+
+  /** A structure agent's decision for one market this hour: the replay's entry while flat, otherwise a hold. */
+  function structureDecision(replay, position) {
+    if (!replay) return { action: "hold", reasoning: "No high and low for this hour. Waiting." };
+    if (!position && replay.entry) return { action: replay.entry.side === "long" ? "buy" : "short", reasoning: "Structure trigger." };
+    return { action: "hold", reasoning: position ? "Holding until the stop, take profit or max holding time." : "Waiting for a structure trigger." };
   }
 
   // -------------------------------------------------------------------------

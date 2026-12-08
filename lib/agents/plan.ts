@@ -4,6 +4,7 @@
  * writes each planned hour atomically with the `apply_agent_hour` function.
  */
 import { costRateFor, runHour, type AgentParams, type AgentState, type Decision, type Fill, type RunHourOptions, type DcaPlan, type PortfolioSettings, type Venue, type VolTargetSizing } from "../engine/engine.ts";
+import type { StructureSetup } from "../engine/structure.ts";
 import type { Rules } from "../engine/rules.ts";
 import type { StrategyKey } from "../engine/strategies.ts";
 
@@ -30,6 +31,8 @@ export type AgentRow = {
     dca?: DcaPlan;
     /** Lab portfolio: equal sleeves at this account leverage (see engine AgentParams.portfolio). */
     portfolio?: PortfolioSettings;
+    /** Lab structure setup (paper custom rules on perps): see engine AgentParams.structure. */
+    structure?: StructureSetup;
   };
   token_addresses: string[];
   start_capital: number;
@@ -58,6 +61,8 @@ export type MarketSeries = {
   funding?: Record<string, (number | null)[]>;
   /** Perps open interest per token and hour (coins), aligned with closes, for the Lab oiChange gate. */
   openInterest?: Record<string, (number | null)[]>;
+  /** Hourly highs and lows per token, aligned with closes, for structure agents (null before the loaded hours). */
+  ranges?: Record<string, { high: (number | null)[]; low: (number | null)[] }>;
 };
 
 export type HourWrite = {
@@ -86,6 +91,16 @@ export function agentParams(agent: AgentRow): AgentParams {
           portfolio: {
             leverage: Number(agent.params.portfolio.leverage),
             ...(agent.params.portfolio.backtestDropPct !== undefined ? { backtestDropPct: Number(agent.params.portfolio.backtestDropPct) } : {}),
+          },
+        }
+      : {}),
+    ...(agent.params.structure
+      ? {
+          structure: {
+            kind: "sweepChoch" as const,
+            swingBars: Number(agent.params.structure.swingBars),
+            setupHours: Number(agent.params.structure.setupHours),
+            takeProfitR: Number(agent.params.structure.takeProfitR),
           },
         }
       : {}),
@@ -147,7 +162,12 @@ export function planAgentHours(
   for (let ts = firstTs; ts <= latestTs; ts += HOUR) {
     const index = (ts - market.startTs) / HOUR;
     if (index < 0) continue;
-    const hour = runHour(state, params, series, index, ts, { funding, openInterest, ...(copilot && copilot.ts === ts ? { veto: copilot.veto } : {}) });
+    const hour = runHour(state, params, series, index, ts, {
+      funding,
+      openInterest,
+      ...(market.ranges ? { ranges: market.ranges } : {}),
+      ...(copilot && copilot.ts === ts ? { veto: copilot.veto } : {}),
+    });
     state = hour.state;
     writes.push({
       ts: new Date(ts * 1000).toISOString(),

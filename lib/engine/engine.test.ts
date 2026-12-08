@@ -1108,3 +1108,148 @@ describe("leverage on custom perps rules (paper)", () => {
     }
   });
 });
+
+describe("Lab structure setup (sweep + change of character)", () => {
+  // Trend filter on a short average so the tests stay small; the real agent uses 1,200 hours.
+  const trend: Rules = {
+    entry: { join: "all", conditions: [{ left: { kind: "price" }, op: "above", right: { kind: "sma", hours: 12 } }] },
+    exit: { join: "any", conditions: [] },
+    shortEntry: { join: "all", conditions: [{ left: { kind: "price" }, op: "below", right: { kind: "sma", hours: 12 } }] },
+    shortExit: { join: "any", conditions: [] },
+    takeProfitPct: null,
+    maxHoldHours: 240,
+  };
+  const structure = { kind: "sweepChoch" as const, swingBars: 1, setupHours: 48, takeProfitR: 2 };
+  const params: AgentParams = {
+    strategy: "custom",
+    rules: trend,
+    maxPositionPct: 100,
+    stopLossPct: 15,
+    venue: "perps",
+    sizing: { kind: "volTarget", targetPct: 20, hours: 72 },
+    portfolio: { leverage: 2 },
+    structure,
+  };
+  // 500 quiet hours (the replay reads 400 hours, each with its own look-back; no swing points: equal highs and lows), then a swing high 103, a swing low 98, a sweep to 97
+  // that closes back above 98, and a close at 103.5 above 103: a long trigger at index 506.
+  const quiet: [number, number, number][] = Array.from({ length: 500 }, () => [100.5, 99.5, 100]);
+  const pattern: [number, number, number][] = [
+    [101, 99, 100],
+    [103, 100, 102],
+    [102, 98, 99],
+    [101, 99, 100],
+    [100, 97, 99],
+    [102, 98.5, 101],
+    [104, 100.5, 103.5],
+  ];
+  const market = (rows: [number, number, number][]) => ({
+    series: { AAA: rows.map((row) => row[2]) },
+    ranges: { AAA: { high: rows.map((row) => row[0]), low: rows.map((row) => row[1]) } },
+  });
+  const entry = 506;
+  const stop = 97 * 0.999;
+  const takeProfit = 103.5 + 2 * (103.5 - stop);
+
+  it("goes long at the change of character's close when the trend filter is met, and says why", () => {
+    const { series, ranges } = market([...quiet, ...pattern]);
+    const before = runHour({ cash: 1000, positions: {} }, params, series, entry - 1, (entry - 1) * 3600, { ranges });
+    expect(before.fills).toEqual([]);
+    expect(before.decisions[0].reasoning).toContain("waiting for a close above $103.00");
+    const hour = runHour({ cash: 1000, positions: {} }, params, series, entry, entry * 3600, { ranges });
+    expect(hour.fills[0]).toMatchObject({ side: "buy", reason: "signal", price: 103.5 });
+    expect(hour.decisions[0].reasoning).toContain("Swept the lows (down to $97.00)");
+    expect(hour.decisions[0].indicators).toMatchObject({ stop, takeProfit });
+    expect(hour.state.positions.AAA).toMatchObject({ entryPrice: 103.5, openedAt: entry * 3600 });
+  });
+
+  it("waits without highs and lows, and trades nothing on rules alone", () => {
+    const { series } = market([...quiet, ...pattern]);
+    const hour = runHour({ cash: 1000, positions: {} }, params, series, entry, entry * 3600);
+    expect(hour.fills).toEqual([]);
+    expect(hour.decisions[0].reasoning).toContain("No high and low");
+  });
+
+  it("skips a trigger against the trend filter", () => {
+    const { series, ranges } = market([...quiet, ...pattern]);
+    const against: AgentParams = { ...params, rules: { ...trend, entry: { join: "all", conditions: [{ left: { kind: "price" }, op: "below", right: { kind: "sma", hours: 12 } }] } } };
+    const hour = runHour({ cash: 1000, positions: {} }, against, series, entry, entry * 3600, { ranges });
+    expect(hour.fills).toEqual([]);
+    expect(hour.decisions[0].reasoning).toContain("not with the trend");
+  });
+
+  const open = (rows: [number, number, number][]) => {
+    const { series, ranges } = market([...quiet, ...pattern, ...rows]);
+    const opened = runHour({ cash: 1000, positions: {} }, params, series, entry, entry * 3600, { ranges });
+    return { series, ranges, state: opened.state };
+  };
+
+  it("sells at its own stop when the hour's low reaches it, even if the hour closes higher", () => {
+    const { series, ranges, state } = open([[104, 96.5, 101]]);
+    const hour = runHour(state, params, series, entry + 1, (entry + 1) * 3600, { ranges });
+    expect(hour.fills[0]).toMatchObject({ side: "sell", reason: "stop_loss" });
+    expect(hour.fills[0].price).toBeCloseTo(stop, 9);
+    expect(hour.state.positions.AAA).toBeUndefined();
+  });
+
+  it("takes profit at 2R when the hour's high reaches it, and checks the stop first when both are hit", () => {
+    const won = open([[120, 103, 110]]);
+    const hour = runHour(won.state, params, won.series, entry + 1, (entry + 1) * 3600, { ranges: won.ranges });
+    expect(hour.fills[0]).toMatchObject({ side: "sell", reason: "take_profit" });
+    expect(hour.fills[0].price).toBeCloseTo(takeProfit, 9);
+    const both = open([[120, 96, 110]]);
+    const wild = runHour(both.state, params, both.series, entry + 1, (entry + 1) * 3600, { ranges: both.ranges });
+    expect(wild.fills[0]).toMatchObject({ reason: "stop_loss" });
+  });
+
+  it("holds between its stop and take profit, and names them", () => {
+    const { series, ranges, state } = open([[106, 103, 105]]);
+    const hour = runHour(state, params, series, entry + 1, (entry + 1) * 3600, { ranges });
+    expect(hour.fills).toEqual([]);
+    expect(hour.decisions[0].reasoning).toContain("Holding the long: stop $96.90, take profit $116.69 (2R)");
+  });
+
+  it("matches the prototype engine at 2x, longs and shorts, with funding, stops, take profits and resizes", () => {
+    const prototype = createRequire(import.meta.url)("../../prototype/engine.js") as {
+      simulate: (options: object) => { returnPct: number; trades: { index: number; side: string; symbol: string; reason: string; price: number }[] };
+    };
+    const ohlc = (seed: number) => {
+      const closes = walk(seed, 2400);
+      let state = seed * 7 + 1;
+      const random = () => ((state = (state * 1664525 + 1013904223) % 2 ** 32) / 2 ** 32);
+      const high = closes.map((close, i) => Math.max(close, closes[i - 1] ?? close) * (1 + random() * 0.006));
+      const low = closes.map((close, i) => Math.min(close, closes[i - 1] ?? close) * (1 - random() * 0.006));
+      return { closes, high, low };
+    };
+    const tokens = { AAA: ohlc(7), BBB: ohlc(42), CCC: ohlc(99), DDD: ohlc(3) };
+    const series = Object.fromEntries(Object.entries(tokens).map(([token, bars]) => [token, bars.closes]));
+    const ranges = Object.fromEntries(Object.entries(tokens).map(([token, bars]) => [token, { high: bars.high, low: bars.low }]));
+    const funding = Object.fromEntries(Object.keys(series).map((token, t) => [token, series[token].map((_, i) => Math.sin(i / 90 + t) * 0.00003)]));
+    const times = series.AAA.map((_, i) => 1_700_000_000 - (1_700_000_000 % 86400) + 5 * 3600 + i * 3600);
+    // A 24 hour volatility window swings enough to resize sleeves while trades are open (entry stays tracked).
+    const lab: AgentParams = { ...params, sizing: { kind: "volTarget", targetPct: 20, hours: 24 }, structure: { ...structure, swingBars: 3 }, rules: { ...trend, maxHoldHours: 60 } };
+    const ours = simulate({ series, params: lab, capital: 10_000, fromIndex: 480, times, funding, ranges });
+    const theirs = prototype.simulate({
+      tokens: Object.entries(tokens).map(([symbol, bars]) => ({ symbol, closes: bars.closes, high: bars.high, low: bars.low, funding: funding[symbol] })),
+      strategy: "custom",
+      rules: lab.rules,
+      venue: "perps",
+      sizing: lab.sizing,
+      portfolio: { leverage: 2 },
+      structure: lab.structure,
+      times,
+      capital: 10_000,
+      maxPositionPct: 100,
+      stopLossPct: 15,
+      fromIndex: 480,
+    });
+    const reasons = new Set(ours.fills.map((fill) => `${fill.side}:${fill.reason}`));
+    for (const kind of ["buy:signal", "short:signal", "sell:stop_loss", "cover:stop_loss", "sell:take_profit", "cover:take_profit"]) expect(reasons.has(kind)).toBe(true);
+    expect(ours.fills.some((fill) => fill.reason === "resize")).toBe(true);
+    expect(ours.fills.map((fill) => `${fill.index}:${fill.side}:${fill.token}:${fill.reason}:${fill.price.toFixed(6)}`)).toEqual(
+      theirs.trades.map((trade) => `${trade.index}:${trade.side}:${trade.symbol}:${trade.reason}:${trade.price.toFixed(6)}`),
+    );
+    expect(ours.returnPct).toBeCloseTo(theirs.returnPct, 9);
+    expect(ours.runs.every((run) => run.cash >= -1e-9)).toBe(true);
+    // Two engines replay 400 hours per market and hour over 1,900 hours: seconds, slower when the suite runs in parallel.
+  }, 60_000);
+});

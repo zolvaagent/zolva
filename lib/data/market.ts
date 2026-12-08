@@ -9,10 +9,12 @@ import { joinParts, marketFromRows, olderPart, splitPoint, type Market, type Raw
 /** Hours of closes sent to pages: 30 day backtests + a week of look-back + spare. */
 export const MARKET_HOURS = 900;
 /**
- * Hours the hourly runner loads: enough for the longest rule an agent runs (the alt perps Lab
- * agents' 1,200 hour average, plus one hour) and a week of catch-up. Pages keep MARKET_HOURS.
+ * Hours the hourly runner loads: enough for the longest look-back an agent reads and a week of catch-up. Pages keep
+ * MARKET_HOURS. The longest is a Lab structure agent (2026-12-08): it replays the last 400 hours, each with the
+ * 1,200 hour average, so 1,601 hours, plus 168 of catch-up. Only the newest hours come from the database each tick
+ * (loadRunnerMarket); the rest is the daily edge cached part, so the longer window costs one bigger read a day.
  */
-export const RUNNER_MARKET_HOURS = 1400;
+export const RUNNER_MARKET_HOURS = 1800;
 
 export type { AssetClass, Market, MarketToken, MarketVenue } from "./market-build";
 

@@ -41,8 +41,9 @@
  *   the next buys. Adding to a holding moves its entry to the average paid. Stop loss and max
  *   position do not apply. Research: docs/perps-research.md, "DCA template check".
  */
-import { evaluateRules, rulesLookback, type Rules } from "./rules.ts";
-import { decide, presetLookback, type RuleCheck, type StrategyKey } from "./strategies.ts";
+import { checkRuleGroup, evaluateRules, rulesLookback, type RuleInputs, type Rules } from "./rules.ts";
+import { decide, presetLookback, type RuleCheck, type Signal, type StrategyKey } from "./strategies.ts";
+import { replayStructure, STOP_BUFFER, STRUCTURE_REPLAY_HOURS, type Bars, type MayTrade, type Side, type StructureReplay, type StructureSetup, type VirtualTrade } from "./structure.ts";
 
 export const COST_RATE = 0.005;
 /** Yearly borrow rate charged hourly on open shorts (Morpho was near 0% on 2026-11-03; cautious). */
@@ -92,6 +93,13 @@ export type AgentParams = {
    * The daily resize puts every open sleeve back on its target: the equal-weight rebalance.
    */
   portfolio?: PortfolioSettings;
+  /**
+   * Lab structure setup (custom rules on perps, paper only; lib/engine/structure.ts): entries come only from the
+   * setup's trigger, and only on a side whose rule group (entry for longs, shortEntry for shorts) is met: the rules
+   * are the trend filter. Each position exits at its own stop or take profit, hit within the hour (the hour's low
+   * and high, RunHourOptions.ranges), or at the rules' max holding time; the stop loss % stays as a backstop.
+   */
+  structure?: StructureSetup;
 };
 
 /**
@@ -108,6 +116,13 @@ export type VolTargetSizing = { kind: "volTarget"; targetPct: number; hours: num
 
 /** Hours of closes before an hour that runHour needs to decide on it. */
 export function paramsLookback(params: AgentParams): number {
+  const base = decisionLookback(params);
+  // A structure agent replays the last STRUCTURE_REPLAY_HOURS hours, each with its own look-back.
+  return params.strategy === "custom" && params.structure ? base + STRUCTURE_REPLAY_HOURS : base;
+}
+
+/** Hours of closes before an hour that one decision reads (rules and sizing), without a structure replay. */
+function decisionLookback(params: AgentParams): number {
   const base = params.strategy === "custom" && params.rules ? rulesLookback(params.rules) : presetLookback(params.strategy as StrategyKey);
   return params.strategy === "custom" && params.sizing ? Math.max(base, params.sizing.hours + 1) : base;
 }
@@ -202,6 +217,11 @@ export type RunHourOptions = {
    * Live and paper agents never set it.
    */
   costScale?: number;
+  /**
+   * Structure agents only (AgentParams.structure): each token's hourly high and low, aligned with the closes. A
+   * structure agent without them waits, and its positions keep only the stop loss % and the max holding time.
+   */
+  ranges?: Record<string, { high: (number | null)[]; low: (number | null)[] }>;
 };
 
 export type Fill = {
@@ -269,6 +289,14 @@ export function runHour(
   // A leveraged position is stopped at the stop, or liquidated earlier when the stop is wider than
   // LIQUIDATION_LOSS of the margin: whichever price comes first. Same distance for both sides.
   const leveredStop = Math.min(stopDistance, LIQUIDATION_LOSS / leverage);
+  // Lab structure setup: custom rules on perps only (see AgentParams.structure).
+  const structure = rules && params.venue === "perps" ? params.structure : undefined;
+  const filterLookback = decisionLookback(params);
+  const mayTrade = (token: string): MayTrade =>
+    structureFilter(rules!, series[token], filterLookback, sizing ? sizing.hours : null, (t) => ({
+      funding: options.funding?.[token]?.slice(Math.max(0, t - filterLookback), t + 1),
+      openInterest: options.openInterest?.[token]?.slice(Math.max(0, t - filterLookback), t + 1),
+    }));
 
   let cash = state.cash;
   const positions: Record<string, Position> = { ...state.positions };
@@ -317,7 +345,7 @@ export function runHour(
 
   for (const token of tokens) {
     const price = prices[token];
-    const position = positions[token];
+    let position: Position | undefined = positions[token];
     const window = series[token].slice(Math.max(0, index - lookback), index + 1);
 
     if (price == null || window.length <= lookback || window.some((value) => value == null)) {
@@ -338,6 +366,41 @@ export function runHour(
           }
         : {}),
     });
+
+    // Structure agents (AgentParams.structure): replay the setup over the last hours (structure.ts). The position
+    // is the replay's trade when it was opened at that trade's entry hour on the same side; then the replay's exit
+    // this hour (its stop, take profit or holding time) is the agent's, and the same hour may open the next trade.
+    // A position the replay does not know (data corrected since) keeps the stop loss % and the max holding time.
+    const bars: Bars | null =
+      structure && options.ranges?.[token] ? { high: options.ranges[token].high, low: options.ranges[token].low, close: series[token] } : null;
+    const replay = structure && bars ? replayStructure(bars, structure, index, mayTrade(token), rules?.maxHoldHours ?? null) : null;
+    let tracked: VirtualTrade | null = null;
+    let exitNote: { action: "sell" | "cover"; text: string } | null = null;
+    if (replay && position) {
+      const isShort = position.side === "short";
+      const entryIndex = position.openedAt === undefined ? -1 : index - Math.round((hourTime - position.openedAt) / 3600);
+      const trade = replay.openBefore;
+      if (trade && trade.opened === entryIndex && (trade.side === "short") === isShort) tracked = trade;
+      if (tracked && replay.exit) {
+        const { reason, price: exitPrice } = replay.exit;
+        const fill = isShort ? coverAll(token, position, exitPrice, reason, cost) : sellAll(token, position, exitPrice, reason, cost);
+        cash += isShort ? Math.max(0, shortValue(position, exitPrice) - fill.costUsd) : longProceeds(position, exitPrice, fill.costUsd);
+        delete positions[token];
+        fills.push(fill);
+        const verb = isShort ? "Covering" : "Selling";
+        exitNote = {
+          action: isShort ? "cover" : "sell",
+          text:
+            reason === "stop_loss"
+              ? `Stop loss hit: the ${isShort ? "short" : "long"}'s stop at ${formatPrice(tracked.stop)} (just beyond the sweep) was reached this hour. ${verb} everything at ${formatPrice(exitPrice)}.`
+              : reason === "take_profit"
+                ? `Take profit hit: ${formatPrice(tracked.takeProfit)} (${structure!.takeProfitR}R) was reached this hour. ${verb} everything there.`
+                : `Held for ${rules?.maxHoldHours} hours, the maximum. ${verb} at the close.`,
+        };
+        position = undefined;
+        tracked = null;
+      }
+    }
 
     if (position?.side === "short" && price >= (position.stopPrice ?? position.entryPrice) * (1 + (position.margin !== undefined ? leveredStop : stopDistance))) {
       const fill = coverAll(token, position, price, "stop_loss", cost);
@@ -403,19 +466,31 @@ export function runHour(
       }
     }
 
-    const signal = rules
-      ? evaluateRules(rules, window as number[], position ? (position.side === "short" ? "short" : true) : false, {
-          funding: options.funding?.[token]?.slice(Math.max(0, index - lookback), index + 1),
-          openInterest: options.openInterest?.[token]?.slice(Math.max(0, index - lookback), index + 1),
-        })
-      : decide(preset, window as number[], Boolean(position), position?.side === "short" ? "short" : "long");
+    const ruleInputs: RuleInputs = {
+      funding: options.funding?.[token]?.slice(Math.max(0, index - lookback), index + 1),
+      openInterest: options.openInterest?.[token]?.slice(Math.max(0, index - lookback), index + 1),
+    };
+    let signal = structure && rules
+      ? structureSignal(structure, rules, replay, tracked, window as number[], ruleInputs, position)
+      : rules
+        ? evaluateRules(rules, window as number[], position ? (position.side === "short" ? "short" : true) : false, ruleInputs)
+        : decide(preset, window as number[], Boolean(position), position?.side === "short" ? "short" : "long");
+
+    // A structure exit this hour: the decision is the exit, or the exit followed by the next trade's entry.
+    if (exitNote) {
+      if (signal.action === "hold") {
+        decisions.push({ token, action: exitNote.action, reasoning: exitNote.text, indicators: signal.indicators, ...(signal.checks ? { checks: signal.checks } : {}) });
+        continue;
+      }
+      signal = { ...signal, reasoning: `${exitNote.text} ${signal.reasoning}` };
+    }
 
     if (signal.checks) context.set(token, { ...context.get(token), checks: signal.checks, ...(signal.shortChecks ? { shortChecks: signal.shortChecks } : {}) });
 
     const wantsTrade = signal.action === "buy" || signal.action === "short" || ((signal.action === "sell" || signal.action === "cover") && position);
     const passed = wantsTrade ? options.veto?.get(token) : undefined;
     if (passed !== undefined) {
-      decisions.push({ token, action: "hold", reasoning: `${signal.reasoning} The AI co-pilot passed: ${passed}`, indicators: signal.indicators });
+      decisions.push({ token, action: exitNote?.action ?? "hold", reasoning: `${signal.reasoning} The AI co-pilot passed: ${passed}`, indicators: signal.indicators });
       continue;
     }
 
@@ -446,7 +521,7 @@ export function runHour(
       const share = sizing ? targetShare(window as number[]).share : maxShare;
       const notional = Math.min(cash, equityBefore * share);
       if (notional < 1) {
-        decisions.push({ token, action: "hold", reasoning: "Signal to short, but no cash left for the collateral. Holding." });
+        decisions.push({ token, action: exitNote?.action ?? "hold", reasoning: `${exitNote ? `${exitNote.text} ` : ""}Signal to short, but no cash left for the collateral. Holding.` });
         continue;
       }
       cash -= notional;
@@ -472,7 +547,7 @@ export function runHour(
       const share = sizing ? targetShare(window as number[]).share : maxShare;
       const notional = Math.min(cash, equityBefore * share);
       if (notional < 1) {
-        decisions.push({ token, action: "hold", reasoning: "Signal to buy, but no cash left. Holding." });
+        decisions.push({ token, action: exitNote?.action ?? "hold", reasoning: `${exitNote ? `${exitNote.text} ` : ""}Signal to buy, but no cash left. Holding.` });
         continue;
       }
       cash -= notional;
@@ -619,6 +694,124 @@ function findExtreme(
   return best?.token ?? null;
 }
 
+/**
+ * A structure agent's signal for one market this hour (AgentParams.structure), from the replay (structure.ts).
+ * Exits were handled before this in runHour. Holding: a hold that names the position's stop and take profit.
+ * Flat: the replay's entry at this hour's close, or a hold that says what the setup is waiting for. The trend
+ * filter's conditions at this hour are passed on for the decision log's details.
+ */
+function structureSignal(
+  setup: StructureSetup,
+  rules: Rules,
+  replay: StructureReplay | null,
+  tracked: VirtualTrade | null,
+  window: number[],
+  inputs: RuleInputs,
+  position: Position | undefined,
+): Signal {
+  if (!replay) return { action: "hold", reasoning: "No high and low for this hour yet, so the setup cannot be read. Waiting.", indicators: {} };
+  const filters = {
+    ...(rules.entry.conditions.length ? { checks: checkRuleGroup(rules.entry, window, inputs).values } : {}),
+    ...(rules.shortEntry?.conditions.length ? { shortChecks: checkRuleGroup(rules.shortEntry, window, inputs).values } : {}),
+  };
+  const price = window[window.length - 1];
+  if (position) {
+    const side = position.side === "short" ? "short" : "long";
+    return tracked
+      ? {
+          action: "hold",
+          reasoning: `Holding the ${side}: stop ${formatPrice(tracked.stop)}, take profit ${formatPrice(tracked.takeProfit)} (${setup.takeProfitR}R). Neither was reached this hour.`,
+          indicators: { stop: tracked.stop, takeProfit: tracked.takeProfit },
+          ...filters,
+        }
+      : { action: "hold", reasoning: `Holding the ${side} until its stop loss or the maximum holding time (its setup could not be read again).`, indicators: {}, ...filters };
+  }
+
+  const story = (side: Side, extreme: number, level: number) =>
+    side === "long"
+      ? `Swept the lows (down to ${formatPrice(extreme)}) and broke structure: closed at ${formatPrice(price)}, above the swing high ${formatPrice(level)}.`
+      : `Swept the highs (up to ${formatPrice(extreme)}) and broke structure: closed at ${formatPrice(price)}, below the swing low ${formatPrice(level)}.`;
+  const entry = replay.entry;
+  if (entry) {
+    return {
+      action: entry.side === "long" ? "buy" : "short",
+      reasoning: `${story(entry.side, entry.extreme, entry.level)} ${entry.side === "long" ? "Going long" : "Shorting"}: stop ${formatPrice(entry.stop)} (${formatChange(entry.stop / price - 1)}), take profit ${formatPrice(entry.takeProfit)} (${setup.takeProfitR}R).`,
+      indicators: { stop: entry.stop, takeProfit: entry.takeProfit },
+      ...filters,
+    };
+  }
+  const notes = replay.skipped.map((skip) => {
+    const stop = skip.extreme * (skip.side === "long" ? 1 - STOP_BUFFER : 1 + STOP_BUFFER);
+    return skip.why === "filter"
+      ? `${story(skip.side, skip.extreme, skip.level)} But not with the trend: no ${skip.side}.`
+      : `${story(skip.side, skip.extreme, skip.level)} But the stop would be ${((Math.abs(price - stop) / price) * 100).toFixed(1)}% away, outside 0.5% to 10%: no trade.`;
+  });
+  if (!notes.length) {
+    const { long, short } = replay.pending;
+    const hours = (at: number) => replay.at - at;
+    if (long) notes.push(`Long setup: swept the lows at ${formatPrice(long.extreme)} ${hours(long.at)} hours ago; waiting for a close above ${formatPrice(long.level)}.`);
+    if (short) notes.push(`Short setup: swept the highs at ${formatPrice(short.extreme)} ${hours(short.at)} hours ago; waiting for a close below ${formatPrice(short.level)}.`);
+    if (!long && !short) notes.push("Waiting for a sweep: no swing high or low taken out and reclaimed yet.");
+  }
+  return { action: "hold", reasoning: notes.join(" "), indicators: {}, ...filters };
+}
+
+/**
+ * The structure replay's trend filter for one market (structure.ts MayTrade): the agent's long or short rule group
+ * at bar t, on the closes up to t, and whether bar t has the history it needs (filterLookback closes, and a known
+ * volatility when sized). Memoised per closes array, because every hour replays hundreds of past bars and a
+ * backtest replays them again each hour; a group that reads funding or open interest is not memoised.
+ */
+const filterMemo = new WeakMap<readonly unknown[], Map<string, Map<number, boolean>>>();
+
+function structureFilter(
+  rules: Rules,
+  closes: (number | null)[],
+  filterLookback: number,
+  volatilityHours: number | null,
+  inputsAt: (t: number) => RuleInputs,
+): MayTrade {
+  let byKey = filterMemo.get(closes);
+  if (!byKey) filterMemo.set(closes, (byKey = new Map()));
+  const table = (key: string) => {
+    let values = byKey!.get(key);
+    if (!values) byKey!.set(key, (values = new Map()));
+    return values;
+  };
+  const cached = (key: string, t: number, compute: () => boolean, memo = true) => {
+    if (!memo) return compute();
+    const values = table(key);
+    const hit = values.get(t);
+    if (hit !== undefined) return hit;
+    const value = compute();
+    values.set(t, value);
+    return value;
+  };
+  const windowAt = (t: number) => closes.slice(t - filterLookback, t + 1) as number[];
+  const readyKey = `ready:${filterLookback}:${volatilityHours}`;
+  const usesInputs = (group: Rules["entry"]) => group.conditions.some((condition) => ["funding7d", "oiChange"].includes(condition.left.kind) || ["funding7d", "oiChange"].includes(condition.right.kind));
+  const groupKey = { long: `long:${filterLookback}:${JSON.stringify(rules.entry)}`, short: `short:${filterLookback}:${JSON.stringify(rules.shortEntry ?? null)}` };
+  return {
+    ready: (t) =>
+      cached(readyKey, t, () => {
+        if (t - filterLookback < 0) return false;
+        const window = closes.slice(t - filterLookback, t + 1);
+        if (window.some((value) => value == null)) return false;
+        return volatilityHours === null || realisedVolatility(window as number[], volatilityHours) > 0;
+      }),
+    allows: (t, side) => {
+      const group = side === "long" ? rules.entry : rules.shortEntry;
+      if (!group) return false;
+      if (!group.conditions.length) return true;
+      return cached(groupKey[side], t, () => checkRuleGroup(group, windowAt(t), inputsAt(t)).met, !usesInputs(group));
+    },
+  };
+}
+
+function formatPrice(value: number): string {
+  return `$${value >= 10 ? value.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : value.toPrecision(4)}`;
+}
+
 function coverAll(token: string, position: Position, price: number, reason: Fill["reason"], cost: number): Fill {
   const gross = position.quantity * price;
   return { token, side: "cover", quantity: position.quantity, price, costUsd: gross * cost, reason, entryPrice: position.entryPrice };
@@ -759,6 +952,8 @@ export function simulate(options: {
   openInterest?: Record<string, (number | null)[]>;
   /** Multiplies the cost per fill (see RunHourOptions.costScale). */
   costScale?: number;
+  /** Hourly highs and lows per token (structure agents, see RunHourOptions.ranges). */
+  ranges?: RunHourOptions["ranges"];
 }): SimulationResult {
   const tokens = Object.keys(options.series);
   const lastIndex = options.toIndex ?? options.series[tokens[0]].length - 1;
@@ -767,7 +962,7 @@ export function simulate(options: {
   const fills: (Fill & { index: number })[] = [];
 
   for (let index = options.fromIndex; index <= lastIndex; index++) {
-    const hour = runHour(state, options.params, options.series, index, options.times?.[index] ?? index * 3600, { funding: options.funding, openInterest: options.openInterest, costScale: options.costScale });
+    const hour = runHour(state, options.params, options.series, index, options.times?.[index] ?? index * 3600, { funding: options.funding, openInterest: options.openInterest, costScale: options.costScale, ranges: options.ranges });
     state = hour.state;
     fills.push(...hour.fills.map((fill) => ({ ...fill, index })));
     runs.push({ index, equity: hour.equity, cash: state.cash, decisions: hour.decisions });

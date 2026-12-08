@@ -257,6 +257,11 @@ export function evaluateRules(rules: Rules, window: number[], held: boolean | "s
   return { action: "hold", reasoning: `${hasPosition ? "Holding" : "Waiting"}. Not yet: ${result.missing}.`, indicators: {}, checks: result.values };
 }
 
+/** One group on its own (the structure setup's trend filter in engine.ts): same result as inside evaluateRules. */
+export function checkRuleGroup(group: RuleGroup, window: number[], inputs: RuleInputs = {}) {
+  return checkGroup(group, window, inputs);
+}
+
 /** Checks one group: whether it is met, the met conditions' text, the first unmet one, and every value. */
 function checkGroup(group: RuleGroup, window: number[], inputs: RuleInputs) {
   const checks = group.conditions.map((condition) => checkCondition(condition, window, inputs));

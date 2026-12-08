@@ -29,6 +29,8 @@ export type VerifyInput = {
   funding: Record<string, (number | null)[]>;
   /** Perps open interest per token and hour (Lab oiChange gate), aligned with series. */
   openInterest?: Record<string, (number | null)[]>;
+  /** Hourly highs and lows per token (Lab structure agents only, RunHourOptions.ranges), aligned with series. */
+  ranges?: Record<string, { high: (number | null)[]; low: (number | null)[] }>;
   startTs: number;
   /** Every hour the agent ran, oldest first, with what was recorded. Decisions carry co-pilot vetoes and the closes seen. */
   runs: { ts: number; equity: number; decisions?: Decision[] }[];
@@ -185,7 +187,12 @@ export function verifyAgent(input: VerifyInput): VerifyResult {
     // The co-pilot's "passed" verdicts, exactly as recorded for this hour.
     const passed = (run.decisions ?? []).filter((decision) => decision.ai?.verdict === "passed");
     const veto = passed.length ? new Map(passed.map((decision) => [decision.token, decision.ai!.reasoning])) : undefined;
-    const options = { funding: input.funding, ...(input.openInterest ? { openInterest: input.openInterest } : {}), ...(veto ? { veto } : {}) };
+    const options = {
+      funding: input.funding,
+      ...(input.openInterest ? { openInterest: input.openInterest } : {}),
+      ...(input.ranges ? { ranges: input.ranges } : {}),
+      ...(veto ? { veto } : {}),
+    };
     const recordedKeys = [...(recordedByHour.get(run.ts) ?? [])].sort();
     const version = versionAt(versions, run.ts);
     const params = version?.params ?? input.params;
