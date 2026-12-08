@@ -153,3 +153,12 @@ Skip: Owlwick (a paper desk on Lighter perps with "verify it", 13 followers, a c
 | 3 | Toll (@Tollxyz_), Vexthium (@VexthiumX), Vetoed (@Vetoedxyz) | Safety checks before an agent buys / an MCP gateway / a kill switch for agent wallets | MCP cross-links only | Tiny | Similar to QProof and Palisec, which are already done |
 
 Skip: HOODdailyTK (asks for paid placement; never suggest it again, owner 2026-11-25), L4VA (scam per the owner, 2026-11-25; never suggest it. Red flags found: a 2022 Cardano project moved to Robinhood Chain, a WL presale instead of a fair launch, and in Sept 2026 a KOL warned there was no audit, multisig or KYC and the team wanted paid upfront; older 2023 Cardano drama over a false "first AMM" claim), Gloam (privacy), perptools (a real-money venue, later), launchpads (tesoro, vibevibe, ripples), Priors (already DMed with no reply).
+
+## Round 5: X scan, posts 2026-12-02 to 12-08
+| Rank | Project | What | Zolva angle | Reach | Notes |
+|---|---|---|---|---|---|
+| 1 | **Folio** (@folio_market, 13.2K, DMs open, folio.market) | "True stock trading platform for tokenized equities": spot, tokenized perps, DCA, **run agents through one API**, follow the people behind each trade. Just partnered with Upon | Test a strategy on Zolva, then run it on Folio. Show Zolva agent records next to Folio traders. Or Folio's agent API as an execution venue later | High | Check their agent API docs before the DM |
+| 2 | **Stoa** (@StoaDex, 637, stoadex.com) | Swap router on Robinhood Chain and Elysium; **free price feed API** (`/api/v1/price?chain=robinhood&token=`; it already prices ZOLVA) | A free second price reference next to our on-chain closes (like the Octio pilot, with no token or cost). A best-route quote for live swaps later | Low to medium | Has $STOA; no token tie-in |
+| 3 | Merlon (@merlonfinance, 84) | Key-risk index for all 205 tokenized stocks: who can mint, pause or upgrade each one | An "issuer controls" line on our market pages | Low | Token just launched on Pons; watch first |
+| 4 | Sheriff (@SHERIFFOFN, 95, DMs closed, sheriffscan.xyz) | Fake stock-token checker | Fits our address-allowlist rule; cross-link only | Tiny | |
+Skip: RobinHub/RHDaily recaps (bios say "Collabs: t.me", likely paid; see the blocklist rule), HOODdailyTK (blocklisted), Nylum, LEPO, Corrupted Punks (NFT or meme), Recuper, Omnia, GPUfy (tiny, new tokens). Arcus stays ON HOLD (owner).
