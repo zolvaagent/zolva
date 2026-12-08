@@ -29,6 +29,24 @@
  *   Check (not selection): the same on two halves of the universe (HALF=a or HALF=b).
  *
  *   node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/research-portfolio-momentum.mts
+ *
+ * MODE=exits (2026-12-08, owner via the Lighter session: the live agent feels too slow, "terlalu jauh"; test a take
+ * profit, a trailing stop, a faster trend and a dip re-entry). Fixed before the first run.
+ * Rule: the P1 Vol Trend L+S sleeve (short only while 7 day funding >= 0, 15% stop from entry, daily resize at
+ * 25%), equal weight over the 6 Lighter markets (LIST=BTC,ETH,SOL,XRP,NEAR,ZEC), portfolio leverage 2x.
+ * Grid (one change at a time against the base):
+ *   trend   SMA 1200 h (base), 600 h, 400 h (same +-3% entry offsets, exit back through the SMA)
+ *   exit    none (base); take profit +15/+25/+40% from entry, selling all or half; trailing stop 8/12/20%
+ *           from the best close since entry
+ *   re-entry after a take profit or trail exit: "reset" = wait until price crosses back through the SMA and a new
+ *           signal fires; "dip" = re-enter the same side when price pulls back 10% from its best close since the
+ *           exit while still on the trend side of the SMA (for longs: the owner's dip long, only in an up trend)
+ *   size    vol target 20% (Research) and 40% (the live agent since 2026-12-08)
+ * Costs 0.05% a fill plus real funding; 2x costs as the check.
+ * Verdict per variant against the base at the same size: BETTER only if it passes the usual rule (positive in 4 of
+ * 6 years, worst drop under 30%, positive test 2024+, positive at 2x costs) AND has (a) a higher yearly compound
+ * with a worst drop no larger, or (b) a worst drop at least 3 points smaller with at least 90% of the base's yearly
+ * compound. Then it must keep that edge on the 19-coin universe (holdout, not used to choose).
  */
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -130,6 +148,78 @@ function volTrendReturns(c: Coin, shorts: boolean, cost: number): Float64Array {
     } else if (side !== 0 && i % 24 === 0 && Math.abs(size - wanted) > 0.25 * wanted) {
       out[i] -= Math.abs(size - wanted) * cost;
       size = wanted;
+    }
+  }
+  return out;
+}
+
+type ExitOpts = { sma: number; tp: { level: number; share: number } | null; trail: number | null; reentry: "reset" | "dip"; target: number };
+
+/** The P1 L+S sleeve with an optional take profit / trailing stop / faster trend / re-entry (MODE=exits). */
+function volTrendX(c: Coin, o: ExitOpts, cost: number): Float64Array {
+  const n = c.close.length;
+  const out = new Float64Array(n);
+  const sma = mean(c.close, o.sma);
+  const logr = new Float64Array(n).fill(NaN);
+  for (let i = 1; i < n; i++) if (c.live[i] && c.live[i - 1]) logr[i] = Math.log(c.close[i] / c.close[i - 1]);
+  const m1 = mean(logr, VOL_H);
+  const m2 = mean(logr.map((v) => v * v), VOL_H);
+  const f7 = mean(c.fund, 168);
+  let side = 0, size = 0, entry = 0, best = 0, mult = 1, tpDone = false;
+  let blocked = 0; // side that may not re-enter until reset or dip
+  let extreme = 0; // best close on the blocked side since the exit
+  for (let i = 1; i < n; i++) {
+    if (!c.live[i] || !c.live[i - 1]) {
+      if (side !== 0 && c.live[i - 1] && !c.live[i]) out[i] = -size * cost;
+      side = 0; size = 0; blocked = 0;
+      continue;
+    }
+    const price = c.close[i];
+    out[i] = side * size * (price / c.close[i - 1] - 1) - (side !== 0 ? side * size * c.fund[i] : 0);
+    const vol = Math.sqrt(Math.max(0, m2[i] - m1[i] * m1[i]) * 8760);
+    if (!Number.isFinite(sma[i]) || !(vol > 0)) continue;
+    const wanted = Math.min(1, o.target / vol);
+    const up = price > sma[i] * 1.03;
+    const down = price < sma[i] * 0.97;
+    const close = (reason: "regime" | "managed") => {
+      out[i] -= size * cost;
+      if (reason === "managed") { blocked = side; extreme = price; }
+      side = 0; size = 0;
+    };
+    if (side !== 0) {
+      best = side === 1 ? Math.max(best, price) : Math.min(best, price);
+      const gain = side * (price / entry - 1);
+      const regimeExit = side === 1 ? price < sma[i] : price > sma[i] || f7[i] < 0;
+      if (regimeExit || gain <= -0.15) close("regime");
+      else if (o.trail !== null && side * (price / best - 1) <= -o.trail) close("managed");
+      else if (o.tp && !tpDone && gain >= o.tp.level) {
+        if (o.tp.share >= 1) close("managed");
+        else { out[i] -= size * o.tp.share * cost; size *= 1 - o.tp.share; mult = 1 - o.tp.share; tpDone = true; }
+      }
+    }
+    // A blocked side clears on a reset (price back through the SMA) or, in dip mode, on a 10% pullback.
+    if (blocked !== 0) {
+      if (blocked === 1 ? price < sma[i] : price > sma[i]) blocked = 0;
+      else {
+        extreme = blocked === 1 ? Math.max(extreme, price) : Math.min(extreme, price);
+        if (o.reentry === "dip" && blocked * (price / extreme - 1) <= -0.1 && (blocked === 1 ? price > sma[i] : price < sma[i] && f7[i] >= 0)) {
+          out[i] -= wanted * cost;
+          side = blocked; size = wanted; entry = price; best = price; mult = 1; tpDone = false; blocked = 0;
+          continue;
+        }
+      }
+    }
+    if (side === 0) {
+      let target = 0;
+      if (up && blocked !== 1) target = 1;
+      else if (down && f7[i] >= 0 && blocked !== -1) target = -1;
+      if (target !== 0) {
+        out[i] -= wanted * cost;
+        side = target; size = wanted; entry = price; best = price; mult = 1; tpDone = false;
+      }
+    } else if (i % 24 === 0 && Math.abs(size - wanted * mult) > 0.25 * wanted * mult) {
+      out[i] -= Math.abs(size - wanted * mult) * cost;
+      size = wanted * mult;
     }
   }
   return out;
@@ -248,6 +338,39 @@ async function main() {
     }
     return out;
   };
+  if (process.env.MODE === "exits") {
+    const book = (o: ExitOpts, cost: number) => {
+      const sleeves = data.map((c) => volTrendX(c, o, cost));
+      const out = new Float64Array(hours.length);
+      for (let i = 0; i < hours.length; i++) {
+        let sum = 0, count = 0;
+        for (let j = 0; j < data.length; j++) if (data[j].live[i]) { sum += sleeves[j][i]; count++; }
+        out[i] = count ? sum / count : 0;
+      }
+      return out;
+    };
+    const variants: { name: string; o: Omit<ExitOpts, "target"> }[] = [];
+    for (const sma of [1200, 600, 400]) variants.push({ name: `trend ${sma}h`, o: { sma, tp: null, trail: null, reentry: "reset" } });
+    for (const reentry of ["reset", "dip"] as const) {
+      for (const level of [0.15, 0.25, 0.4]) for (const share of [1, 0.5]) variants.push({ name: `TP +${level * 100}% ${share === 1 ? "all" : "half"} ${reentry}`, o: { sma: 1200, tp: { level, share }, trail: null, reentry } });
+      for (const trail of [0.08, 0.12, 0.2]) variants.push({ name: `trail ${trail * 100}% ${reentry}`, o: { sma: 1200, tp: null, trail, reentry } });
+    }
+    const passes = (s: Stats, s2: Stats) => s.years.filter((v) => v > 0).length >= 4 && s.drop < 0.3 && s.testRet > 0 && s2.total > 0;
+    for (const target of [0.2, 0.4]) {
+      console.log(`\nVol target ${target * 100}%, portfolio 2x:`);
+      let base: Stats | null = null;
+      for (const v of variants) {
+        const o = { ...v.o, target };
+        const s = leveraged(book(o, COST), 2, hours);
+        const s2 = leveraged(book(o, COST * 2), 2, hours);
+        base ??= s;
+        const ok = passes(s, s2);
+        const better = v.name !== "trend 1200h" && ok && ((s.cagr > base.cagr && s.drop <= base.drop) || (s.drop <= base.drop - 0.03 && s.cagr >= 0.9 * base.cagr));
+        console.log(`${line(v.name, s, s2)}${v.name === "trend 1200h" ? "  (base)" : better ? "  BETTER" : ""}`);
+      }
+    }
+    return;
+  }
   console.log("P1 Vol Trend portfolio (judged directly):");
   for (const shorts of [false, true]) {
     const base = portfolio(shorts, COST);
