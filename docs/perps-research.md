@@ -1138,3 +1138,28 @@ graduation; 7 day window; graduation priced at the curve's last minute, post-gra
 - Next, if the owner wants it: a NEW pre-registered forward test, DEX paid <= 90 min + v3 moonbag (v4 hold beside it),
   launches from 2026-11-27, at least 14 days and 50 trades, gate: mean > 0 at 2x costs and without the best trade.
   Design for the supervised loop: docs/trench-self-improvement-design.md.
+
+## Vol Trend portfolio: take profit, trailing stop, faster trend, dip re-entry (2026-12-08): no variant is better
+Owner via the Lighter session: the live agent feels too slow. `MODE=exits` in scripts/research-portfolio-momentum.mts,
+pre-registered in f118394; 6 Lighter markets, L+S, portfolio 2x, 0.05% a fill plus real funding, 2021 to now.
+| Vol target 20% (Research) | yearly | worst drop | 2x costs | | Vol target 40% (live since 12-08) | yearly | worst drop | pass |
+|---|---|---|---|---|---|---|---|---|
+| **base (SMA 1200h, no TP)** | **+46%** | **20%** | +44% | | base | +95% | **38%** | **fail** |
+| SMA 600h / 400h | +44% / +43% | 19% / 20% | | | SMA 600h / 400h | +90% / +87% | 36% | fail |
+| TP +25% half, reset | +36% | 13% | +34% | | TP +25% half, reset | +74% | 26% | pass |
+| TP +40% all, dip | +45% | 20% | +43% | | TP +25% all, dip | +81% | 30% | pass (at the limit) |
+| trail 20%, reset | +39% | 15% | +37% | | trail 20%, reset | +78% | 29% | pass |
+| trail 8%, reset | +21% | 12% | +20% | | trail 8%, dip | +52% | 22% | pass |
+| TP +15% all, reset | +14% | 13% | +13% | | TP +15% all, reset | +27% | 22% | pass |
+Full grid: 21 variants per size, all printed by the script.
+- By the pre-registered rule nothing is BETTER: no variant beats the base's yearly return at the same drop, and none
+  cuts the drop by 3+ points while keeping 90% of the return. Take profits and trailing stops cut the drop, but cut
+  the return more; tight ones (+15%, 8%) cost half or more of the return. Trend 600h / 400h: same drop, a little less
+  return. The dip re-entry (the owner's "dip long only in an up trend") is what keeps TP/trail variants close to the
+  base; it does not beat it.
+- The trend rule earns from long holds; selling winners early is what costs it. "Too slow" is the price of the edge.
+- **The live agent's change to a 40% vol target is outside the tested rule**: at 40% the base's worst drop is 38%
+  (fails the 30% limit), which also sits beyond the live pause at 25% from peak. At 40%, adding a take profit or a
+  trail brings the drop back under 30%, but that is the same as holding less, and 20% without any exit does better
+  per point of drop (+46% / 20%).
+- No 19-coin holdout run: the rule asks for it only for a BETTER variant.
