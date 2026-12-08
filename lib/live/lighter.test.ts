@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { attributeFills, checkFill, clientOrderIndex, drawdownPause, engineStateFromLighter, lighterOrderFor, limitPortfolioOrder, marginFractionFor, parseAccount, parseMarket, planOrder, reconcile, type LighterMarket } from "./lighter";
+import { attributeFills, checkFill, clientOrderIndex, drawdownPause, engineStateFromLighter, fillPricesByTx, lighterOrderFor, limitPortfolioOrder, marginFractionFor, parseAccount, parseMarket, planOrder, reconcile, type LighterMarket } from "./lighter";
 import { equityAt } from "../engine/engine";
 
 // Trimmed real bodies from api.rh.lighter.xyz on 2026-11-15.
@@ -241,5 +241,26 @@ describe("settling an hour's orders from one account read", () => {
     expect(result[0]).toEqual({ status: "filled", filledBase: 0.6 });
     expect(result[1].status).toBe("partial");
     expect(result[1].filledBase).toBeCloseTo(0.4, 12);
+  });
+});
+
+describe("fillPricesByTx", () => {
+  it("averages each wanted transaction's trades by size and ignores the rest", () => {
+    const body = { trades: [
+      { tx_hash: "AA", size: "1", price: "10" },
+      { tx_hash: "aa", size: "3", price: "14" },
+      { tx_hash: "bb", size: "2", price: "5" },
+      { tx_hash: "cc", size: "0", price: "9" },
+    ] };
+    const prices = fillPricesByTx(body, ["aa", "cc", "dd"]);
+    expect(prices.get("aa")).toBeCloseTo(13, 12);
+    expect(prices.has("bb")).toBe(false);
+    expect(prices.has("cc")).toBe(false);
+    expect(prices.has("dd")).toBe(false);
+  });
+
+  it("returns nothing for an unexpected body", () => {
+    expect(fillPricesByTx(null, ["aa"]).size).toBe(0);
+    expect(fillPricesByTx({ code: 500 }, ["aa"]).size).toBe(0);
   });
 });
