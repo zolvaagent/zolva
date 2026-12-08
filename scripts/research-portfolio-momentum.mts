@@ -47,6 +47,22 @@
  * 6 years, worst drop under 30%, positive test 2024+, positive at 2x costs) AND has (a) a higher yearly compound
  * with a worst drop no larger, or (b) a worst drop at least 3 points smaller with at least 90% of the base's yearly
  * compound. Then it must keep that edge on the 19-coin universe (holdout, not used to choose).
+ *
+ * MODE=regime (2026-12-08, owner: "saya lebih butuh agent yang adaptive" -> "ganti gaya sesuai market"). Fixed before
+ * the first run. Per coin and hour a regime is read from data up to that hour:
+ *   CRASH  30 day realised volatility above k x its own average over the past year (k = 1.5, or off): be flat.
+ *   TREND  price at least 3% from its SMA(1200 h) AND the SMA moved at least s over the last 168 h in the same
+ *          direction (s = 0.5% or 1%): run the Vol Trend L+S rule (entry at +-3%, exit back through the SMA, shorts
+ *          only while 7 day funding >= 0, 15% stop).
+ *   RANGE  everything else: mean reversion on z = (price - 72 h mean) / 72 h deviation: long at z <= -Z, short at
+ *          z >= +Z (Z = 2 or 2.5), exit when z crosses 0, 4% stop, 72 h max hold.
+ *   A regime change closes a position opened under the other regime (its cost is charged; flips are counted).
+ *   Size in every regime: vol target (20% or 40%), at most 1x per sleeve; portfolio leverage 2x; equal weight.
+ * Grid: s x k x Z = 8 classifiers. Choice on the 6 Lighter markets by the best ratio of yearly compound to worst drop
+ * over 2021-2023 (training); report 2024+ (test) and all years. PASS only if the chosen classifier: passes the usual
+ * rule (4 of 6 years up, worst drop under 30%, positive test, positive at 2x costs), beats Vol Trend alone at the
+ * same vol target on yearly compound / worst drop over all years, and does both again on each half of the 19-coin
+ * universe (HALF=a and HALF=b; not used for the choice).
  */
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -225,6 +241,85 @@ function volTrendX(c: Coin, o: ExitOpts, cost: number): Float64Array {
   return out;
 }
 
+type RegimeOpts = { slope: number; crashK: number | null; z: number; target: number };
+
+/** Regime switching sleeve (MODE=regime): CRASH flat, TREND Vol Trend L+S, RANGE mean reversion. */
+function volRegime(c: Coin, o: RegimeOpts, cost: number, flips: { n: number }): Float64Array {
+  const n = c.close.length;
+  const out = new Float64Array(n);
+  const sma = mean(c.close, SMA_H);
+  const logr = new Float64Array(n).fill(NaN);
+  for (let i = 1; i < n; i++) if (c.live[i] && c.live[i - 1]) logr[i] = Math.log(c.close[i] / c.close[i - 1]);
+  const m1 = mean(logr, VOL_H);
+  const m2 = mean(logr.map((v) => v * v), VOL_H);
+  const vol = m1.map((m, i) => Math.sqrt(Math.max(0, m2[i] - m * m) * 8760));
+  const volAvg = mean(vol, 8760);
+  const f7 = mean(c.fund, 168);
+  const mean72 = mean(c.close, 72);
+  const sq72 = mean(c.close.map((v) => v * v), 72);
+  let side = 0, size = 0, entry = 0, opened = 0;
+  let mode: "trend" | "range" | null = null;
+  let trendSide = 0; // Vol Trend hysteresis, tracked in every regime
+  let lastRegime = "";
+  for (let i = 1; i < n; i++) {
+    if (!c.live[i] || !c.live[i - 1]) {
+      if (side !== 0 && c.live[i - 1] && !c.live[i]) out[i] = -size * cost;
+      side = 0; size = 0; mode = null;
+      continue;
+    }
+    const price = c.close[i];
+    out[i] = side * size * (price / c.close[i - 1] - 1) - (side !== 0 ? side * size * c.fund[i] : 0);
+    if (!Number.isFinite(sma[i]) || !(vol[i] > 0) || i < 168 || !Number.isFinite(sma[i - 168])) continue;
+    const wanted = Math.min(1, o.target / vol[i]);
+    if (trendSide === 1 && price < sma[i]) trendSide = 0;
+    if (trendSide === -1 && (price > sma[i] || f7[i] < 0)) trendSide = 0;
+    if (trendSide === 0) {
+      if (price > sma[i] * 1.03) trendSide = 1;
+      else if (price < sma[i] * 0.97 && f7[i] >= 0) trendSide = -1;
+    }
+    const slope = sma[i] / sma[i - 168] - 1;
+    const crash = o.crashK !== null && Number.isFinite(volAvg[i]) && vol[i] > o.crashK * volAvg[i];
+    const trend = Math.abs(price / sma[i] - 1) >= 0.03 && Math.abs(slope) >= o.slope && Math.sign(slope) === Math.sign(price - sma[i]);
+    const regime = crash ? "crash" : trend ? "trend" : "range";
+    if (regime !== lastRegime && lastRegime !== "") flips.n++;
+    lastRegime = regime;
+    const flat = () => {
+      out[i] -= size * cost;
+      side = 0;
+      size = 0;
+      mode = null;
+    };
+    // A position opened under another regime is closed when the regime changes.
+    if (side !== 0 && (regime === "crash" || (mode === "trend" && regime !== "trend") || (mode === "range" && regime !== "range"))) flat();
+    if (side !== 0 && mode === "trend" && (side * (price / entry - 1) <= -0.15 || trendSide !== side)) flat();
+    const sd = Math.sqrt(Math.max(0, sq72[i] - mean72[i] * mean72[i]));
+    const z = sd > 0 ? (price - mean72[i]) / sd : 0;
+    if (side !== 0 && mode === "range" && (side * (price / entry - 1) <= -0.04 || i - opened >= 72 || (side === 1 ? z >= 0 : z <= 0))) flat();
+    if (side === 0 && regime === "trend" && trendSide !== 0) {
+      out[i] -= wanted * cost;
+      side = trendSide;
+      size = wanted;
+      entry = price;
+      opened = i;
+      mode = "trend";
+    } else if (side === 0 && regime === "range" && Number.isFinite(z)) {
+      const want = z <= -o.z ? 1 : z >= o.z ? -1 : 0;
+      if (want !== 0) {
+        out[i] -= wanted * cost;
+        side = want;
+        size = wanted;
+        entry = price;
+        opened = i;
+        mode = "range";
+      }
+    } else if (side !== 0 && mode === "trend" && i % 24 === 0 && Math.abs(size - wanted) > 0.25 * wanted) {
+      out[i] -= Math.abs(size - wanted) * cost;
+      size = wanted;
+    }
+  }
+  return out;
+}
+
 type Weights = (i: number) => Map<number, number>;
 
 /** Cross-sectional momentum: returns the portfolio's hourly return directly. */
@@ -338,6 +433,43 @@ async function main() {
     }
     return out;
   };
+  if (process.env.MODE === "regime") {
+    const book = (f: (c: Coin) => Float64Array) => {
+      const sleeves = data.map(f);
+      const out = new Float64Array(hours.length);
+      for (let i = 0; i < hours.length; i++) {
+        let sum = 0, count = 0;
+        for (let j = 0; j < data.length; j++) if (data[j].live[i]) { sum += sleeves[j][i]; count++; }
+        out[i] = count ? sum / count : 0;
+      }
+      return out;
+    };
+    const passesRule = (s: Stats, s2: Stats) => s.years.filter((v) => v > 0).length >= 4 && s.drop < 0.3 && s.testRet > 0 && s2.total > 0;
+    const ratio = (s: Stats) => (s.drop > 0 ? s.cagr / s.drop : Infinity);
+    for (const target of [0.2, 0.4]) {
+      const vtOpts: ExitOpts = { sma: 1200, tp: null, trail: null, reentry: "reset", target };
+      const vt = leveraged(book((c) => volTrendX(c, vtOpts, COST)), 2, hours);
+      const vt2 = leveraged(book((c) => volTrendX(c, vtOpts, COST * 2)), 2, hours);
+      console.log(`\nVol target ${target * 100}%, portfolio 2x. Vol Trend alone:`);
+      console.log(`${line("Vol Trend L+S", vt, vt2)}  ratio ${ratio(vt).toFixed(2)}`);
+      const rows: { name: string; s: Stats; s2: Stats; flips: number; trainRatio: number }[] = [];
+      for (const slope of [0.005, 0.01]) for (const crashK of [null, 1.5]) for (const z of [2, 2.5]) {
+        const o: RegimeOpts = { slope, crashK, z, target };
+        const flips = { n: 0 };
+        const s = leveraged(book((c) => volRegime(c, o, COST, flips)), 2, hours);
+        const s2 = leveraged(book((c) => volRegime(c, o, COST * 2, { n: 0 })), 2, hours);
+        // Training (2020-10-15 to 2023-12-31, about 3.2 years): yearly compound over worst drop.
+        const trainCagr = Math.pow(Math.max(0, 1 + s.trainRet), 1 / 3.2) - 1;
+        rows.push({ name: `slope ${slope * 100}% crash ${crashK ?? "off"} z ${z}`, s, s2, flips: flips.n, trainRatio: s.trainDrop > 0 ? trainCagr / s.trainDrop : 0 });
+      }
+      rows.sort((a, b) => b.trainRatio - a.trainRatio);
+      for (const r of rows) console.log(`${line(r.name, r.s, r.s2)}  ratio ${ratio(r.s).toFixed(2)}  train ratio ${r.trainRatio.toFixed(2)}  flips ${(r.flips / data.length / 6).toFixed(0)}/coin/yr`);
+      const pick = rows[0];
+      const ok = passesRule(pick.s, pick.s2) && ratio(pick.s) > ratio(vt);
+      console.log(`  CHOSEN (best training ratio): ${pick.name} -> ${ok ? "passes and beats Vol Trend per point of drop; check both halves" : "NO-GO (fails the rule or does not beat Vol Trend per point of drop)"}`);
+    }
+    return;
+  }
   if (process.env.MODE === "exits") {
     const book = (o: ExitOpts, cost: number) => {
       const sleeves = data.map((c) => volTrendX(c, o, cost));
