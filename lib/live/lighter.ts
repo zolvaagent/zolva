@@ -169,6 +169,30 @@ export function attributeFills(orders: SentOrder[], sizeBefore: Map<string, numb
 }
 
 /** Lighter's client order index: unique per account across markets, at most 2^48 - 1. Milliseconds fit for millennia. */
+/**
+ * The average price each order really filled at, from Lighter's trade list for the account
+ * (`/api/v1/trades?account_index=…`). A market order can fill against several resting orders, so one
+ * transaction may have several trades: the price is their size-weighted average. Only transactions in
+ * `txHashes` are returned; a hash with no trade yet (Lighter has not listed it) is simply missing.
+ */
+export function fillPricesByTx(body: unknown, txHashes: string[]): Map<string, number> {
+  const wanted = new Set(txHashes.map((hash) => hash.toLowerCase()));
+  const totals = new Map<string, { size: number; quote: number }>();
+  const trades = (body as { trades?: unknown } | null)?.trades;
+  if (!Array.isArray(trades)) return new Map();
+  for (const trade of trades as Record<string, unknown>[]) {
+    const hash = typeof trade.tx_hash === "string" ? trade.tx_hash.toLowerCase() : "";
+    const size = Number(trade.size);
+    const price = Number(trade.price);
+    if (!wanted.has(hash) || !(size > 0) || !(price > 0)) continue;
+    const total = totals.get(hash) ?? { size: 0, quote: 0 };
+    total.size += size;
+    total.quote += size * price;
+    totals.set(hash, total);
+  }
+  return new Map([...totals].map(([hash, total]) => [hash, total.quote / total.size]));
+}
+
 export function clientOrderIndex(nowMs: number): number {
   return Math.floor(nowMs) % 2 ** 48;
 }

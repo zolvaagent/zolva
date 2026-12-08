@@ -4,10 +4,12 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 
 import { planAgentHours, type AgentRow, type PositionRow } from "../agents/plan.ts";
 import { getMarket, RUNNER_MARKET_HOURS, type Market } from "../data/market.ts";
+import { LIGHTER_API } from "../prices/lighter.ts";
 import {
   attributeFills,
   drawdownPause,
   engineStateFromLighter,
+  fillPricesByTx,
   lighterOrderFor,
   limitPortfolioOrder,
   parseAccount,
@@ -50,8 +52,12 @@ export type PerpsLiveResult = {
   durationMs?: number;
 };
 
-/** market: the tick's one shared load (loadRunnerMarket); alone the runner reads the prices directly. */
-export type RunnerOptions = { sleep?: (ms: number) => Promise<void>; now?: () => number; market?: () => Promise<Market> };
+/**
+ * market: the tick's one shared load (loadRunnerMarket); alone the runner reads the prices directly.
+ * readTrades: Lighter's public trade list for an account (tests fake it).
+ */
+export type RunnerOptions = { sleep?: (ms: number) => Promise<void>; now?: () => number; market?: () => Promise<Market>; readTrades?: ReadTrades };
+type ReadTrades = (accountIndex: number) => Promise<unknown>;
 
 type Settings = { enabled: boolean; daily_volume_usd: number; max_slippage_bps: number };
 type LighterAgent = AgentRow & { owner: string; lighter_account_index: number };
@@ -63,12 +69,21 @@ const INTERNAL = "https://zolva-lighter.internal";
 /** After sending an hour's orders: look for their fills up to 4 times, 1.5 s apart (6 s for all, not per order). */
 const SETTLE_TRIES = 4;
 const SETTLE_WAIT_MS = 1500;
+/** Trades read once per hour to price its fills: an hour has at most a dozen orders, a few trades each. */
+const FILL_TRADES_LIMIT = 100;
+
+/** Lighter's public trade list for one account, newest first. Reads are not location-checked by Lighter. */
+const readLighterTrades: ReadTrades = async (accountIndex) => {
+  const response = await fetch(`${LIGHTER_API}/trades?account_index=${accountIndex}&sort_by=timestamp&sort_dir=desc&limit=${FILL_TRADES_LIMIT}`, { signal: AbortSignal.timeout(10_000) });
+  if (!response.ok) throw new Error(`Lighter trades ${response.status}`);
+  return response.json();
+};
 
 export async function runLighterAgents(db: SupabaseClient, lighter: LighterBinding | null, internalToken: string | null, options: RunnerOptions = {}): Promise<PerpsLiveResult> {
   const now = options.now ?? Date.now;
   const started = now();
   const loadMarket = options.market ?? (() => getMarket(db, { perps: true, hours: RUNNER_MARKET_HOURS, fresh: true }));
-  const result = await runAll(db, lighter, internalToken, options.sleep ?? ((ms) => new Promise((resolve) => setTimeout(resolve, ms))), loadMarket);
+  const result = await runAll(db, lighter, internalToken, options.sleep ?? ((ms) => new Promise((resolve) => setTimeout(resolve, ms))), loadMarket, options.readTrades ?? readLighterTrades);
   return { ...result, durationMs: now() - started };
 }
 
@@ -78,6 +93,7 @@ async function runAll(
   internalToken: string | null,
   sleep: (ms: number) => Promise<void>,
   loadMarket: () => Promise<Market>,
+  readTrades: ReadTrades,
 ): Promise<PerpsLiveResult> {
   const result: PerpsLiveResult = { enabled: false, note: null, agents: 0, orders: [], paused: [], failed: [] };
   const { data: settings, error: settingsError } = await db.from("live_settings").select("enabled, daily_volume_usd, max_slippage_bps").eq("id", 1).single<Settings>();
@@ -267,6 +283,10 @@ async function runAll(
             settled = attributeFills(sentOrders.map((o) => ({ token: o.fill.token_address, side: o.side, plannedBase: o.plannedBase })), sizeBefore, sizeAfter);
             if (settled.every((fill) => fill.status === "filled")) break;
           }
+          // The price each order really filled at, from Lighter's trade list. If the list cannot be read or
+          // does not show an order yet, that order is recorded at the price the agent decided on.
+          const hashes = sentOrders.flatMap((order, i) => (order.txHash && settled[i].status !== "none" ? [order.txHash] : []));
+          const fillPrices = hashes.length ? await readTrades(accountIndex).then((body) => fillPricesByTx(body, hashes)).catch(() => new Map<string, number>()) : new Map<string, number>();
           for (const [i, order] of sentOrders.entries()) {
             const fill = settled[i];
             const line = result.orders[order.resultIndex];
@@ -275,7 +295,7 @@ async function runAll(
               Object.assign(line, { status: "unconfirmed", detail: "accepted, fill not seen yet" });
               continue;
             }
-            const { error } = await db.rpc("apply_lighter_fill", { p_execution_id: order.executionId, p_lighter_tx_hash: order.txHash, p_side: order.fill.side, p_filled_base: fill.filledBase, p_price: order.fill.price });
+            const { error } = await db.rpc("apply_lighter_fill", { p_execution_id: order.executionId, p_lighter_tx_hash: order.txHash, p_side: order.fill.side, p_filled_base: fill.filledBase, p_price: (order.txHash && fillPrices.get(order.txHash)) || order.fill.price });
             if (error) {
               // Keep going: the other fills still get recorded, and the sync below follows Lighter anyway.
               result.failed.push({ agentId: agent.id, error: `Recording the fill failed (tx ${order.txHash}): ${error.message}` });

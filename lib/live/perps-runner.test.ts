@@ -109,11 +109,12 @@ function fakeLighter(position: { size: number; avgEntryPrice: number } | null = 
   return { binding, requests };
 }
 
-/** No real waiting in tests: count the settle waits instead. */
-const noSleep = () => {
+/** No real waiting in tests: count the settle waits instead. Lighter's trade list is empty unless given. */
+const noSleep = (readTrades: (accountIndex: number) => Promise<unknown> = async () => ({ trades: [] })) => {
   const waits: number[] = [];
-  return { waits, options: { sleep: async (ms: number) => void waits.push(ms) } };
+  return { waits, options: { sleep: async (ms: number) => void waits.push(ms), readTrades } };
 };
+const TX = "abcdef0123456789abcdef0123456789abcdef01";
 
 describe("perps live runner (Lighter)", () => {
   beforeEach(() => vi.useRealTimers());
@@ -153,6 +154,29 @@ describe("perps live runner (Lighter)", () => {
     expect(execution).toMatchObject({ venue: "lighter", side: "buy", reduce_only: false, decided_ts: new Date(1_002 * 3600 * 1000).toISOString() });
     // The hour's value is Lighter's own account value.
     expect((calls.find((c) => c.rpc === "apply_agent_hour")!.args as Record<string, unknown>).p_equity).toBe(50);
+  });
+
+  it("records the fill at Lighter's size-weighted average trade price for the order's transaction", async () => {
+    const { db, calls } = fakeDb();
+    const { binding } = fakeLighter();
+    const asked: number[] = [];
+    const trades = { trades: [
+      { tx_hash: TX.toUpperCase(), size: "0.1", price: "111" },
+      { tx_hash: TX, size: "0.3", price: "113" },
+      { tx_hash: "someone-else", size: "5", price: "1" },
+    ] };
+    await runLighterAgents(db, binding, "t", noSleep(async (index) => (asked.push(index), trades)).options);
+    expect(asked).toEqual([77]);
+    const fill = calls.find((c) => c.rpc === "apply_lighter_fill")!.args as Record<string, unknown>;
+    expect(fill.p_price).toBeCloseTo((0.1 * 111 + 0.3 * 113) / 0.4, 9);
+  });
+
+  it("falls back to the decision price when Lighter's trade list cannot be read", async () => {
+    const { db, calls } = fakeDb();
+    const { binding } = fakeLighter();
+    const result = await runLighterAgents(db, binding, "t", noSleep(async () => { throw new Error("Lighter trades 503"); }).options);
+    expect(result.failed).toEqual([]);
+    expect((calls.find((c) => c.rpc === "apply_lighter_fill")!.args as Record<string, unknown>).p_price).toBe(110);
   });
 
   it("leaves an accepted order that never fills as submitted, records no fill, and stops looking after 4 reads", async () => {
