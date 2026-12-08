@@ -38,6 +38,14 @@ const commit = (hash: string) => ({
 
 export const DEVLOG: DevlogEntry[] = [
   {
+    id: "2026-12-08-proof-page-differing-hours",
+    date: "2026-12-08",
+    area: "Agents",
+    title: "Proof pages list the hours that do not match",
+    body: "When a paper agent's replay differs from its record, the proof page now lists the most recent differing hours (up to 20), each with what differed: the trades or the value. Today every one of the 63 checked agents matches, so no list shows yet. Proof pages of private agents now say plainly that the replay covers published agents only. And if writing a new agent's fingerprint on Robinhood Chain fails when it is made, the hourly job now sends it.",
+    sources: [commit("42381c0"), { label: "Methodology", href: "/docs/methodology#replay-paper" }],
+  },
+  {
     id: "2026-12-07-fingerprint-on-chain",
     date: "2026-12-07",
     area: "Agents",
