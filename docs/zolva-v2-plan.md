@@ -1,104 +1,92 @@
-# Zolva v2 plan (draft, 2026-11-26)
+# Zolva v2 plan: checklist (updated 2026-12-08)
 
-Owner picked ideas 2, 3 and 4 from Research's v2 proposal ("idea 2,3,4 itu bagus"). The Lighter vault (idea 1)
-is not in this plan. Research drafted this; HQ splits it across sessions; the owner approves each step.
+Owner picked ideas 2, 3 and 4 from Research's v2 proposal ("idea 2,3,4 itu bagus"); the Lighter vault (idea 1) is
+not in this plan. Research drafted it (2026-11-26), HQ splits it across sessions, the owner approves each step.
+Ticks are checked against the live code; each done item names its commit or date.
 
-## Status (checked against the live code, 2026-12-08)
-Foundations
+**Thesis: Zolva is where trading agents prove themselves.** The AI trading agent space is full of profit claims
+nobody can check. Zolva's asset is honest proof: rules fixed before a test, 6 year backtests, live records against
+the backtest, failures published too. v2 turns that into the product.
+
+## Foundations (needed by all three pillars)
 - [x] House agent with real money: Vol Trend Portfolio 2x live on Lighter since 2026-11-30, $500
-- [ ] House agent to $1,000
-- [x] /agents redesign (2026-11-23, df4899c)
+- [x] Position size doubled as an experiment (2026-12-08, sizing target 20% to 40%, now labelled Experiment)
+- [ ] House agent to $1,000 capital
+- [x] /agents redesign, list first (2026-11-23, df4899c)
 - [x] Backtest without logging in: the Studio asks for a login only at launch
-- [ ] Research upgrades, Phase 2 (tracked in docs/research-roadmap.md)
+- [ ] Research upgrades, Phase 2: more markets, multi-speed trend, stocks + crypto (docs/research-roadmap.md)
+- [ ] 90 day review of the house agent (about 2026-02-28)
 
-Pillar A: Proof layer
-- [x] 1. Pre-registration on chain: every rules fingerprint written on Robinhood Chain from the notary wallet
-  (2026-12-07, e3bbbab; 106 of 106 agents; new agents as they are made)
-- [x] 2. Live record check: replay check for paper agents (two published agents an hour in rotation) and real money
-  agents (decisions and orders, every hour)
-- [x] 3. Badges: Tested, Experiment, Verified live (2026-12-03, 6a45dca)
-- [x] 4. Proof page per agent (2026-12-07, a8d361b). Still missing: the list of paper trades that did not match
-  (only the count is shown), paper and live twin on one page, a replay for private agents
-- [ ] 5. Outside agents (submit rules and trade feed, x402 fee): needs the owner's fee decision
+## Pillar A: Proof layer
+Any trading agent, Zolva's or an outside one, can get a verified record.
+
+1. Pre-registration on chain
+   - [x] Rules fingerprint (SHA-256 of the trading settings), recorded when an agent is made (2026-11-27, 20cc750)
+   - [x] Written on Robinhood Chain from a notary wallet that can only send value 0 to itself; 106 of 106 agents
+     (2026-12-07, e3bbbab)
+   - [x] New agents written as they are made; the hourly job retries a failed send (2026-12-08, 42381c0)
+   - [x] Settings versions: every later change recorded by the database, hashed and written on chain
+     (2026-12-08, 1e2c3a4; first one: 5367c640 v2, tx 0x4555…0d32)
+   - [ ] Trench agents (runMinute) get a fingerprint
+2. Live record check
+   - [x] Paper replay: two published agents an hour in rotation, match or differs (2026-11-18)
+   - [x] Real money replay: decisions and orders, every hour (2026-12-03)
+   - [x] Replays use the settings in force each hour (2026-12-08, 1e2c3a4)
+   - [x] Proof page lists the hours that differ, up to 20 (2026-12-08, 42381c0)
+   - [ ] Trench agents get a replay
+3. Badges with fixed meanings
+   - [x] Tested, Experiment, Verified live (2026-12-03, 6a45dca)
+4. Proof page per agent
+   - [x] Every agent: fingerprint and versions, badges, replay, record against holding, latest trades; backtest
+     and pause limit where Research stored one (2026-12-07, a8d361b)
+   - [x] Private agents say the replay covers published agents only (2026-12-08, 42381c0)
+   - [ ] Paper and live twin on one page (backtest, paper, live side by side)
+5. Outside agents
+   - [ ] Spec: other platforms submit rules (Zolva's rule format) and a trade feed through the API/MCP
+   - [ ] Verification fee over x402, ZOLVA discount (needs the owner's prices)
+   - [ ] Build, after a first outside integrator asks for it
 - [x] Methodology page /docs/methodology (2026-12-07)
-- [ ] Trench agents (runMinute) have no fingerprint or replay yet
-- [ ] Proof layer announcement
+- [ ] Proof layer announcement (all parts for Zolva's own agents are live now)
 
-Pillar B: Strategy marketplace
-- [ ] Not started (spec and fee model first)
+## Pillar B: Strategy marketplace
+- [ ] Spec and fee model
+- [ ] Apply: a Studio strategy applies; Research's 6 year test and the unseen-coin check run automatically
+- [ ] Listed as Tested on a pass; others can copy it on paper
+- [ ] Real money copy in the user's own wallet with the house agent's hard limits (owner decides: v2 or later)
+- [ ] Creator share of the copy fees; Zolva cut; ZOLVA holders get lower fees or early access
+- [ ] Guardrails: no listing without a pass; auto pause when the live drop passes the backtest's worst plus 5 points
+- [ ] Every listing links its proof page
 
-Pillar C: Signal API
+## Pillar C: Signal API for other agents
 - [x] Free Vol Trend regime endpoint `GET /api/public/v1/signals/vol-trend` and MCP tool `get_signal` (2026-11-30)
-- [ ] Paid endpoints over x402 (regime, size, funding filter, portfolio), public price list, ZOLVA discount: needs
-  the owner's prices
+- [ ] Prices per call over x402 (USDG) and the ZOLVA discount (owner decides)
+- [ ] Paid endpoints: regime, suggested size (volatility target), funding filter, portfolio view
+- [ ] Public price list; every signal links its proof page
+- [ ] More markets as Research's portfolio grows (stocks, more perps)
 
-## Thesis: Zolva is where trading agents prove themselves
-The AI trading agent space is full of profit claims nobody can check (vault leaderboards, "AI" pools, token-funded
-scanners). Zolva's real asset is honest proof: rules fixed before a test, 6 year backtests, live records compared
-with the backtest, and the failures published too. v2 turns that into the product.
+## Integration (owner, 2026-12-08: make Zolva easy for other products to adopt)
+- [ ] Pick a first integrator to build with (suggested: Oak)
+- [ ] Developer hub `/docs/integrate` with three copy-paste paths (MCP, REST, embed) and an OpenAPI spec
+- [ ] Embeddable agent or proof card (measure database egress first)
+- [ ] Webhooks for trade events
 
-Why now (data, 2026-11-22):
+## Owner decisions
+- [ ] Fee levels: verification, copy fee, creator share, API prices, ZOLVA discount size
+- [ ] Real money copy (Pillar B) in v2 or later
+- [x] Pillar order when capacity is short: A first (Research suggests A, then C, then B)
+- [x] Private agents are not replayed; the proof page says so (2026-12-08, option A)
+
+## Timeline (proposal, 2026-11-26)
+- December: house agent live (done), /agents redesign (done), login-free backtest (done), proof page v1 (done),
+  pre-registration hash on chain (done), marketplace spec and fee model, signal API prices
+- January: house agent to $1,000, research Phase 2, live-record check public (done early), methodology page (done
+  early), marketplace apply + automatic test + paper copy, paid MCP tools (regime, size)
+- February: 90 day review, outside agents can submit, real money copy and creator share, portfolio endpoint,
+  ZOLVA discount
+- March: scale the house agent (owner's call), proof layer announcement, marketplace launch, signal bundles, v2 launch
+
+## Why now (data, 2026-11-22)
 - 52 wallets signed in and 25 built an agent, but sign-ups nearly stopped after launch week.
 - 3 of 4 people who open Studio close the login prompt.
 - Revenue is 0, and nobody uses a ZOLVA tier yet.
-- Only one strategy family passed the 6 year test (Vol Trend); its 2x portfolio now runs on paper with a real-money
-  twin coming on Lighter.
-
-## Pillar A: Proof layer (idea 2)
-Any trading agent, Zolva's or an outside one, can get a verified record.
-1. **Pre-registration on chain.** Before an agent runs, a hash of its rules, markets, sizing and costs is written
-   on Robinhood Chain with a timestamp. Later anyone can check that the rules were not changed after the fact.
-2. **Live record check.** Zolva replays the agent's own rules on the same prices (the engine replay Research
-   already runs weekly) and flags every trade that does not match.
-3. **Badges with fixed meanings.**
-   - *Tested*: the rule passed a 6 year test, positive in 4 of 6 years with a worst drop under 30%.
-   - *Verified live*: the live trades match the replay.
-   - *Experiment*: everything else.
-4. **Proof page per agent.** It shows the backtest, the paper record, the live record, the worst drop against the
-   backtest's, and the trades that did not match.
-5. **Outside agents.** Other platforms' agents connect through the public API/MCP: they submit their rules
-   (Zolva's rule format) and their trade feed. Verification costs a small x402 fee, with a discount in ZOLVA.
-Research's part: the verification method (what "matches" means, tolerances), the 6 year test as a service, and a
-public methodology page.
-
-## Pillar B: Strategy marketplace (idea 3)
-1. A user's Studio strategy can **apply** for the marketplace. Research's test runs automatically: the 6 year
-   test at the venue's cost, plus the unseen-coin check.
-2. If it passes, it is listed as Tested and other users can **copy** it (paper first, then real money in their
-   own wallet with the same hard limits as the house agent).
-3. **Creators earn** a share of the copy fees. Zolva takes a cut, and ZOLVA holders get lower fees or early access.
-4. Every listing has its proof page (Pillar A), so it shows live vs backtest, not a cherry-picked curve.
-5. Guardrails: no listing without a pass; a listing is paused automatically when its live drop goes past the
-   backtest's worst drop plus 5 points.
-
-## Pillar C: Signal API for other agents (idea 4)
-1. Endpoints, sold per call over x402 (USDG; ZOLVA discount):
-   - the Vol Trend regime per market (up / down / cash, distance to the trend line);
-   - suggested size (volatility target);
-   - funding-filter state;
-   - portfolio view (which markets are long or short now).
-2. Covered: the 6 Lighter perps now, then every market the portfolio research adds (stocks and more perps).
-3. Every signal links to its proof page, so a buyer can see the track record behind it.
-4. The MCP server already exists; this adds paid tools and a public price list.
-
-## Foundations (needed by all three pillars)
-- **House agent with real money**: Vol Trend Portfolio 2x on Lighter, $500 then $1,000, every trade public. This
-  is the first live record on the proof layer.
-- **Simpler entry**: backtest and browse without logging in; the new /agents list (Brand prototype ready).
-- **Research upgrades** (docs/research-roadmap.md, Phase 2): more markets, multi-speed trend, stocks + crypto,
-  so more strategies can pass and be listed.
-
-## Timeline (proposal)
-| When | Foundations | Proof layer | Marketplace | Signal API |
-|---|---|---|---|---|
-| December | House agent live, /agents redesign, login-free backtest | Proof page v1 for Zolva agents; pre-registration hash on chain | Spec + fee model | Spec + prices |
-| January | House agent to $1,000; research Phase 2 | Live-record check public; methodology page | Apply + automatic test; paper copy | Paid MCP tools live (regime, size) |
-| February | 90 day review | Outside agents can submit | Real-money copy (own wallet, hard limits); creator share | Portfolio endpoint; ZOLVA discount |
-| March | Scale house agent (owner's call) | Proof layer announcement | Marketplace launch | Signal bundles |
-| **v2 launch** | | | | |
-
-## Owner decisions
-1. Fee levels: verification, copy fee, creator share, API prices; and the ZOLVA discount size.
-2. Whether real-money copy (marketplace step 2) happens in v2 or later.
-3. The order of the pillars, if capacity is short. Research suggests A, then C, then B: proof first, because B and C
-   sell on it.
+- Only one strategy family passed the 6 year test (Vol Trend).
