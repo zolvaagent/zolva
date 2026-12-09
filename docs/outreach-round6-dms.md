@@ -75,3 +75,22 @@ Researched: AI chat or voice that trades stocks, crypto and perps, signed from t
 > Both already run as paid per-call APIs with a compact mode for agents, so an Orbio agent could test before it trades, paid from its CREDIT balance like any other tool.
 >
 > Would you be open to that? Happy to adapt to however your providers plug in.
+
+## Tidewell replied (2026-12-09, 11:27): "Really like that idea at first glance. Could you elaborate a little more?"
+Honest limit: our rules test entry and exit triggers (price vs average, % change, z-score, highs). They do not simulate a stepped fill inside a range. So we test the range edges ("how often did the price reach this range, and what happened next"), not the fill itself.
+
+### Reply draft
+> Thanks for getting back so quickly! Happy to go into more detail.
+>
+> When someone sets a Range Order, they're really making a bet: "NVDA will dip 15%, and then come back." Today they make that bet blind. Our idea is to show them how that bet has played out before.
+>
+> How it could work:
+> 1. On your Range Order screen, next to the range, a small "Test this range" link
+> 2. It opens Zolva with the token and the range already filled in
+> 3. Our backtest replays the hourly price and shows how often the price actually reached that range, what happened after it did, and how that compares with just holding the token
+>
+> One honest note: we test when the price enters and leaves the range, not the step-by-step fill itself. So it answers "does this range get hit, and is it a good spot to buy?", and Tidewell does the rest.
+>
+> On our side, we'd link back from our NVDA and ETH pages to your pools, so people who hold those tokens can see they could earn fees on them with Tidewell.
+>
+> We'd build the link and the prefilled page on our end, so the work for you is just placing the link. Does that sound useful? If you prefer, we can make a quick demo with one of your live pools first so you can see it.
