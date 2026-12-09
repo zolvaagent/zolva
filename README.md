@@ -39,6 +39,17 @@ Zolva lets anyone build a no code trading agent for the tokenized US stocks, ETH
 3. **Tick.** A Cloudflare cron (minute 5) and a Supabase pg_cron backup (minute 7) both call `/api/cron/tick`. The tick is idempotent, so a double call does nothing.
 4. **Record.** Decisions, trades, positions and equity are written to Postgres in one database function per agent hour.
 
+### Replay an agent yourself
+
+Any published paper agent can be replayed on your own computer with this repository's engine, the same function the hosted Verify runs:
+
+```bash
+npm ci
+npm run verify:local -- <agent-id>
+```
+
+It downloads the agent's record (`GET /api/public/v1/agents/{id}/record`), replays every hour (`lib/agents/replay-bundle.ts`), prints whether the trades and the value match, and compares that with the hosted answer. The record names the commit that built it. This proves the engine makes the recorded trades from the recorded closes; the closes come from Robinhood Chain pools and Lighter.
+
 ## Public API and MCP
 
 Read only, no key needed, rate limited.
@@ -141,6 +152,7 @@ npx tsc --noEmit            # type check
 npm run lint                # ESLint
 npm run backfill [SYMBOL]   # backfill hourly prices
 npm run backtest            # read only backtest report
+npm run verify:local -- ID  # replay a published agent on this computer
 ```
 
 ## Deploying

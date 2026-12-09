@@ -3,12 +3,15 @@ import "server-only";
 import { ACTIVITY_HOURS, getActivity } from "@/lib/data/activity";
 import { getAgentDetail, listAgents } from "@/lib/data/agents";
 import { getMarketDetail, getMarketOverview } from "@/lib/data/markets";
-import { loadAndVerifyAgent } from "@/lib/data/verify";
+import { replayBundle, type ReplayBundle } from "@/lib/agents/replay-bundle";
+import { loadReplayBundle } from "@/lib/data/verify";
 import { loadVerifyBadge, saveVerifyStatus } from "@/lib/data/verify-status";
 import { getLongbowListings } from "@/lib/longbow";
 import { db } from "@/lib/supabase";
 
 import { buildConsensus, consensusNote, MIN_CONSENSUS_AGENTS, type ConsensusAgent } from "./consensus";
+import { cachedBody } from "./http";
+import { TTL } from "./limits";
 import { DISCLAIMER, isPublicAgent, publicAgent, publicAgentDetail, publicMarket, publicMarketDetail, publicTrade } from "./format";
 
 /**
@@ -30,13 +33,24 @@ export async function agentBody(id: string) {
 }
 
 /**
+ * One published paper agent's replay bundle (lib/agents/replay-bundle.ts), from the edge cache for TTL.verify. The
+ * verify body and the record route (GET /api/public/v1/agents/{id}/record) share it, so the database is read once
+ * per agent and colo every 6 hours whichever of the two is asked. null for unknown, private and live agents.
+ */
+export async function recordBody(id: string): Promise<ReplayBundle | null> {
+  if (!/^[0-9a-f-]{36}$/i.test(id)) return null;
+  const agentId = id.toLowerCase();
+  return cachedBody(`agents/${agentId}/bundle`, TTL.verify, () => loadReplayBundle(db(), agentId));
+}
+
+/**
  * "Verify this agent": the real engine replays every hour the agent ran on the same closes and funding,
  * and every trade and the value are compared with what Zolva recorded. Published paper agents only.
  */
 export async function verifyBody(id: string) {
-  if (!/^[0-9a-f-]{36}$/i.test(id)) return null;
-  const result = await loadAndVerifyAgent(db(), id.toLowerCase());
-  if (!result) return null;
+  const bundle = await recordBody(id);
+  if (!bundle) return null;
+  const result = replayBundle(bundle);
   // Keep the README badge's stored result fresh; a failed save never fails the response.
   await saveVerifyStatus(db(), result).catch((cause: unknown) => console.error("verify status", cause));
   const iso = (ts: number) => new Date(ts * 1000).toISOString();
@@ -75,6 +89,12 @@ export async function verifyBody(id: string) {
       result.method === "hour_by_hour"
         ? `Each hour the agent ran is replayed with Zolva's engine (runHour, open source: lib/engine/engine.ts) from the state Zolva recorded at the start of that hour, with its AI co-pilot's recorded vetoes; each trade (hour, market, side) and the hourly value are compared with the record. ${prices}`
         : `The agent is replayed with Zolva's engine (runHour, open source: lib/engine/engine.ts) from its first hour over every hour it ran, with funding; each trade (hour, market, side) and the hourly value are compared with the record. After a first difference, later hours can differ too. ${prices}`,
+    // The same replay on your own computer: the record it read and the engine commit that read it.
+    replayYourself: {
+      record: `/api/public/v1/agents/${result.agentId}/record`,
+      engineCommit: bundle.engineCommit,
+      command: `git clone https://github.com/zolvaagent/zolva && cd zolva && npm ci && npm run verify:local -- ${result.agentId}`,
+    },
     disclaimer: DISCLAIMER,
   };
 }

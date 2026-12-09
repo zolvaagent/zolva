@@ -370,6 +370,19 @@ export default function PublicApi() {
         <code>GET /badge/verify</code> sums it up for a README badge (shields.io endpoint format): how many public agents match, from each agent&apos;s latest stored result. The hourly
         tick re-checks two published agents an hour in rotation, so each one is replayed again within a day or two. The badge counts only results from the last 48 hours.
       </p>
+      <p>
+        Verify results are cached for 6 hours: <code>lastHour</code> says how far a result replayed. <code>replayYourself</code> names the record it read and the engine commit that read it.
+      </p>
+
+      <H2 id="record">GET /agents/{"{id}"}/record</H2>
+      <p>
+        Everything the replay of one published paper agent reads, so you can run it yourself: its settings and settings versions, every hour it ran with its decisions, its trades and the raw hourly
+        candles of its markets from before its first hour (<code>format</code> <code>zolva-replay/1</code>). <code>engineCommit</code> is the commit of github.com/zolvaagent/zolva that built it. In a
+        clone of the repository, <code>npm run verify:local -- {"{id}"}</code> downloads it, replays it with the same function as <code>/verify</code> and compares the two answers. About 0.75 MB for an
+        average agent; cached 6 hours and shared with <code>/verify</code>. It proves the engine makes the recorded trades from the recorded closes; the closes themselves come from Robinhood Chain and
+        Lighter (<Link href="/docs/markets-and-prices">Markets and prices</Link>).
+      </p>
+      <Example path="/agents/ae0581f0-e99b-4d80-abf0-fd98fff11c78/record" />
 
       <H2 id="by-wallet">GET /agents/by-wallet/{"{address}"}</H2>
       <p>

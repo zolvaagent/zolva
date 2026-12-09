@@ -57,6 +57,21 @@ export default function Verify() {
         the backtest engine trading exactly alike, so a backtest in the Studio replays the same rules the agents run every hour.
       </p>
 
+      <H2 id="replay-yourself">Replay an agent yourself</H2>
+      <p>
+        You do not have to trust our check. Any published paper agent can be replayed on your own computer with the open source engine, the same function our Verify runs:
+      </p>
+      <pre className="docs-code">
+        <code>{`git clone ${GITHUB_URL}
+cd zolva && npm ci
+npm run verify:local -- <agent-id>`}</code>
+      </pre>
+      <p>
+        It downloads the agent&apos;s record (<Link href="/docs/public-api#record">GET /agents/{"{id}"}/record</Link>: its settings, every hour it ran with its decisions, its trades and the raw candles of
+        its markets), replays every hour and prints whether the trades and the value match, then compares that with our own answer. The record names the commit that built it, so you can check out the
+        exact engine. This proves the rules make the recorded trades from the recorded prices; the prices themselves come from Robinhood Chain pools and Lighter, see Prices below.
+      </p>
+
       <H2 id="decisions">Every decision</H2>
       <p>
         Each published agent&apos;s buys, sells and holds are public with the reason behind each one: on its agent page, on <Link href="/activity">Activity</Link>, and as JSON through the{" "}

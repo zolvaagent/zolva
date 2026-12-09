@@ -15,6 +15,7 @@
     "deploy:prototype": "wrangler deploy -c wrangler.prototype.jsonc",
     "backfill": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/backfill-candles.mts",
     "backtest": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/backtest.mts",
+    "verify:local": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/verify-local.mts",
     "seed:house": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/seed-house-agents.mts",
     "check:token": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/check-stock-token.mts",
     "deploy:prod": "node scripts/deploy-production.mjs",

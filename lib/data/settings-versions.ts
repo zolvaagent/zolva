@@ -3,7 +3,8 @@ import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 import { paramsVersions, SETTINGS_VERSION_COLUMNS, type ParamsVersion, type SettingsVersionRow } from "@/lib/agents/settings-versions";
-import { paramsLookback, type AgentParams } from "@/lib/engine/engine";
+import { replayPlan } from "@/lib/agents/replay-bundle";
+import { type AgentParams } from "@/lib/engine/engine";
 
 /**
  * An agent's settings versions, oldest first (agent_settings_versions). Empty for an agent whose settings never
@@ -21,8 +22,5 @@ export async function loadSettingsVersions(db: SupabaseClient, agentId: string):
  */
 export async function loadReplayVersions(db: SupabaseClient, agentId: string, current: AgentParams, currentMarkets: string[]) {
   const versions: ParamsVersion[] = paramsVersions(await loadSettingsVersions(db, agentId));
-  const markets = [...currentMarkets];
-  for (const version of versions) for (const market of version.markets) if (!markets.includes(market)) markets.push(market);
-  const lookbackParams = versions.reduce((longest, version) => (paramsLookback(version.params) > paramsLookback(longest) ? version.params : longest), current);
-  return { versions, markets, lookbackParams };
+  return { versions, ...replayPlan(current, currentMarkets, versions) };
 }
