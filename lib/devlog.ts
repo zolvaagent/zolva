@@ -38,6 +38,14 @@ const commit = (hash: string) => ({
 
 export const DEVLOG: DevlogEntry[] = [
   {
+    id: "2026-12-09-test-this-range",
+    date: "2026-12-09",
+    area: "Markets",
+    title: "Test a range order on the last 30 days",
+    body: "A new page, /range, shows how a range order (buy in pieces as the price falls into a band, or sell as it rises into one) would have done had it been placed at every hour of the last 30 days, each left open for 7 days: how often it reached the range, whether the price bounced or kept going 24 hours after the first fill, and how it did against holding. It works for the stock tokens, ETH and BTC Zolva prices hourly, named by address in the link. Fills are judged on hourly closes, pieces are spaced evenly and pool fees are not counted; it is plain price statistics, not an agent, and not advice.",
+    sources: [commit("ed3f241"), { label: "Test this range", href: "/range" }],
+  },
+  {
     id: "2026-12-09-replay-it-yourself",
     date: "2026-12-09",
     area: "API & MCP",
