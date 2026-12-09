@@ -52,3 +52,26 @@ Researched: AI chat or voice that trades stocks, crypto and perps, signed from t
 > We're Zolva, trading agents on Robinhood Chain. A range order is a strategy, and testing strategies is what we do. One idea: before someone sets a range on Tidewell, they can check it on Zolva first. Our backtest replays the hourly price for that token and shows how a rule like "buy 15% below, in steps" would have filled, compared with just holding. On our side, the NVDA and ETH market pages could point to Tidewell's pools for anyone who wants to earn fees on what they hold.
 >
 > Would that fit what you're building next? Happy to shape it around your range shapes.
+
+## v2 with a bridge (owner: don't jump straight to "one idea"; say why we're interested first). Use these.
+
+### Tidewell v2
+> Hey Tidewell team, we've been following what you're shipping, and Range Orders caught our eye: buying the dip in steps and earning fees while it fills is a really nice way to make LP feel like trading.
+>
+> We're Zolva, trading agents on Robinhood Chain. People come to us to test a strategy before they run it, and a range order is a strategy too. So we've been thinking about how the two could work together.
+>
+> What we had in mind: before someone sets a range on Tidewell, they can check it on Zolva first. Our backtest replays the hourly price for that token and shows how a rule like "buy 15% below, in steps" would have filled, compared with just holding. On our side, the NVDA and ETH market pages could point to Tidewell's pools for anyone who wants to earn fees on what they hold.
+>
+> Would that fit what you're building next? Happy to shape it around your range shapes.
+
+### Orbio v2
+> Hey Orbio team, we've been watching Orbio grow into the home for agents on Robinhood Chain, and the "one key, one balance" approach is exactly what agents need. They shouldn't need ten accounts to do one job.
+>
+> We're Zolva, trading agents on Robinhood Chain. Agents that trade need two things before they act: a way to test a strategy, and a way to trust another agent's record. Those are the two things we build, so Orbio felt like a natural place for them.
+>
+> What we had in mind: adding two Zolva tools to your catalogue, next to the chain reads:
+> • Strategy backtest: describe a strategy, get a backtest on stock tokens, ETH and BTC, compared with just holding
+> • Record check: replay any Zolva agent's decisions hour by hour and confirm they match
+> Both already run as paid per-call APIs with a compact mode for agents, so an Orbio agent could test before it trades, paid from its CREDIT balance like any other tool.
+>
+> Would you be open to that? Happy to adapt to however your providers plug in.
