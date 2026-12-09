@@ -38,6 +38,14 @@ const commit = (hash: string) => ({
 
 export const DEVLOG: DevlogEntry[] = [
   {
+    id: "2026-12-09-replay-it-yourself",
+    date: "2026-12-09",
+    area: "API & MCP",
+    title: "Replay any agent on your own computer",
+    body: "You no longer have to trust our Verify. In a clone of the repository, npm run verify:local with an agent's id downloads its record (GET /api/public/v1/agents/{id}/record: its settings, every hour it ran with its decisions, its trades and the raw candles of its markets), replays every hour with the open source engine and says whether the trades and the value match, then compares that with our own answer. It runs the same function as our hosted Verify, and the record names the commit that built it, so you can check out the exact engine. It proves the rules make the recorded trades from the recorded prices; checking the prices themselves against the chain is the next step.",
+    sources: [commit("731bf17"), { label: "Replay an agent yourself", href: "/docs/verify#replay-yourself" }],
+  },
+  {
     id: "2026-12-08-twins-and-preregistration",
     date: "2026-12-08",
     area: "Agents",
