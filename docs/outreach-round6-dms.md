@@ -94,3 +94,26 @@ Honest limit: our rules test entry and exit triggers (price vs average, % change
 > On our side, we'd link back from our NVDA and ETH pages to your pools, so people who hold those tokens can see they could earn fees on them with Tidewell.
 >
 > We'd build the link and the prefilled page on our end, so the work for you is just placing the link. Does that sound useful? If you prefer, we can make a quick demo with one of your live pools first so you can see it.
+
+## Tidewell 2026-12-09 13:11: "This actually sounds really good, love this idea... What would you need from us?"
+Researched before asking: the tidewellfi.app/range-orders form takes token to buy (or sell), pay with ETH, price drop % below now, shape (Even / Fast in), and pieces (Auto). The token list sits behind wallet connect, so we could not see it. Zolva only prices stock tokens plus ETH and BTC, so the link works for those tokens only.
+
+### Reply (owner sends)
+> Great, glad you like it! We'll do the building on our side. From you we'd only need a few things:
+>
+> 1. The list of tokens Range Orders support today (we couldn't see it without connecting a wallet). Zolva covers the stock tokens plus ETH and BTC, so we'd start the "Test this range" link on those.
+> 2. Whether your Range Order form can take its settings from a link (token, buy or sell, drop %, pieces). If it can, our "back to Tidewell" button opens your form already filled in. If not, a plain link is fine.
+> 3. The pool links you'd like us to point to from our NVDA and ETH pages.
+> 4. Your logo, and a contact for testing before it goes live.
+>
+> On our side, we'll build the prefilled test page and send you the link format and a preview to try first. Once you're happy with it, we announce together, both posting and quoting each other.
+>
+> Sound good?
+
+### Build (needs the owner's yes in the Development session)
+- A test page that opens from a link with token address, side (buy or sell), drop % and pieces.
+- It runs the existing backtest: how often the price reached that range in the last 30 days, what happened next, and the result vs holding.
+- Supported tokens only (address allowlist, never by symbol).
+- A back-link to the Tidewell form.
+- Plus links on the NVDA and ETH market pages to Tidewell's pools.
+- Size egress first (memory: measure DB egress before shipping).
