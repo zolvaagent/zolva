@@ -117,3 +117,4 @@ Researched before asking: the tidewellfi.app/range-orders form takes token to bu
 - A back-link to the Tidewell form.
 - Plus links on the NVDA and ETH market pages to Tidewell's pools.
 - Size egress first (memory: measure DB egress before shipping).
+- 2026-12-09: build brief sent to Development (owner's "Yes, send brief"). The build still needs the owner's yes in Development. Waiting on Tidewell for the token list, link params, pool URLs and logo.
