@@ -155,3 +155,4 @@ Link: `https://zolvaagent.app/range?token=<address>&side=buy|sell&from=<near %>&
 > One small idea for the link params: if it's easy, you could use the same names we use on our side, token, side (buy/sell), from, to and pieces, so a range can go back and forth between Zolva and Tidewell without any translating. Totally fine if your form needs something different though.
 >
 > We'll send you our link and a preview as soon as it's live.
+- 2026-12-09: the owner sent the short reply (param names). Waiting on Tidewell for link params, pool template and logo, and on our deploy of /range.
