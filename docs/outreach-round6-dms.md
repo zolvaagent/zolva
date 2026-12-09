@@ -36,3 +36,19 @@ Researched: AI chat or voice that trades stocks, crypto and perps, signed from t
 ## Status
 - 2026-12-09: drafted. Waiting for the owner to send. Stoa logging and Orbio tool work need Development (with the owner's yes) once they reply.
 - 2026-12-09: **Stoa and PRIVO dropped** (owner: no new tweets, token price falling, look dead). Only the Orbio DM goes out. Lesson for scans: also check the date of the last tweet and the price trend, not only HEY ship counts.
+
+## Rescan 2026-12-09 (stricter filter: active in the last 2 days, price not collapsed, migrated about a month ago)
+- **Orbio**: active; mcap $11.9M (ATH $32.4M, -63%), 24h volume $82K. Still the top pick.
+- **Tidewell** (@tidewellrh, 398 followers, tidewellfi.app): TIDE migrated 2026-11-10; mcap $70K (ATH $184K, -62%), 242 holders.
+  - Very active: Range Orders (Dec 7), boosted pools round 2 (Dec 8), a "Make Waves" contest, a teased big launch.
+  - Already works with Sigil Vault (LP Locker promises on Kept) and posts pool APRs for ORBIO, RAETO and CASHCAT.
+  - Product: automated concentrated-liquidity management with auto-rebalance and compounding; range orders that buy dips or sell rallies step by step while earning fees.
+  - $TIDE pays 30% of revenue to stakers in ETH: a revenue share, so stay clear of any token tie-in.
+- Watch only (too new, not migrated): stockbook (@stockbookhq, "receipts for your stock picks", 2026-12-07), Crosswind (stock-perp pairs, 12-06), Gapline (12-08).
+
+## Tidewell DM (draft)
+> Hey Tidewell team, Range Orders are a really nice idea: buy the dip in steps and earn fees while it fills.
+>
+> We're Zolva, trading agents on Robinhood Chain. A range order is a strategy, and testing strategies is what we do. One idea: before someone sets a range on Tidewell, they can check it on Zolva first. Our backtest replays the hourly price for that token and shows how a rule like "buy 15% below, in steps" would have filled, compared with just holding. On our side, the NVDA and ETH market pages could point to Tidewell's pools for anyone who wants to earn fees on what they hold.
+>
+> Would that fit what you're building next? Happy to shape it around your range shapes.
