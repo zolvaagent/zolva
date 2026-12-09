@@ -118,3 +118,27 @@ Researched before asking: the tidewellfi.app/range-orders form takes token to bu
 - Plus links on the NVDA and ETH market pages to Tidewell's pools.
 - Size egress first (memory: measure DB egress before shipping).
 - 2026-12-09: build brief sent to Development (owner's "Yes, send brief"). The build still needs the owner's yes in Development. Waiting on Tidewell for the token list, link params, pool URLs and logo.
+
+## Development built it (2026-12-09): ed3f241, devlog 007e079. Not pushed or deployed yet (needs the owner's yes in Development)
+Link: `https://zolvaagent.app/range?token=<address>&side=buy|sell&from=<near %>&to=<far %>&pieces=<1-20|auto>`
+- buy: the band is below the price; sell: above. pieces=auto means 4.
+- Only stock tokens, ETH and BTC; anything else shows "not covered".
+- The page replays the order at each of the last 720 hours, each left open 7 days, and shows: how often it reached the range, what happened 24h after the first fill, and range vs holding.
+- Limits shown on the page: hourly closes, Even shape only, no fees or costs counted.
+- Back button goes to tidewellfi.app for now. Dev numbers are not for posts.
+
+### Message to Tidewell (send only AFTER the deploy is live; check the example links work first)
+> Quick update: the "Test this range" page is ready on our side. Here's the link format:
+>
+> https://zolvaagent.app/range?token=<address>&side=buy&from=3&to=10&pieces=auto
+>
+> • token: the token's address (stock tokens, ETH and BTC for now)
+> • side: buy (range below the price) or sell (above)
+> • from / to: the range in %, near edge first
+> • pieces: 1 to 20, or auto
+>
+> Example with NVDA: https://zolvaagent.app/range?token=0xd0601ce157db5bdc3162bbac2a2c8af5320d9eec&side=buy&from=3&to=10&pieces=auto
+>
+> It replays that order over the last 30 days and shows how often the range was reached, what happened after, and how it compares with just holding. Two things we don't model yet: the "Fast in" shape (we test Even), and fees.
+>
+> Could you try it and tell us what you think? Also: which link format should our "back to Tidewell" button use to open your form prefilled? And the pool links for NVDA and ETH, if you'd like those on our market pages. Then we can line up the announcement.
