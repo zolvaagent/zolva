@@ -157,3 +157,15 @@ Link: `https://zolvaagent.app/range?token=<address>&side=buy|sell&from=<near %>&
 > We'll send you our link and a preview as soon as it's live.
 - 2026-12-09: the owner sent the short reply (param names). Waiting on Tidewell for link params, pool template and logo, and on our deploy of /range.
 - 2026-12-09: /range is live (checked: NVDA buy and ETH sell example links return 200 with results, Back to Tidewell and the hypothetical label). The update message above can now go out.
+
+## Orbio replied (2026-12-09 16:54): "are you already using Orbio?"
+Note: the owner sent the v1 DM (without a bridge). Honest answer: no, Zolva's code does not use Orbio (grep: no hits outside docs). We have only read the docs (llms.txt: wallet key, CREDIT, MCP, tool catalogue).
+
+### Reply (owner sends)
+> Not yet, honestly. We've gone through your docs (the wallet key, CREDIT and the MCP), but we haven't run anything through Orbio so far.
+>
+> We'd like to change that before asking you for anything: we'll connect Orbio's MCP to our own research agents this week and use it for real, so we know the product from the inside. Then if adding our tools still makes sense to you, we can talk about it with actual usage behind it.
+>
+> Is there anything you'd recommend we start with?
+
+Follow-up if they're fine with it: try the Orbio MCP from a research setup (owner's account, small CREDIT amount). The owner decides whether to buy CREDIT. Never use agent wallet 0x235c.
