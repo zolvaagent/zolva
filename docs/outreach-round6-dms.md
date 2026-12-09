@@ -142,3 +142,16 @@ Link: `https://zolvaagent.app/range?token=<address>&side=buy|sell&from=<near %>&
 > It replays that order over the last 30 days and shows how often the range was reached, what happened after, and how it compares with just holding. Two things we don't model yet: the "Fast in" shape (we test Even), and fees.
 >
 > Could you try it and tell us what you think? Also: which link format should our "back to Tidewell" button use to open your form prefilled? And the pool links for NVDA and ETH, if you'd like those on our market pages. Then we can line up the announcement.
+
+## Tidewell 2026-12-09 (after our 14:14 reply)
+1. Every token with a Uniswap LP paired with ETH or USDG is supported. Ours stays narrower: the stock tokens, ETH and BTC; other tokens show "not covered".
+2. They'll make their Range Order form accept link params, later today.
+3. They'll send a link template that takes any pool address.
+4. Logo later today. The contact is this DM.
+
+### Short reply (owner sends)
+> Perfect, thank you! No rush, take your time with the day job.
+>
+> One small idea for the link params: if it's easy, you could use the same names we use on our side, token, side (buy/sell), from, to and pieces, so a range can go back and forth between Zolva and Tidewell without any translating. Totally fine if your form needs something different though.
+>
+> We'll send you our link and a preview as soon as it's live.
