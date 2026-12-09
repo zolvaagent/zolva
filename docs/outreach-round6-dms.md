@@ -35,3 +35,4 @@ Researched: AI chat or voice that trades stocks, crypto and perps, signed from t
 
 ## Status
 - 2026-12-09: drafted. Waiting for the owner to send. Stoa logging and Orbio tool work need Development (with the owner's yes) once they reply.
+- 2026-12-09: **Stoa and PRIVO dropped** (owner: no new tweets, token price falling, look dead). Only the Orbio DM goes out. Lesson for scans: also check the date of the last tweet and the price trend, not only HEY ship counts.
