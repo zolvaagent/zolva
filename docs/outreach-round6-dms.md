@@ -156,3 +156,4 @@ Link: `https://zolvaagent.app/range?token=<address>&side=buy|sell&from=<near %>&
 >
 > We'll send you our link and a preview as soon as it's live.
 - 2026-12-09: the owner sent the short reply (param names). Waiting on Tidewell for link params, pool template and logo, and on our deploy of /range.
+- 2026-12-09: /range is live (checked: NVDA buy and ETH sell example links return 200 with results, Back to Tidewell and the hypothetical label). The update message above can now go out.
