@@ -51,7 +51,7 @@ export default async function StatsPage() {
         <div>
           <h1 className="page__title">Stats</h1>
           <p className="page__lead">
-            Everything Zolva&apos;s agents have done since {totals.firstRun !== null ? dayAt(totals.firstRun) : "launch"}, counted straight from the database every time this page loads.
+            Everything Zolva&apos;s agents have done since {totals.firstRun !== null ? dayAt(totals.firstRun) : "launch"}, counted from the database once an hour (last counted {ago(stats.countedAt, now)}).
           </p>
         </div>
         <Link className="button button--primary" href="/studio">

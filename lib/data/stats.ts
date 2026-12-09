@@ -44,8 +44,10 @@ export type PublicStats = {
   strategies: { strategy: string; agents: number }[];
   /** Latest confirmed real money trades, newest first. */
   live: { ts: number; symbol: string; side: string; usd: number | null; txHash: string }[];
-  /** Unix seconds when the stats were read. */
+  /** Unix seconds when the page read the stats. */
   builtAt: number;
+  /** Unix seconds when the hourly snapshot was counted. */
+  countedAt: number;
 };
 
 type RawStats = {
@@ -59,11 +61,16 @@ type RawStats = {
 const seconds = (value: string | number | null | undefined) => (typeof value === "string" ? Math.floor(Date.parse(value) / 1000) : null);
 const count = (value: string | number | null | undefined) => Number(value ?? 0);
 
-/** Everything the engine has done since launch, from the public_stats SQL function (one call). */
+/**
+ * Everything the engine has done since launch. public_stats() is too slow for an API call (~12 s
+ * against the 8 s timeout), so pg_cron stores its result hourly in public_stats_snapshot
+ * (migration 20261209000100, built with STATS_DAYS = 30) and this reads that one row.
+ */
 export async function getPublicStats(db: SupabaseClient): Promise<PublicStats> {
-  const { data, error } = await db.rpc("public_stats", { p_days: STATS_DAYS });
+  const { data, error } = await db.from("public_stats_snapshot").select("stats, built_at").eq("id", 1).maybeSingle();
   if (error) throw new Error(`Loading stats failed: ${error.message}`);
-  const raw = data as RawStats;
+  if (!data) throw new Error("Loading stats failed: no snapshot yet (refresh_public_stats has not run)");
+  const raw = data.stats as RawStats;
   const t = raw.totals;
   const x402 = await getX402Totals(db);
   return {
@@ -89,6 +96,7 @@ export async function getPublicStats(db: SupabaseClient): Promise<PublicStats> {
     topTokens: raw.top_tokens.map((token) => ({ symbol: token.symbol, trades: count(token.trades) })),
     strategies: raw.strategies.map((row) => ({ strategy: row.strategy, agents: count(row.agents) })),
     builtAt: Math.floor(Date.now() / 1000),
+    countedAt: seconds(data.built_at as string) ?? 0,
     live: raw.live.map((row) => ({ ts: seconds(row.confirmed_at) ?? 0, symbol: row.symbol, side: row.side, usd: row.usd === null ? null : Number(row.usd), txHash: row.tx_hash })),
   };
 }
