@@ -140,3 +140,24 @@ Take: OK to explore, but it costs us something, so the owner decides the budget.
 Status:
 - [ ] Owner picks the credit cap (or says no) and sends the reply
 - [ ] If agreed: Development checks how to grant credits to winners (ai_credits free_micro) before launch
+
+## Robinhood brokerage angle (2026-12-09, passed on from the Developer docs session with the owner's OK)
+Nomad's post on 2026-12-09 (https://x.com/thenomadlabs/status/2130543555621863599): Nomad agents now trade stocks in the user's Robinhood **Agentic account** through Robinhood's official tools. Robinhood sign-in happens on Robinhood. Users set a max per order and a number of orders per day, with optional approval in the Robinhood app. No Nomad fees.
+
+Zolva does **not** build brokerage trading (Development's decision). The cheap angle: before a Nomad agent places a Robinhood order, it calls Zolva to test the idea (backtest over 30 days vs holding, validate_rules, get_consensus). Nomad already moves the Zolva MCP (PR #11), so no new integration is needed.
+
+**Conflict to settle first (owner decides):** Robinhood Agentic Trading is US-only, while Zolva is closed to US persons. backtest and validate_rules need a key, which means a sign-up, so this angle mostly points US users at a sign-up we don't allow. Keyless tools (get_consensus, list_markets, get_market, verify_agent) are open to anyone.
+- Option A: pitch only the keyless check ("what do Zolva's agents think about NVDA right now"), with no sign-ups.
+- Option B: hold until Zolva's US stance changes.
+
+### DM draft, option A (owner sends)
+> Hey Nomad team, congrats on the Robinhood launch! Agents trading real stocks with per-order limits and approval in the Robinhood app is a big step, and it's nice that the password never touches Nomad.
+>
+> Since Nomad already carries our MCP, we've been thinking about where Zolva fits now that your agents trade on Robinhood. A trade is only as good as the idea behind it, and a quick second opinion before the order goes in is the cheapest guardrail there is.
+>
+> What we had in mind: before a Nomad agent places a stock order, it calls Zolva's get_consensus for that ticker. It's keyless, so nothing to set up, and it shows how Zolva's rule-based agents are positioned on the same stock right now (long, flat, how many agree). Your agent can weigh it, ignore it, or flag it to the user. One note so nobody is misled: our data comes from the Robinhood Chain stock tokens, hourly, which track the share price closely but are not the same thing.
+>
+> Would that be useful as an optional step in your agent templates? Happy to write the snippet.
+
+## OpenTrade (2026-12-09 check)
+Repo github.com/OpenTradeOSS/OpenTrade: 265 stars, last commit 2026-11-26 (one fix), before that 2026-10-26. Quiet for two weeks, and US-only Robinhood rails make the same US conflict. **Verdict: skip for now, re-check if they ship again.**
