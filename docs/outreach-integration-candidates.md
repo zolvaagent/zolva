@@ -162,3 +162,17 @@ Skip: HOODdailyTK (asks for paid placement; never suggest it again, owner 2026-1
 | 3 | Merlon (@merlonfinance, 84) | Key-risk index for all 205 tokenized stocks: who can mint, pause or upgrade each one | An "issuer controls" line on our market pages | Low | Token just launched on Pons; watch first |
 | 4 | Sheriff (@SHERIFFOFN, 95, DMs closed, sheriffscan.xyz) | Fake stock-token checker | Fits our address-allowlist rule; cross-link only | Tiny | |
 Skip: RobinHub/RHDaily recaps (bios say "Collabs: t.me", likely paid; see the blocklist rule), HOODdailyTK (blocklisted), Nylum, LEPO, Corrupted Punks (NFT or meme), Recuper, Omnia, GPUfy (tiny, new tokens). Arcus stays ON HOLD (owner).
+
+## Round 6: migrated ~1 month ago and still shipping (owner's filter, 2026-12-09)
+Method:
+1. Candidate names come from HEY Research's weekly "who shipped" recaps (Nov 29, Dec 6) and earlier scans.
+2. Migration date and size come from Rushr's public search (`api.rushr.trade/search?q=`: status, created_at, migrated_at, market cap, holders).
+3. Rushr's `column=migrated` list shows only the 9 newest, and GeckoTerminal is dominated by stock pools, so neither lists older graduations. Coverage is partial: only names we already know can be checked.
+
+| Project | Migrated | Mcap / holders | Still shipping (evidence) | Angle | Verdict |
+|---|---|---|---|---|---|
+| **Orbio** (@orbiodotso, 11.5K, DMs open) | 2026-11-11 | $11.9M / 2,660 | HEY Check "Shipping", latest ship a new contract (12-03) | "Home of perpetual agents; CREDIT pays for every thought, action and task." List Zolva backtest and verify as a tool Orbio agents can call (paid per call), or Orbio agents keep a Zolva paper record | Strongest: biggest reach and fits agents |
+| **Stoa** (@StoaDex, 637) | 2026-11-15 | $15.6K / 245 | HEY 11-29: gasless payments for agent services, a safety check for bots; free price API (tested) | Free second price reference; routing later | Good, small |
+| **PRIVO** (@privoexchange, 231) | 2026-11-26 | $2.1K / 100 | HEY 11-29: releases 1.11 to 1.13 (routes, any token by contract, voice) | AI chat that trades stocks, crypto and perps from the user's wallet. PRIVO could run a Zolva backtest before suggesting a trade | Fit is good, but very small |
+| Interpres (@Interpres_rbh, 417) | 2026-11-23 | $2K / 158 | Phase II roadmap posts | OTC negotiation agents | Weak fit |
+| Latens (11-30), Huygena (11-26) | | | shipping | GPU or science | No fit |
