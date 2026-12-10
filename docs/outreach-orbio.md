@@ -50,7 +50,40 @@ A couple of other ideas, take or leave either:
 2. Later on, Sign in with Orbio, so a Zolva user could pay their agent's AI from their own CREDIT. Just a thought for down the road.
 
 One thing we couldn't find in the docs: is there a way to cap spend per key for chat completions?
+
+If any of this is useful for you to share, feel free, and we're happy to send numbers once it's run for a week.
 ```
+
+## Narratives (2026-12-11)
+Post nothing until about a week of real calls, and preferably after Orbio replies on TG. Never "partnership"; say what actually runs on Orbio (the strategy writer), not "Zolva is built on Orbio" (co-pilot and Ask are still on OpenRouter).
+
+### Our side (for Zolva's X)
+1. **"Our agents run on CREDIT twice"** (lead): the data (Octio premium every hour since Nov 30) and the thinking (Studio strategy writer via Orbio) are both paid in CREDIT. It shows Orbio's "CREDIT pays for every thought" line from the user's side.
+2. **One strategy costs $0.00056** (about 1,700 per dollar). Hook: writing a strategy is cheap, proving it works is the hard part, so lead into backtests.
+3. Later, only if the co-pilot moves: "an AI that can only say no", real veto stories, each with a CREDIT receipt.
+
+Draft for after a week (fill in real numbers):
+```
+Our agents pay for two things on Robinhood Chain, both in CREDIT:
+
+the data: @octiohq premium, every hour since Nov 30
+the thinking: every strategy written in Zolva Studio now runs through @orbiodotso
+
+[N] strategies written so far. Total cost: $[X]. Writing a strategy is cheap. Proving it works is the hard part, so every one gets backtested next.
+```
+
+### Their side (what Orbio gets)
+Honest: in dollars we are tiny. The value to them is story and proof.
+- **A new use case: stocks.** "AI that writes tokenized-stock strategies on Robinhood Chain runs on Orbio." Their shout-outs so far cover BrainChain (trading decisions) and QHooks.
+- **An ecosystem loop:** Zolva pays Octio in CREDIT and pays for its model calls in CREDIT. "Apps on Orbio paying other apps on Orbio" fits "home of perpetual agents".
+- **Proof, not a promise:** we went live before asking for anything.
+- Later and bigger for them: Sign in with Orbio turns Zolva users into Orbio users (user acquisition). The co-pilot move adds recurring hourly calls. Backtest as a tool adds a finance category (none seen among the ~12 of 156 tools we looked at). Ideas only, never promises.
+
+Lines they could post:
+- "Zolva's strategy writer now runs on Orbio, turning plain-English ideas into trading rules for tokenized stocks, paid in CREDIT."
+- "Zolva → Octio → Orbio: agents paying agents, all in CREDIT."
+
+Never ask them for a shout-out; the last line of the TG draft only leaves the door open.
 
 ## Notes for the owner
 - Idea 1 is the one Orbio rewards publicly ("build on Orbio"), and it is our most credible fit. It is framed as an experiment on purpose: switching providers is a Development decision (cost, reliability, and the claim and settle rule).
