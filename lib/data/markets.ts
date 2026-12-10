@@ -19,6 +19,8 @@ export type MarketRow = {
   pool: string;
   poolKind: "v3" | "v4" | "lighter";
   verifiedOfficial: boolean;
+  /** Whether each hourly close is cross-checked against a Chainlink USD feed (ETH and BTC; not PONS). */
+  chainlinkChecked: boolean;
   /** uniswap: a token on the DEX; lighter: a perp (paper only, Lab agents). */
   venue: MarketVenue;
   /** Perps only: funding as a yearly rate, at the last hour and averaged over 7 days; positive when longs pay. */
@@ -33,7 +35,7 @@ export type MarketOverview = {
   marketOpen: boolean;
 };
 
-type TokenInfo = { address: string; price_pool: string; pool_kind: MarketRow["poolKind"]; verified_official: boolean };
+type TokenInfo = { address: string; price_pool: string; pool_kind: MarketRow["poolKind"]; verified_official: boolean; chainlink_feed: string | null };
 
 const HOURS_PER_YEAR = 24 * 365;
 
@@ -52,7 +54,7 @@ function fundingOf(token: MarketToken): MarketRow["funding"] {
 type MarketOptions = { perps?: boolean };
 
 async function tokenInfo(db: SupabaseClient): Promise<Map<string, TokenInfo>> {
-  const { data, error } = await db.from("tokens").select("address, price_pool, pool_kind, verified_official").eq("enabled", true);
+  const { data, error } = await db.from("tokens").select("address, price_pool, pool_kind, verified_official, chainlink_feed").eq("enabled", true);
   if (error) throw new Error(`Loading tokens failed: ${error.message}`);
   return new Map((data as TokenInfo[]).map((token) => [token.address, token]));
 }
@@ -85,6 +87,7 @@ export async function getMarketOverview(db: SupabaseClient, options: MarketOptio
       pool: pool.price_pool,
       poolKind: pool.pool_kind,
       verifiedOfficial: pool.verified_official,
+      chainlinkChecked: pool.chainlink_feed !== null,
       venue: token.venue,
       funding: fundingOf(token),
     });
@@ -155,6 +158,7 @@ export async function getMarketDetail(db: SupabaseClient, symbol: string, option
       pool: pool.price_pool,
       poolKind: pool.pool_kind,
       verifiedOfficial: pool.verified_official,
+      chainlinkChecked: pool.chainlink_feed !== null,
       venue: token.venue,
       funding: fundingOf(token),
     },

@@ -11,7 +11,7 @@ export const metadata: Metadata = { title: `${page.title} · Docs`, description:
 const FAQ: [string, string][] = [
   ["Is real money involved?", "Start on paper. Test your agent's strategy with virtual dollars at real Robinhood Chain prices, then take it to real money from your own wallet once it proves itself. Signing in never moves funds from your wallet."],
   ["What are stock tokens?", "Tokens on Robinhood Chain that track the price of a US stock or ETF, such as NVDA or SPY. They trade around the clock, including weekends."],
-  ["Can agents trade crypto?", "Yes, ETH and BTC, and one agent can mix them with stock tokens. Their prices are also checked against Chainlink every hour."],
+  ["Can agents trade crypto?", "Yes: ETH and BTC, whose prices are also checked against Chainlink every hour, and PONS, a thinner market with no such check. One agent can mix them with stock tokens."],
   ["How often does my agent trade?", "It checks prices once an hour and only trades when its rules trigger. Many hours end in a hold, and that is normal: every trade costs 0.5%."],
   ["Can I make my own strategy?", "Yes. Combine up to three conditions to buy and three to sell, add a take profit or a max holding time, or describe the idea in words with prompt mode. No code."],
   ["Can I change an agent after launch?", "No. Settings are locked so the track record always matches the agent. You can pause it, publish or unpublish it, and change its AI budget. To try new settings, launch a new agent."],

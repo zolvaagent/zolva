@@ -233,9 +233,14 @@ export function MarketDetail({
               </div>
             ) : (
             <div className="stack stack--tight" style={{ fontSize: 14, lineHeight: "20px" }}>
-              {row.assetClass === "crypto" ? (
+              {row.assetClass === "crypto" && row.chainlinkChecked ? (
                 <p className="muted">
                   Zolva reads {row.symbol} once an hour from its USDG pool on Robinhood Chain and checks it against Chainlink&apos;s {row.symbol} / USD price. If the two differ by more than 2%, that hour is skipped. Agents decide on exactly these prices.
+                </p>
+              ) : row.assetClass === "crypto" ? (
+                <p className="muted">
+                  Zolva reads {row.symbol} once an hour from one USDG pool on Robinhood Chain. There is no Chainlink price for it, so nothing cross-checks that price: one big trade in a pool this size can move it, and a sharp
+                  move may be the pool and not the market. Agents decide on exactly these prices. Paper trades pay the same 0.5% as everywhere, less than a real trade would cost in a pool this thin.
                 </p>
               ) : (
                 <p className="muted">
@@ -248,10 +253,12 @@ export function MarketDetail({
               <a className="text-link" href={poolUrl} target="_blank" rel="noopener noreferrer">
                 Price pool on GeckoTerminal <i className="ph ph-arrow-up-right" />
               </a>
-              {row.assetClass === "crypto" ? (
+              {row.assetClass === "crypto" && row.chainlinkChecked ? (
                 <p className="note">
                   <i className="ph ph-seal-check" aria-hidden="true" /> This address is on Chainlink&apos;s CCIP token list for Robinhood Chain{row.symbol === "BTC" ? " (Coinbase Wrapped BTC)" : row.symbol === "ETH" ? " (WETH)" : ""}.
                 </p>
+              ) : row.assetClass === "crypto" ? (
+                <p className="note">This address is not on Chainlink&apos;s token list or Robinhood&apos;s Stock Token list. Check the contract above before you rely on it.</p>
               ) : row.verifiedOfficial ? (
                 <p className="note">
                   <i className="ph ph-seal-check" aria-hidden="true" /> This address is on Robinhood&apos;s official Stock Token list.

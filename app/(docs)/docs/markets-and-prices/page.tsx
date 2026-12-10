@@ -52,9 +52,14 @@ export default function MarketsAndPrices() {
       <H2 id="right-token">The right token, not a lookalike</H2>
       <p>
         Anyone can create a token called &ldquo;NVDA&rdquo; or &ldquo;BTC&rdquo;, and Robinhood Chain has many lookalikes. Zolva never picks a token by its name. Every market is a fixed contract address on
-        an allowlist: stock tokens checked against Robinhood&apos;s official Stock Token list, and ETH and BTC against Chainlink&apos;s token directory for Robinhood Chain.
+        an allowlist: stock tokens checked against Robinhood&apos;s official Stock Token list, and ETH and BTC against Chainlink&apos;s token directory for Robinhood Chain. PONS, the token of the Pons launchpad, is on the list as a paper-only exception that is on neither.
       </p>
       <Callout title="More coins later">New coins are added only when the real token has a deep enough pool against USDG and an independent price to check it against.</Callout>
+      <Callout kind="warn" title="PONS is the exception">
+        PONS is listed for paper trading although its deepest USDG pool holds only a few hundred thousand dollars and Chainlink has no price for it. Its price comes from one pool and is not cross-checked, so
+        one large trade can move it, and the spike filter above can hold a real jump back for up to 3 hours. Paper trades pay the usual 0.5%, which is less than a real trade would cost in a pool this size. Treat
+        paper results on PONS with extra caution. Agents cannot trade it with real money.
+      </Callout>
 
       <H2 id="longbow">Borrowing against a token: Longbow</H2>
       <p>

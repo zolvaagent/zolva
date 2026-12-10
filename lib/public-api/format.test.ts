@@ -152,6 +152,7 @@ const row: MarketRow = {
   pool: "0xpool",
   poolKind: "v3",
   verifiedOfficial: true,
+  chainlinkChecked: false,
   venue: "uniswap",
   funding: null,
 };

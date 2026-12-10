@@ -46,3 +46,21 @@ history. Database and Worker costs do not change.
 
 Sources: GeckoTerminal API (network `robinhood`), Chainlink reference data directory, on-chain reads
 via Alchemy on 2026-10-24. docs.robinhood.com did not load from this machine (connection refused).
+
+## PONS exception (2026-12-10)
+
+The owner chose to list PONS (the Pons launchpad token, `0x39dbed3a2bd333467115de45665cc57f813c4571`, 18 decimals,
+1,000,000,000 supply, checked on chain) as a paper market on 2026-12-10, the day Robinhood Crypto announced it.
+It breaks two rules above, on purpose:
+
+- **Depth.** The deepest Uniswap USDG pool is the v4 0.3% pool `0x4be9657e…f38a`, about $248K (GeckoTerminal,
+  2026-12-10), under the $1M rule. The PONS/WETH 1% v3 pool is deeper ($1.2M), but prices read from USDG pools only.
+  Total liquidity over all pools is about $2.2M against about $15M volume a day, so one large trade can move the price.
+- **No Chainlink check.** There is no PONS feed, so `chainlink_feed` is null and the 2% cross-check does not run.
+  The 15% spike filter still applies and can hold a genuine jump back for up to 3 hours.
+
+What stays the same: it is priced like the others (pool close at the last block of the hour), paper only (the live
+runner skips v4 pools and the swap card lists v3 pools only), and the market page and /docs/markets-and-prices say
+it is thinner. Paper trades pay 0.5% a trade, which understates the cost in a pool this size.
+Re-check depth in a week or two. If a USDG pool passes $1M, move the price to it; if the pool dries up below
+about $100K, disable the token with `update tokens set enabled = false where symbol = 'PONS'`.
