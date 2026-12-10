@@ -67,3 +67,5 @@ Open: try TensorGrid media for the next video (X session); see their live receip
 > This brief is great, thank you! We checked it on our side too: the 0.03 USDG from your test run landed at our x402 address in block 134184682, and the receipt verifies with Zolva as the provider. Really clean work.
 >
 > We're preparing the announcement now and will send you the draft tomorrow, so you can take a look before anything goes out.
+- 2026-12-10: **P177 ON HOLD.** The Zolva backtest returns holding 0% on every run, so "vs holding" is wrong. Development is checking whether the REST/x402 backtest that TensorGrid calls is affected. Don't agree a post time until it's fixed. Whether to tell TensorGrid is the owner's call. If the short ack hasn't gone out yet, drop "tomorrow":
+> We're preparing the announcement now and will send you the draft soon, so you can take a look before anything goes out.
