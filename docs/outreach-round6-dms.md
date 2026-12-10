@@ -188,3 +188,4 @@ Follow-up if they're fine with it: try the Orbio MCP from a research setup (owne
 > We test the Even shape today. Fast and Far we'll show clearly as "not modelled yet" so nobody is misled.
 >
 > We'll send you the preview as soon as it's up. Then let's pick a time to announce together: both post, then quote each other. Any day or time that suits you best?
+- 2026-12-10: the owner sent the reply (updates coming, asked for an announce time). Waiting on the Development deploy and Tidewell's pick of day and time.
