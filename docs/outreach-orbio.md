@@ -67,3 +67,5 @@ Two things we couldn't find in the docs, for idea 1: does a chat completion retu
 
 ## Status
 - 2026-12-10: drafted the X reply and the TG messages. Waiting for the owner to share their TG handle and send.
+- 2026-12-10 23:25: the owner sent the X reply with our TG (@xkatowice) and the offer to message first. Waiting on Orbio's handle or their message on TG; then send TG messages 2 and 3.
+- 2026-12-10: on the owner's go ("siapkan dulu, sampaikan ke development"), sent Development the prep for idea 1: an Orbio provider switch for the strategy writer only, off by default, claim/settle unchanged, retry on OpenRouter for 402/429/503, provider logged per call, check the DeepSeek V4.1 Flash price in our table. No key yet; buying CREDIT is the owner's call. No deploy without the owner's yes.
