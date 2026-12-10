@@ -169,3 +169,22 @@ Note: the owner sent the v1 DM (without a bridge). Honest answer: no, Zolva's co
 > Is there anything you'd recommend we start with?
 
 Follow-up if they're fine with it: try the Orbio MCP from a research setup (owner's account, small CREDIT amount). The owner decides whether to buy CREDIT. Never use agent wallet 0x235c.
+
+## Tidewell 2026-12-09 21:53: all details in
+- They tested /range ("works well"), and their "Test on Zolva" button is live (stock tokens and BTC).
+- Their link params: token, side, to, pieces, shape (even, fast or far), optional quote. They ignore from.
+- Pool links: tidewellfi.app/liquidity?token=<addr>.
+- Logo is in the DM. Their orders never expire (we test 7 days). They want to test our preview before the announcement.
+- Sent to Development the same day: the back link, shapes, a 7-day note and pool links (needs the owner's yes there).
+
+### Reply (owner sends)
+> This works great, thank you! And nice, the button is already live.
+>
+> We'll update our side now:
+> • "Back to Tidewell" will open your Range Order form with the same settings, shape included
+> • NVDA and ETH market pages will link to your pools
+> • a note that Tidewell orders don't expire (we check a 7-day window)
+>
+> We test the Even shape today. Fast and Far we'll show clearly as "not modelled yet" so nobody is misled.
+>
+> We'll send you the preview as soon as it's up. Then let's pick a time to announce together: both post, then quote each other. Any day or time that suits you best?
