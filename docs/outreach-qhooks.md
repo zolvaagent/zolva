@@ -289,6 +289,6 @@ DM draft (owner sends):
 ## Status
 - [x] Owner sends the reply to @qHooks_ (SENT by the owner 2026-11-18, draft v2)
 - [ ] Wait for their reply; continue in this note
-- [ ] Owner OKs the public summary, sends the DM (two-week summary drafted 2026-12-10)
+- [x] Owner OKed the public summary with losses ("Yes, send it", 2026-12-10); owner sends the DM
 - [ ] If QProof is callable inline: note price and latency here; owner decides whether trench gets it as an extra veto (needs a CLAUDE.md rule note, Development builds)
 - [ ] Revisit when their stock-token pairs ship and the HEY report is public
