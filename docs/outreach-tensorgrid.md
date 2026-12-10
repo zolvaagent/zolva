@@ -63,3 +63,7 @@ Open: try TensorGrid media for the next video (X session); see their live receip
 > (Reply 1: how it works, your agent pays TensorGrid, TensorGrid pays Zolva over x402, receipt on Robinhood Chain naming Zolva. Reply 2: links to your docs and ours.)
 >
 > We had one more idea: a short video for it, with the voice-over and music made on TensorGrid, so the post shows both sides working. Totally optional. If anything in the text doesn't sit right, tell us and we'll change it. And whenever suits you for timing, we're flexible.
+- 2026-12-10: the owner pushes the TensorGrid announcement to tomorrow, since the Tidewell post is today. Send a short acknowledgement today; send reply v2 (draft tweet plus video idea) tomorrow.
+> This brief is great, thank you! We checked it on our side too: the 0.03 USDG from your test run landed at our x402 address in block 134184682, and the receipt verifies with Zolva as the provider. Really clean work.
+>
+> We're preparing the announcement now and will send you the draft tomorrow, so you can take a look before anything goes out.
