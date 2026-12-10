@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Zolva notes No. 1: Two weeks of QProof checks</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Instrument+Serif&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --color-bg: #fbfbff;
+    --color-text: #252228;
+    --color-muted: rgba(37, 34, 40, 0.72);
+    --color-faint: #8f8e8e;
+    --color-line: #e1e1e0;
+    --color-accent: #6d63e6;
+    --color-accent-soft: #e5e5ff;
+    --color-gain: #0a9a4c;
+    --color-loss: #e04400;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    width: 850px;
+    height: 1200px;
+    background: var(--color-bg);
+    color: var(--color-text);
+    font-family: "Inter", system-ui, sans-serif;
+    position: relative;
+    overflow: hidden;
+  }
+  /* Dotted halftone band at the top, fading downward */
+  .dots {
+    position: absolute;
+    inset: 0 0 auto 0;
+    height: 120px;
+    background-image: radial-gradient(var(--color-purple-dot, #bcbbff) 1.3px, transparent 1.6px);
+    background-size: 9px 9px;
+    -webkit-mask-image: linear-gradient(to bottom, rgba(0,0,0,.55), transparent);
+    mask-image: linear-gradient(to bottom, rgba(0,0,0,.55), transparent);
+  }
+  .page { position: relative; padding: 112px 77px 0; }
+  .kicker { font-size: 15px; color: var(--color-accent); font-weight: 500; }
+  h1 {
+    font-family: "Instrument Serif", Georgia, serif;
+    font-weight: 400;
+    font-size: 62px;
+    line-height: 1.04;
+    letter-spacing: -0.5px;
+    margin: 18px 0 22px;
+  }
+  .rule { border: 0; border-top: 1px solid var(--color-line); }
+  .lead { font-size: 17.5px; line-height: 1.5; color: var(--color-accent); margin: 22px 0 8px; }
+  h2 { font-size: 18px; font-weight: 600; margin: 20px 0 6px; }
+  p, li { font-size: 15.5px; line-height: 1.52; color: var(--color-muted); }
+  table { width: 100%; border-collapse: collapse; margin-top: 8px; font-size: 14.5px; }
+  th { text-align: left; font-weight: 500; color: var(--color-faint); font-size: 12.5px; padding: 0 0 6px; border-bottom: 1px solid var(--color-line); }
+  td { padding: 7px 0; border-bottom: 1px solid #f1f1f0; color: var(--color-text); }
+  td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+  .loss { color: var(--color-loss); }
+  .gain { color: var(--color-gain); }
+  .tag { display: inline-block; font-size: 12px; padding: 2px 8px; border-radius: 999px; background: var(--color-accent-soft); color: var(--color-accent); margin-left: 6px; }
+  ul { list-style: none; margin-top: 4px; }
+  li { padding-left: 22px; position: relative; margin: 3px 0; }
+  li::before { content: "\2192"; position: absolute; left: 0; color: var(--color-accent); }
+  .notes { margin-top: 18px; }
+  .notes hr { width: 112px; border: 0; border-top: 1px solid var(--color-line); margin-bottom: 10px; }
+  .notes div { font-size: 12.5px; color: var(--color-accent); line-height: 1.6; }
+  footer {
+    position: absolute; left: 77px; right: 77px; bottom: 44px;
+    display: flex; justify-content: space-between; align-items: flex-end;
+  }
+  .brand img { height: 30px; display: block; }
+  .brand span, .handle { display: block; font-size: 15px; margin-top: 10px; color: var(--color-text); }
+  .with { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--color-faint); justify-content: flex-end; }
+  .with img { width: 24px; height: 24px; border-radius: 50%; }
+  .right { text-align: right; }
+</style>
+</head>
+<body>
+  <div class="dots" aria-hidden="true"></div>
+  <main class="page">
+    <div class="kicker">Zolva notes &middot; No. 1 &middot; 10 December 2026</div>
+    <h1>Two weeks of QProof checks</h1>
+    <hr class="rule">
+    <p class="lead">From 19 to 30 November, every memecoin our trench agent bought on Robinhood Chain was checked by QHooks' QProof at the moment it was picked [1]. The check was logged only and never blocked a trade [2]. This is what the log shows. Paper trading.</p>
+
+    <h2>What was checked</h2>
+    <p>15 new tokens, plus 7 earlier picks re-run. QProof simulates a sell, scans the contract, and reads liquidity and holders.</p>
+
+    <h2>What we found</h2>
+    <table>
+      <thead>
+        <tr><th>QProof verdict</th><th class="num">Picks</th><th class="num">Made money</th><th class="num">Result</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>Clear</td><td class="num">11</td><td class="num">1</td><td class="num loss">&minus;25%</td></tr>
+        <tr><td>Watch</td><td class="num">1</td><td class="num">0</td><td class="num loss">&minus;26%</td></tr>
+        <tr><td>Partly checked <span class="tag">sell not simulated</span></td><td class="num">2</td><td class="num">0</td><td class="num loss">&minus;82%</td></tr>
+        <tr><td>No report (timed out)</td><td class="num">1</td><td class="num">1</td><td class="num gain">+22%</td></tr>
+      </tbody>
+    </table>
+
+    <h2>What it means</h2>
+    <ul>
+      <li>no honeypot and nothing unsellable among the 22 tokens: every position was sold</li>
+      <li>Clear is a safety verdict, not a price call; the best Clear pick made +131%</li>
+      <li>both picks where the sell was not simulated were our two worst trades</li>
+      <li>two picks is a hint, not proof, so the log keeps running</li>
+    </ul>
+
+    <div class="notes">
+      <hr>
+      <div>[1] qhooks.com/mcp &nbsp;(qproof_check, free)</div>
+      <div>[2] zolvaagent.app/docs/guardrails</div>
+      <div style="color:var(--color-faint);margin-top:8px">Paper trading, about $3.70 per buy. Results are hypothetical and not investment advice.</div>
+    </div>
+  </main>
+
+  <footer>
+    <div class="brand">
+      <img src="zolva-lockup-ink.svg" alt="Zolva">
+      <span>zolvaagent.app</span>
+    </div>
+    <div class="right">
+      <div class="with">safety checks by <img src="qhooks-logo.jpg" alt=""> QHooks</div>
+      <span class="handle">@zolva_agent</span>
+    </div>
+  </footer>
+</body>
+</html>
