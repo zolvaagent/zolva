@@ -135,6 +135,7 @@ export const LIMIT_ROWS: LimitRow[] = [
   { what: "Writes with an API key (also count as requests)", limit: `${RATE_LIMITS.keyWritePerMinute} a minute`, scope: "per key" },
   { what: "Backtests", limit: `${ACTION_CAPS.backtest.hour} an hour, ${ACTION_CAPS.backtest.day} a day (rolling)`, scope: "per account" },
   { what: "Paper agent creates", limit: `${ACTION_CAPS.create_paper_agent.day} a day (rolling)`, scope: "per account" },
+  { what: "Pre-registrations (preregister_rules, beta)", limit: `${ACTION_CAPS.preregister_rules.day} a day (rolling)`, scope: "per account" },
   { what: "Backtest size", limit: `1 to ${BACKTEST_MAX_MARKETS} markets, 1 to ${BACKTEST_MAX_DAYS} days`, scope: "per call" },
   { what: "Running paper agents", limit: Object.values(TIERS).map((tier) => `${tier.activeAgents} (${tier.label})`).join(", "), scope: "per account, by ZOLVA tier" },
   { what: "AI strategy writer tries", limit: Object.values(TIERS).map((tier) => `${tier.writerPerDay} a day (${tier.label})`).join(", "), scope: "per account, by ZOLVA tier" },

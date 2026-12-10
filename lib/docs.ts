@@ -56,6 +56,18 @@ export const DOC_PAGES: DocPage[] = [
     group: "Results",
   },
   {
+    slug: "integrate",
+    title: "Build on Zolva",
+    description: "Three ways to build on Zolva: MCP for AI agents, REST with an OpenAPI spec, and on-chain proof for your own agent's rules. Copy-paste examples and recipes.",
+    group: "Developers",
+  },
+  {
+    slug: "integrate/oak",
+    title: "Recipe: Zolva + Oak",
+    description: "Use Zolva's agents and markets with the Oak wallet in one AI client: read what Zolva's agents do, quote the same token in your own wallet, and pre-register your rules.",
+    group: "Developers",
+  },
+  {
     slug: "rules",
     title: "Strategy rules spec",
     description: "The Custom rules JSON in full: every field, indicator and operator, the limits, and every error the check can return.",
