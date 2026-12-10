@@ -291,7 +291,7 @@ DM with the report image (replaces the text DM above; image docs/outreach-assets
 >
 > Short version: no honeypots in 22 picks, every position sold. Clear is a safety call, not a price call, and both picks where the sell wasn't simulated were our two worst trades.
 >
-> Feel free to use it on your accuracy page. We can also post it on X and tag you, or send you the raw numbers, whichever works better for you. Happy to keep the log running and send a fresh one every two weeks.
+> Feel free to use it on your accuracy page. We can also post it on X and tag you, or send you the raw numbers, whichever works better for you.
 
 ## Status
 - [x] Owner sends the reply to @qHooks_ (SENT by the owner 2026-11-18, draft v2)
