@@ -32,9 +32,9 @@ Sources: orbio.so/llms.txt, /developers/reference, /developers/authentication, /
 ## Drafts
 
 ### 1. X reply: move to Telegram (owner sends)
-Fill in the owner's own TG handle. Never guess it.
+Fill in the owner's own TG handle. Never guess it. Gives ours and offers to message first, so it never stalls on who starts.
 ```
-Sounds good! Here's ours: [OWNER'S TG HANDLE]. Talk there 🙌
+Sounds good! Ours is [OWNER'S TG HANDLE]. Or drop yours and we'll message you first, whichever's easier 🙌
 ```
 
 ### 2. Telegram: first message (owner sends)
