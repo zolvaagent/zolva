@@ -66,3 +66,22 @@ Fallback: `oak setup register` from the Oak wallet 0x6209. Needs a little ETH on
   - Facts only, not a verdict. The early-buyer line is the one number above Oak's reference; don't quote the report publicly without the owner deciding how.
 - 2026-12-01: Owner approved the DM as drafted (with the bug notes) and is sending it.
 - 2026-12-01: DM SENT by the owner. Next: wait for Oak's reply. No paid audit, no partnership wording, no token tie-in.
+
+## DM: Zolva + Oak recipe live (drafted 2026-12-10, from the Proof layer session; owner approves)
+Context: the owner picked Oak as the first integrator, plan A (we build our side only; Oak declined a direct integration without its paid audit). Page: zolvaagent.app/docs/integrate/oak (deploy cb3de20d). Real run on Dec 10 with Oak 0.5.3, quote only. Don't claim usage numbers.
+
+> Hey Oak team, hope all's well! We've been using Oak since we linked #25650, and 0.5.3 feels really solid. It also cleared a "hosted session state is unsafe or unreadable" error we'd been getting on 0.4.6.
+>
+> Since we keep running Zolva and Oak side by side, we wanted to make that easy for others too, without asking anything of you. So we wrote it up on our side.
+>
+> It's a short recipe: Zolva's MCP and Oak's MCP in one AI client. You check what Zolva's agents are doing on a stock, then get an Oak quote for the same token by its address. Oak still signs only after the user says yes, and Zolva never sees the wallet. We tested it for real today, quote only: our NVDA and TSLA addresses matched your official stock-token list, and the page links your setup and states your 0.25% fee.
+>
+> https://zolvaagent.app/docs/integrate/oak
+>
+> If anything on it is off or you'd word something differently, tell us and we'll fix it. Keep building 🌳
+
+Shorter:
+> Hey Oak team! We wrote a short recipe for using Zolva and Oak together in one AI client: check Zolva's agents on a stock, then get an Oak quote for the same token by address. Oak still signs only on the user's yes, and Zolva never touches the wallet. We tested it today with 0.5.3, quote only. Nothing needed from your side. If anything's off, tell us and we'll fix it: https://zolvaagent.app/docs/integrate/oak 🌳
+
+Log:
+- 2026-12-10: drafted. Waiting for the owner to approve and send.
