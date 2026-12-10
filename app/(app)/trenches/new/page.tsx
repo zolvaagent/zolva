@@ -1,10 +1,12 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 
+import { TrenchApply } from "@/components/app/TrenchApply";
 import { TrenchCreate } from "@/components/app/TrenchCreate";
 import { db } from "@/lib/supabase";
 import { getSessionAddress } from "@/lib/auth/session";
-import { getTrenchSettings, mayCreateTrenchAgent } from "@/lib/trench/data";
+import { applicationStatus } from "@/lib/live/applications";
+import { getTrenchSettings, isTrenchTestOwner, mayCreateTrenchAgent } from "@/lib/trench/data";
 import { MIN_BUDGET_USD } from "@/lib/trench/onboard";
 
 export const metadata: Metadata = { title: "New trench agent", robots: { index: false } };
@@ -12,6 +14,9 @@ export const dynamic = "force-dynamic";
 
 export default async function NewTrenchAgentPage() {
   const [settings, owner] = await Promise.all([getTrenchSettings(db()), getSessionAddress()]);
+  // Real money by application (2026-12-10): everyone but the test wallets needs an approved one.
+  const application = owner ? await applicationStatus(db(), owner) : "none";
+  const approved = application === "approved" || isTrenchTestOwner(settings, owner);
   return (
     <div className="container page trenches-page">
       <div className="page__head">
@@ -20,7 +25,9 @@ export default async function NewTrenchAgentPage() {
           <p className="page__lead">It trades almost-bonded memecoins every minute from its own wallet, through Rushr. You fund it, you can pause it, and you withdraw whenever it holds nothing.</p>
         </div>
       </div>
-      {settings && mayCreateTrenchAgent(settings, owner) ? (
+      {settings && mayCreateTrenchAgent(settings, owner) && owner && !approved ? (
+        <TrenchApply application={application} />
+      ) : settings && mayCreateTrenchAgent(settings, owner) ? (
         <TrenchCreate maxBudgetUsd={Number(settings.max_agent_budget_usd)} minBudgetUsd={MIN_BUDGET_USD} />
       ) : (
         <p className="card muted">

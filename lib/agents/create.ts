@@ -167,10 +167,10 @@ export async function checkAgentInput(db: SupabaseClient, owner: string, input: 
   const stopLossPct = Number(input.stopLossPct);
   if (mode === "paper" && (!Number.isFinite(capital) || capital < 1000 || capital > 1_000_000)) throw new AgentInputError("Capital must be between $1,000 and $1,000,000.");
   if (mode === "live") {
-    // Real money: at least $10, at most the global cap (the database checks it too), and no
+    // Real money (spot): at least $10, at most the spot cap (the database checks it too), and no
     // more than the USDG the wallet holds right now.
-    const { data: settings } = await db.from("live_settings").select("max_agent_capital_usd").eq("id", 1).single();
-    const cap = Number(settings?.max_agent_capital_usd ?? 0);
+    const { data: settings } = await db.from("live_settings").select("max_spot_capital_usd").eq("id", 1).single();
+    const cap = Number(settings?.max_spot_capital_usd ?? 0);
     if (!Number.isFinite(capital) || capital < 10 || capital > cap) throw new AgentInputError(`Real money capital must be between $10 and ${cap}.`);
     if (capital > live!.usdg) throw new AgentInputError(`Your wallet holds ${live!.usdg.toFixed(2)} USDG. Add more, or lower the capital.`);
   }

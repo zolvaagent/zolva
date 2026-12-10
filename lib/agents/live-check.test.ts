@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { runHour, type AgentParams, type Decision } from "../engine/engine";
 import { VOL_TREND_1200_LS } from "./house";
-import { checkLive, describeLiveCheck, verifiedLive, type LiveRun } from "./live-check";
+import { checkLive, describeLiveCheck, mergeLiveChecks, verifiedLive, type LiveRun } from "./live-check";
 import { stateFromRows, type PositionRow } from "./plan";
 
 const HOURS = 1400;
@@ -137,5 +137,26 @@ describe("verifiedLive", () => {
 
   it("is never verified without a stored start state", () => {
     expect(verifiedLive(checkLive({ ...input, runs: hours(30, null), trades: [] }))).toEqual({ ok: false, since: null, hours: 0 });
+  });
+});
+
+describe("mergeLiveChecks: the hourly job adds only the new hours", () => {
+  it("equals one check over all hours when the later hours are checked apart", () => {
+    const hours = [HOURS - 4, HOURS - 3, HOURS - 2];
+    const runs: LiveRun[] = hours.map((index) => ({ ts: ts(index), decisions: decided(index), startState: flat }));
+    // One tampered hour and one missing fill, so the differences are merged too.
+    runs[2] = { ...runs[2], decisions: runs[2].decisions.map((decision, i) => (i === 0 ? { ...decision, action: "hold" as const } : decision)) };
+    const trades = [{ ts: ts(HOURS - 4), token: "a", side: "short" }];
+    const whole = checkLive({ ...input, runs, trades });
+    const earlier = checkLive({ ...input, runs: runs.slice(0, 1), trades: trades.filter((trade) => trade.ts <= ts(HOURS - 4)) });
+    const later = checkLive({ ...input, runs: runs.slice(1), trades: trades.filter((trade) => trade.ts > ts(HOURS - 4)) });
+    expect(mergeLiveChecks(earlier, later)).toEqual(whole);
+    expect(verifiedLive(mergeLiveChecks(earlier, later))).toEqual(verifiedLive(whole));
+  });
+
+  it("keeps the first checkable hour from the earlier check", () => {
+    const earlier = checkLive({ ...input, runs: [{ ts: ts(HOURS - 3), decisions: decided(HOURS - 3), startState: null }], trades: [] });
+    const later = checkLive({ ...input, runs: [{ ts: ts(HOURS - 2), decisions: decided(HOURS - 2), startState: flat }], trades: [] });
+    expect(mergeLiveChecks(earlier, later).decisions).toMatchObject({ checked: 1, notCheckable: 1, since: ts(HOURS - 2) });
   });
 });

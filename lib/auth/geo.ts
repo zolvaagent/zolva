@@ -24,7 +24,24 @@ export const BLOCKED_MESSAGE = "Zolva is not available in your country. Stock to
  * Real money adds the countries that restrict stock tokens (see the note above). Paper
  * trading stays open there; only live agents and the live wallet setup are refused.
  */
-export const LIVE_BLOCKED_COUNTRIES = new Set([...BLOCKED_COUNTRIES, "GB", "CA", "CH", "AE"]);
+export const LIVE_BLOCKED_COUNTRIES = new Set([
+  ...BLOCKED_COUNTRIES,
+  // Stock token restrictions.
+  "GB",
+  "CA",
+  "CH",
+  "AE",
+  // Lighter's restricted list (lighter.xyz/terms, read 2026-12-10), plus Singapore, which Lighter refuses by IP.
+  // One list for every kind of real money, so a user cannot pick a venue to get around it.
+  "SG",
+  "CN",
+  "RU",
+  "UA",
+  "VE",
+  "SD",
+  "BY",
+  "MM",
+]);
 
 export function isLiveBlockedCountry(country: string | null): boolean {
   return country !== null && LIVE_BLOCKED_COUNTRIES.has(country);

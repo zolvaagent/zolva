@@ -72,11 +72,19 @@ const toView = (row: AgentRow): TrenchAgentView => ({
   createdAt: row.created_at,
 });
 
-/** Agents can be created by everyone once open, and by the test wallets before that. */
+/**
+ * Agents can be created by everyone once open, and by the test wallets before that. Everyone but the
+ * test wallets also needs an approved real money application (lib/live/applications.ts), checked
+ * apart because it needs the database.
+ */
 export function mayCreateTrenchAgent(settings: TrenchSettings | null, owner: string | null): boolean {
   if (!settings) return false;
   if (settings.new_agents_open) return true;
-  return Boolean(owner) && (settings.test_owners ?? []).includes(owner!.toLowerCase());
+  return isTrenchTestOwner(settings, owner);
+}
+
+export function isTrenchTestOwner(settings: TrenchSettings | null, owner: string | null): boolean {
+  return Boolean(settings && owner) && (settings!.test_owners ?? []).includes(owner!.toLowerCase());
 }
 
 export async function getTrenchSettings(db: SupabaseClient): Promise<TrenchSettings | null> {

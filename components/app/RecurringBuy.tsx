@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useRef, useState, type ReactNode } from "react";
 
+import { LiveApply } from "@/components/app/LiveApply";
 import { MIN_GAS_ETH, useLiveWallet } from "@/components/app/LiveSetup";
 import { Select } from "@/components/ui/Select";
 import { TickerAvatar } from "@/components/ui/TickerAvatar";
@@ -86,7 +87,9 @@ export function RecurringBuy({ tokens, head }: { tokens: RecurringToken[]; head:
       ? { label: "Checking your wallet…", disabled: true }
       : !status.open
         ? { label: "Real money is paused right now", disabled: true }
-        : status.hasActiveLiveAgent
+        : status.application !== "approved"
+          ? { label: status.application === "pending" ? "Application received" : "Apply for real money above", disabled: true }
+          : status.hasActiveLiveAgent
           ? { label: "You already run a real money agent", disabled: true }
           : !status.enabled
             ? { label: allowing ? "Waiting for approval…" : "Allow Zolva to buy for you", onClick: () => void allow(), disabled: allowing }
@@ -219,6 +222,7 @@ export function RecurringBuy({ tokens, head }: { tokens: RecurringToken[]; head:
         </p>
       )}
       {allowError && <p className="field-error">{allowError}</p>}
+      {address && status && status.open && status.application !== "approved" && <LiveApply application={status.application} onApplied={refresh} />}
 
       <button className="button button--primary swapbox__action" type="button" onClick={step.onClick} disabled={step.disabled}>
         {step.label}

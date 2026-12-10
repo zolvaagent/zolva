@@ -21,8 +21,9 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { formatEther, parseAbi, type Address, type PublicClient } from "viem";
 
 import { env } from "../env.ts";
+import { isLiveApproved } from "../live/applications.ts";
 import { encryptSecret } from "./crypto.ts";
-import { mayCreateTrenchAgent } from "./data.ts";
+import { isTrenchTestOwner, mayCreateTrenchAgent } from "./data.ts";
 import { withdrawEth } from "./executor.ts";
 import { maxTxWeiFor, trenchPolicyRules } from "./policy.ts";
 import { isCustom, isPresetId, limitsFor, parseTrenchRules, PRESETS, type PresetId } from "./rules.ts";
@@ -73,6 +74,10 @@ async function ethUsd(chain: PublicClient): Promise<number> {
 export async function createAgent(db: SupabaseClient, owner: string, input: { name: unknown; preset: unknown; rules?: unknown; callouts: unknown; riskAccepted: unknown }): Promise<string> {
   const settings = await loadSettings(db);
   if (!mayCreateTrenchAgent(settings, owner)) throw new TrenchError("Trench agents are not open yet.");
+  // Real money by application (2026-12-10): the test wallets skip it, everyone else needs an approved one.
+  if (!isTrenchTestOwner(settings, owner) && !(await isLiveApproved(db, owner))) {
+    throw new TrenchError("Trench agents trade real money, which needs an approved application first. Apply on this page.");
+  }
   const name = typeof input.name === "string" ? input.name.trim() : "";
   if (name.length < 1 || name.length > 40) throw new TrenchError("Give the agent a name of up to 40 characters.");
   if (!isPresetId(input.preset)) throw new TrenchError("Pick a preset.");

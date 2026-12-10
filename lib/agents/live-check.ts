@@ -120,7 +120,38 @@ export function checkLive(input: LiveCheckInput): LiveCheck {
   return { decisions, orders };
 }
 
-export type LiveCheckSummary = { decisions: string; orders: string; differences: { at: number; text: string }[] };
+/** Differences kept in a stored running check (newest first is what the page shows; counts cover the rest). */
+export const STORED_DIFFERENCES_MAX = 200;
+
+/**
+ * Adds the check of later hours to the check of earlier ones, so the hourly job replays only the new
+ * hour (egress: docs/real-money-users-plan.md 6a). `later` must cover only hours after every hour of
+ * `earlier`. Equal to one check over all hours, except that a later hour's look-back then uses the stored
+ * candles instead of the closes earlier decisions saw; the weekly full check (lib/data/live-check.ts)
+ * replaces the running one, so a candle repaired after the fact cannot leave a difference behind for long.
+ */
+export function mergeLiveChecks(earlier: LiveCheck, later: LiveCheck): LiveCheck {
+  const keep = (a: HourDifference[], b: HourDifference[]) => [...a, ...b].slice(-STORED_DIFFERENCES_MAX);
+  return {
+    decisions: {
+      checked: earlier.decisions.checked + later.decisions.checked,
+      matching: earlier.decisions.matching + later.decisions.matching,
+      notCheckable: earlier.decisions.notCheckable + later.decisions.notCheckable,
+      since: earlier.decisions.since ?? later.decisions.since,
+      differences: keep(earlier.decisions.differences, later.decisions.differences),
+    },
+    orders: {
+      hours: earlier.orders.hours + later.orders.hours,
+      asked: earlier.orders.asked + later.orders.asked,
+      filled: earlier.orders.filled + later.orders.filled,
+      missing: earlier.orders.missing + later.orders.missing,
+      extra: earlier.orders.extra + later.orders.extra,
+      differences: keep(earlier.orders.differences, later.orders.differences),
+    },
+  };
+}
+
+export type LiveCheckSummary ={ decisions: string; orders: string; differences: { at: number; text: string }[] };
 
 /** Most differences listed on the page; the counts above them cover the rest. */
 export const LIVE_DIFFERENCES_SHOWN = 5;

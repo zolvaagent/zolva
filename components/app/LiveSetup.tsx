@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 
+import { LiveApply } from "@/components/app/LiveApply";
 import { useAuth } from "@/components/ui/Providers";
 import { EXPLORER_URL } from "@/lib/chain";
 import { shortAddress } from "@/lib/format";
@@ -9,6 +10,8 @@ import { shortAddress } from "@/lib/format";
 /** What /api/live/setup returns (lib/live/onboard.ts LiveStatus). */
 export type LiveStatusView = {
   enabled: boolean;
+  /** The wallet's real money application; the steps below only show once it is approved. */
+  application: "none" | "pending" | "approved" | "rejected";
   usdg: number;
   eth: number;
   maxCapitalUsd: number;
@@ -100,6 +103,13 @@ export function LiveSetup({ onStatus }: { onStatus: (status: LiveStatusView | nu
 
   if (!status) return <div className="live-setup muted">Checking your wallet…</div>;
   if (!status.open) return <div className="live-setup">Real money trading is paused right now. Paper trading stays open.</div>;
+  if (status.application !== "approved") {
+    return (
+      <div className="live-setup">
+        <LiveApply application={status.application} onApplied={refresh} />
+      </div>
+    );
+  }
 
   const funded = status.usdg >= 10 && status.eth >= MIN_GAS_ETH;
   return (

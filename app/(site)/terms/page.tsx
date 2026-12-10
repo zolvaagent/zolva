@@ -15,6 +15,9 @@ export default function TermsPage() {
       <p>Paper agents trade virtual money at real Robinhood Chain prices. No funds move and nothing you see is a real order. Nothing on Zolva is investment advice, and backtests do not predict future results.</p>
       <h2>Real money trading</h2>
       <p>
+        Real money starts with an application for your wallet. We check each one by hand and may approve or decline it at our discretion, including for the country you live in. Approval is not advice and does not mean an agent will make money.
+      </p>
+      <p>
         A real money agent trades USDG from your own wallet, the one Zolva makes when you log in with email or Google. You keep the wallet. To let the agent trade, you add Zolva as a signer under a policy made for your wallet: it may only approve the Uniswap router and swap between USDG and listed markets, with the proceeds paid back into the same wallet, on Robinhood Chain. It cannot send your funds anywhere else. You can remove the signer and stop the agent at any time.
       </p>
       <p>
