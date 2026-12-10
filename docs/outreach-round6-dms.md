@@ -217,3 +217,6 @@ Follow-up if they're fine with it: try the Orbio MCP from a research setup (owne
 > Thank you, really glad it works the way you pictured it! Would 04:00 UTC tomorrow (Dec 11) work for you? If another time suits you better, just say and we'll go with that. We'll post first, then quote yours.
 - Correction: the owner means **23:00 WIB tonight = 16:00 UTC, Wednesday Dec 10** (not 04:00 UTC Dec 11).
 > Thank you, really glad it works the way you pictured it! Would 16:00 UTC today work for you? If another time suits you better, just say and we'll go with that. We'll post first, then quote yours.
+- 2026-12-10: the owner posted the joint announcement: https://x.com/zolva_agent/status/2131055932868280356. Message to Tidewell:
+> We just posted it 🌊 https://x.com/zolva_agent/status/2131055932868280356
+> Whenever you're ready, feel free to quote or share it in whatever way suits you, and we'll quote yours too. Thanks again, this was a really fun one to build together!
