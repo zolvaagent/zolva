@@ -25,3 +25,10 @@
 
 Open: try TensorGrid media for the next video (X session); see their live receipt when it's up.
 - 2026-12-10: the owner sent the reply. Waiting on TensorGrid's live receipt; the media for the next video goes to the X session.
+- 2026-12-10, owner's decision: TensorGrid media (ElevenLabs voice-over and music, ACE-Step music, etc. at tensorgrid.run, paid per output in USDG) is NOT for P174. It goes into the video for the **Zolva × TensorGrid announcement**, when their routing of our jobs is live with a receipt.
+  Plan:
+  1. The X session writes the script and the job list.
+  2. The owner runs the paid jobs from their own wallet (not 0x235c) and keeps the receipts.
+  3. The X session builds the video.
+  4. Line up a prime-hour time with Sam.
+  - The X handle still needs checking (@tensorgrid is an unrelated empty account).
