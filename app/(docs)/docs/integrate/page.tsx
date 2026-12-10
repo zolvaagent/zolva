@@ -5,6 +5,9 @@ import { Callout, DocsArticle, H2 } from "@/components/site/Docs";
 import { Code } from "@/components/site/DocsParams";
 import { docPage } from "@/lib/docs";
 import { API_BASE, EXAMPLE_BODIES, MCP_URL } from "@/lib/docs-reference/api";
+import { NOTARY_WALLET } from "@/lib/agents/anchor";
+import { ROBINHOOD_CHAIN } from "@/lib/chain";
+import { VALIDATION_REGISTRY } from "@/lib/erc8004-validation";
 import { ACTION_CAPS } from "@/lib/public-api/actions";
 
 const page = docPage("integrate");
@@ -26,6 +29,15 @@ const PREREGISTER_PREVIEW = `curl -X POST ${API_BASE}/me/preregistrations \
   -d '${JSON.stringify(PREREGISTER)}'`;
 
 const PREREGISTER_READ = `curl ${API_BASE}/preregistrations/$ID`;
+
+// Foundry's cast, from the wallet that owns your ERC-8004 agent (the registry checks it).
+const VALIDATION_REQUEST = `CLAIM="zolva-prereg:1:$ID"
+cast send ${VALIDATION_REGISTRY} \
+  "validationRequest(address,uint256,string,bytes32)" \
+  ${NOTARY_WALLET} $AGENT_ID "$CLAIM" $(cast keccak "$CLAIM") \
+  --rpc-url ${ROBINHOOD_CHAIN.rpcUrls.default.http[0]} --account your-agent-owner`;
+
+const VALIDATION_READ = `curl ${API_BASE}/validations/$(cast keccak "$CLAIM")`;
 
 /**
  * Developer hub: the three ways to build on Zolva, each with something to copy, and the recipes. Static; every
@@ -78,6 +90,25 @@ export default function Integrate() {
       </p>
       <Callout kind="warn" title="What it does not prove yet">
         A pre-registration proves which rules were recorded and from when. Zolva does not yet receive or replay an outside agent&apos;s trades.
+      </Callout>
+
+      <H2 id="validation">On your ERC-8004 identity (beta)</H2>
+      <p>
+        If your agent has an ERC-8004 identity on Robinhood Chain, you can ask Zolva to validate its pre-registration on the Validation Registry. Anyone reading the registry (8004scan, Oak and other
+        agent tools) then sees Zolva&apos;s answer next to your agent. Send the request from the wallet that owns the agent; the request text is the claim and its hash is the claim&apos;s keccak256:
+      </p>
+      <Code>{VALIDATION_REQUEST}</Code>
+      <p>
+        Within a few hourly ticks Zolva answers from its notary wallet: <strong>100</strong> when the pre-registration&apos;s settings still hash to its rules hash, the notary transaction holds that
+        hash, and the agent&apos;s owner, its agent wallet or the sender is the Zolva account that made the pre-registration; <strong>0</strong> otherwise, with the reason. The answer&apos;s
+        document, whose keccak256 is the response hash on chain:
+      </p>
+      <Code>{VALIDATION_READ}</Code>
+      <p>
+        You pay the gas for the request (cents); Zolva pays for the answer. Requests that are not a <code>zolva-prereg:1:</code> claim, or name an unknown pre-registration, get no answer.
+      </p>
+      <Callout kind="warn" title="Beta">
+        The ERC-8004 Validation Registry is still a draft and may change. A 100 says which rules were recorded and when, not that the agent traded by them.
       </Callout>
 
       <H2 id="recipes">Recipes</H2>

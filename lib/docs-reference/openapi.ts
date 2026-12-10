@@ -28,6 +28,7 @@ export const PUBLIC_READS: PublicRead[] = [
   { path: "/signals/vol-trend", summary: "What the Vol Trend rule says now on the Lighter perps of the Vol Trend Portfolio 2x agent (beta)." },
   { path: "/badge/verify", summary: "shields.io endpoint JSON: how many public agents match their replay." },
   { path: "/preregistrations/{id}", summary: "One pre-registered set of rules: settings, the text hashed, the hash, when it was recorded and its Robinhood Chain transaction." },
+  { path: "/validations/{requestHash}", summary: "Zolva's answer to an ERC-8004 validation request: the exact document whose keccak256 is the responseHash on chain (beta)." },
   { path: "/openapi.json", summary: "This document." },
 ];
 
@@ -35,6 +36,7 @@ const PATH_PARAMS: Record<string, string> = {
   id: "Agent or pre-registration id (UUID)",
   symbol: "Market symbol, such as NVDA, ETH or BTC-PERP",
   address: "Wallet address (0x...)",
+  requestHash: "ERC-8004 request hash (0x plus 64 hex characters)",
 };
 
 const pathParams = (path: string) =>

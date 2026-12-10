@@ -98,8 +98,24 @@ Zolva answers claims it can check from its own data. It never asks anyone to tru
    - Real test option 1: the Oak wallet's agent ID, if it has one.
    - Real test option 2: a test agent ID owned by the owner.
 
-## Open questions for the owner
+## Decisions and status
 
-1. Validator key: reuse the notary wallet (recommended) or a new one?
-2. Claim 1 only first (recommended), or wait until claim 2 (replay) is built?
-3. Is it fine to mention "Zolva is the second validator on Robinhood Chain, after HEY" in public posts? That is true today, but it only says something about the chain's small numbers.
+- 2026-12-10, owner: "Yes, build it". Claim 1 first, and the notary wallet is the validator.
+- Built, not yet live:
+  - migration `20261210000200_erc8004_validations.sql`
+  - pure logic in `lib/erc8004-validation.ts` (tested)
+  - tick step `answerValidations` in `lib/data/erc8004-validation.ts`, after the anchors
+  - public route `/api/public/v1/validations/{requestHash}`
+  - docs section `/docs/integrate#validation`
+- The agent must be linked to the account that made the pre-registration: its owner, its agentWallet or the requester must be that account. Without this, anyone with an ERC-8004 agent could claim someone else's public pre-registration.
+  - Gap: an account whose Zolva wallet differs from its agent wallet cannot link yet.
+  - Fix if asked: an optional ERC-8004 agent id on the pre-registration.
+- The notary's Privy policy only allowed transactions to itself. A second rule is added in `notaryPolicyRules`: value 0, to the Validation Registry, calldata must decode as `validationResponse`.
+  - It is applied with `scripts/notary-validator-policy.mts --vars .tmp/deploy-main/.dev.vars --apply`.
+  - Run it only on the owner's yes. Without `--apply` it only prints the rules.
+- Go-live order:
+  1. migration
+  2. deploy
+  3. policy
+  4. a first real request (needs an ERC-8004 agent whose owner wallet made a pre-registration)
+- Still open: public wording such as "second validator on Robinhood Chain, after HEY".

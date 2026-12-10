@@ -20,7 +20,7 @@ export const PREREGISTRATIONS_PER_TICK = 5;
 const RETRY_AFTER_MINUTES = 10;
 
 /** The notary wallet's signing context from the server env, or null when the notary or the signer key is not set. */
-function notaryContext(): NotaryContext | null {
+export function notaryContext(): NotaryContext | null {
   const notary = env.notary;
   const privyConfig = env.privy;
   const authorizationKey = env.privyAuthorizationKey;

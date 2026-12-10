@@ -33,15 +33,28 @@ describe("anchoredAfterStart", () => {
 });
 
 describe("notaryPolicyRules", () => {
-  it("allows only value 0 transactions to the wallet itself on Robinhood Chain", () => {
-    const [rule, ...rest] = notaryPolicyRules("0xABCDEF0000000000000000000000000000000001");
+  const [self, validation, ...rest] = notaryPolicyRules("0xABCDEF0000000000000000000000000000000001");
+
+  it("allows value 0 transactions to the wallet itself on Robinhood Chain", () => {
     expect(rest).toEqual([]);
-    expect(rule.action).toBe("ALLOW");
-    expect(rule.name.length).toBeLessThan(50);
-    expect(rule.conditions).toEqual([
+    expect(self.action).toBe("ALLOW");
+    expect(self.name.length).toBeLessThan(50);
+    expect(self.conditions).toEqual([
       { field_source: "ethereum_transaction", field: "chain_id", operator: "eq", value: "4663" },
       { field_source: "ethereum_transaction", field: "to", operator: "eq", value: "0xabcdef0000000000000000000000000000000001" },
       { field_source: "ethereum_transaction", field: "value", operator: "eq", value: "0" },
     ]);
+  });
+
+  it("allows only validationResponse on the Validation Registry, value 0, on Robinhood Chain", () => {
+    expect(validation.action).toBe("ALLOW");
+    expect(validation.name.length).toBeLessThan(50);
+    const [chain, to, value, calldata] = validation.conditions as Record<string, unknown>[];
+    expect(chain).toEqual({ field_source: "ethereum_transaction", field: "chain_id", operator: "eq", value: "4663" });
+    expect(to).toEqual({ field_source: "ethereum_transaction", field: "to", operator: "eq", value: "0x8004cc8439f36fd5f9f049d9ff86523df6daab58" });
+    expect(value).toEqual({ field_source: "ethereum_transaction", field: "value", operator: "eq", value: "0" });
+    expect(calldata.field_source).toBe("ethereum_calldata");
+    expect(calldata.field).toBe("validationResponse.response");
+    expect((calldata.abi as { name: string }[]).map((item) => item.name)).toEqual(["validationResponse"]);
   });
 });

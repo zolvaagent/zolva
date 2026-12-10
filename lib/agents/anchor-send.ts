@@ -30,16 +30,18 @@ const GAS_LIMIT = 40_000n;
 const RECEIPT_TIMEOUT_MS = 60_000;
 
 /** A short reason without the RPC URL (it holds our API key). */
-function reason(cause: unknown): string {
+export function reason(cause: unknown): string {
   const text = cause instanceof BaseError ? cause.shortMessage : cause instanceof Error ? cause.message : String(cause);
   return text.replace(/https?:\/\/\S+/g, "[url]").slice(0, 200);
 }
 
-type Sent = { ok: true; tx: Hex; at: string } | { ok: false; tx?: Hex; detail: string };
+type Sent = { ok: true; tx: Hex; at: string; blockNumber: bigint } | { ok: false; tx?: Hex; detail: string };
 
-/** Sends one hash from the notary wallet to itself, waits for the receipt and reads the calldata back. */
-async function sendHash(ctx: NotaryContext, hash: string): Promise<Sent> {
-  const data = anchorCalldata(hash);
+/**
+ * Signs one value 0 transaction with the notary wallet (Privy, under its policy: notaryPolicyRules), sends it
+ * and waits for the receipt. Shared by the anchors here and ERC-8004 validation answers (lib/erc8004/validation.ts).
+ */
+export async function sendFromNotary(ctx: NotaryContext, call: { to: Hex; data: Hex; gasLimit: bigint }): Promise<Sent> {
   const [nonce, fees] = await Promise.all([ctx.chain.getTransactionCount({ address: ctx.wallet, blockTag: "pending" }), ctx.chain.estimateFeesPerGas()]);
   const signed = await ctx.privy
     .wallets()
@@ -49,11 +51,11 @@ async function sendHash(ctx: NotaryContext, hash: string): Promise<Sent> {
         transaction: {
           type: 2,
           chain_id: ROBINHOOD_CHAIN_ID,
-          to: ctx.wallet,
-          data,
+          to: call.to,
+          data: call.data,
           value: 0,
           nonce,
-          gas_limit: Number(GAS_LIMIT),
+          gas_limit: Number(call.gasLimit),
           max_fee_per_gas: Number(fees.maxFeePerGas * 2n),
           max_priority_fee_per_gas: Number(fees.maxPriorityFeePerGas ?? 0n),
         },
@@ -63,11 +65,18 @@ async function sendHash(ctx: NotaryContext, hash: string): Promise<Sent> {
   const tx = await ctx.chain.sendRawTransaction({ serializedTransaction: signed.signed_transaction as Hex });
   const receipt = await ctx.chain.waitForTransactionReceipt({ hash: tx, timeout: RECEIPT_TIMEOUT_MS });
   if (receipt.status !== "success") return { ok: false, tx, detail: "transaction reverted" };
-  // Read back what the chain holds before recording it.
-  const sent = await ctx.chain.getTransaction({ hash: tx });
-  if (readAnchor(sent.input) !== hash) return { ok: false, tx, detail: "calldata on chain does not match the hash" };
   const block = await ctx.chain.getBlock({ blockNumber: receipt.blockNumber });
-  return { ok: true, tx, at: new Date(Number(block.timestamp) * 1000).toISOString() };
+  return { ok: true, tx, at: new Date(Number(block.timestamp) * 1000).toISOString(), blockNumber: receipt.blockNumber };
+}
+
+/** Sends one hash from the notary wallet to itself, waits for the receipt and reads the calldata back. */
+async function sendHash(ctx: NotaryContext, hash: string): Promise<Sent> {
+  const sent = await sendFromNotary(ctx, { to: ctx.wallet, data: anchorCalldata(hash), gasLimit: GAS_LIMIT });
+  if (!sent.ok) return sent;
+  // Read back what the chain holds before recording it.
+  const onChain = await ctx.chain.getTransaction({ hash: sent.tx });
+  if (readAnchor(onChain.input) !== hash) return { ok: false, tx: sent.tx, detail: "calldata on chain does not match the hash" };
+  return sent;
 }
 
 /** Writes one agent's fingerprint on chain, waits for the receipt and records it. Never throws. */
