@@ -76,14 +76,14 @@ npm run verify:local -- <agent-id>`}</code>
       </p>
       <pre className="docs-code">
         <code>{`npm run verify:local -- <agent-id> --prices
-npm run verify:local -- <agent-id> --prices --hours 48`}</code>
+npm run verify:local -- <agent-id> --prices --hours all`}</code>
       </pre>
       <p>
         Zolva reads each hourly close as the pool price at the last block before the hour ends, and stores that block (<Link href="/docs/public-api#chain">GET /agents/{"{id}"}/chain</Link>). The
         command checks on the chain that each block really is the last one before its hour ended, reads every Swap of the agent&apos;s pools, takes the pool price at that block and compares it with the
         recorded close. It lists the closes that match, those that differ, and those it cannot check: Lighter perps (not on Robinhood Chain), hours filled from GeckoTerminal, and hours priced before Zolva
         stored blocks and not backfilled. What it proves: the recorded close is what the pool said at that block. It says nothing about whether the pool price was fair; that is why crypto closes are also
-        compared with Chainlink (Prices below). A long agent means many swaps: <code>--hours</code> checks only the newest hours.
+        compared with Chainlink (Prices below). It checks the newest 48 hours by default, about a minute on the public RPC: busy pools have hundreds of thousands of swaps a day. <code>--hours 500</code> or <code>--hours all</code> checks more, and takes much longer.
       </p>
 
       <H2 id="decisions">Every decision</H2>

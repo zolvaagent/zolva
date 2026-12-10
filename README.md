@@ -50,7 +50,7 @@ npm run verify:local -- <agent-id>
 
 It downloads the agent's record (`GET /api/public/v1/agents/{id}/record`), replays every hour (`lib/agents/replay-bundle.ts`), prints whether the trades and the value match, and compares that with the hosted answer. The record names the commit that built it. This proves the engine makes the recorded trades from the recorded closes.
 
-Add `--prices` to also rebuild every recorded close from Robinhood Chain (`--hours N` for the newest hours only, `--rpc <url>` for your own RPC). Zolva stores the block each hourly close was read at (`GET /api/public/v1/agents/{id}/chain`); the command checks that each block is the last one before its hour ended, reads the pools' Swap logs and compares the pool price at that block with the close (`lib/agents/price-check.ts`). Lighter perps candles are not on Robinhood Chain and are not checked.
+Add `--prices` to also rebuild every recorded close from Robinhood Chain (the newest 48 hours by default; `--hours N` or `--hours all` for more, which is slow on busy pools; `--rpc <url>` for your own RPC). Zolva stores the block each hourly close was read at (`GET /api/public/v1/agents/{id}/chain`); the command checks that each block is the last one before its hour ended, reads the pools' Swap logs and compares the pool price at that block with the close (`lib/agents/price-check.ts`). Lighter perps candles are not on Robinhood Chain and are not checked.
 
 ## Public API and MCP
 

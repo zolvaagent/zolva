@@ -4,8 +4,8 @@
  *   npm run verify:local -- <agent-id>
  *   npm run verify:local -- <agent-id> --file record.json   (a record you saved earlier)
  *   npm run verify:local -- <agent-id> --json               (the full report as JSON)
- *   npm run verify:local -- <agent-id> --prices             (also rebuild every close from the chain)
- *   npm run verify:local -- <agent-id> --prices --hours 48 --rpc <your RPC URL>
+ *   npm run verify:local -- <agent-id> --prices             (also rebuild the newest 48 hours of closes from the chain)
+ *   npm run verify:local -- <agent-id> --prices --hours 500 --rpc <your RPC URL>   (--hours all: every hour; slow)
  *
  * It downloads the agent's record (GET /api/public/v1/agents/{id}/record: settings, every hour it ran with its
  * decisions, its trades and the raw candles of its markets), replays it with lib/agents/replay-bundle.ts, the same
@@ -45,10 +45,13 @@ const file = option("--file");
 const asJson = args.includes("--json");
 const checkPrices = args.includes("--prices");
 const rpcUrl = option("--rpc") ?? "https://rpc.mainnet.chain.robinhood.com";
-const lastHours = option("--hours") ? Number(option("--hours")) : null;
+// Busy pools have hundreds of thousands of swaps a day, so --prices checks the newest 48 hours unless told otherwise.
+const DEFAULT_PRICE_HOURS = 48;
+const hoursOption = option("--hours");
+const lastHours = hoursOption === "all" ? null : hoursOption ? Number(hoursOption) : DEFAULT_PRICE_HOURS;
 
 if (!id) {
-  console.error("Usage: npm run verify:local -- <agent-id> [--file record.json] [--json] [--prices [--hours N] [--rpc URL]] [--base https://zolvaagent.app]");
+  console.error("Usage: npm run verify:local -- <agent-id> [--file record.json] [--json] [--prices [--hours N|all] [--rpc URL]] [--base https://zolvaagent.app]");
   process.exit(2);
 }
 
@@ -127,28 +130,37 @@ async function main() {
 let rpcCalls = 0;
 type RpcRequest = { method: string; params: unknown[] };
 
-/** JSON-RPC with retries; a list is sent as one batch request (falls back to one by one if the RPC refuses batches). */
+/** An error the RPC answered with (bad request, too many results): retrying the same request will not help. */
+class RpcError extends Error {}
+
+/**
+ * JSON-RPC; network failures are retried, RPC errors are not. A list is sent as one batch request (one by one if the
+ * RPC refuses batches).
+ */
 async function rpc<T>(requests: RpcRequest[]): Promise<T[]> {
-  for (let attempt = 0; ; attempt++) {
+  type Reply = { id: number; result?: T; error?: { message: string } };
+  let json: Reply | Reply[] | null = null;
+  for (let attempt = 0; json === null; attempt++) {
     try {
       rpcCalls += 1;
       const body = requests.map((request, index) => ({ jsonrpc: "2.0", id: index, ...request }));
       const response = await fetch(rpcUrl, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(requests.length === 1 ? body[0] : body), signal: AbortSignal.timeout(30_000) });
-      const json = (await response.json()) as { id: number; result?: T; error?: { message: string } } | { id: number; result?: T; error?: { message: string } }[];
-      const list = Array.isArray(json) ? json : [json];
-      if (requests.length > 1 && !Array.isArray(json)) {
-        const one: T[] = [];
-        for (const request of requests) one.push((await rpc<T>([request]))[0]);
-        return one;
-      }
-      const failed = list.find((item) => item.error);
-      if (failed) throw new Error(failed.error!.message);
-      return list.sort((a, b) => a.id - b.id).map((item) => item.result as T);
+      if (response.status === 429 || response.status >= 500) throw new Error(`HTTP ${response.status}`);
+      json = (await response.json()) as Reply | Reply[];
     } catch (cause) {
       if (attempt >= 5) throw cause;
       await new Promise((resolve) => setTimeout(resolve, 1500 * (attempt + 1)));
     }
   }
+  if (requests.length > 1 && !Array.isArray(json)) {
+    const one: T[] = [];
+    for (const request of requests) one.push((await rpc<T>([request]))[0]);
+    return one;
+  }
+  const list = Array.isArray(json) ? json : [json];
+  const failed = list.find((item) => item.error);
+  if (failed) throw new RpcError(failed.error!.message);
+  return list.sort((a, b) => a.id - b.id).map((item) => item.result as T);
 }
 
 const hex = (value: number) => `0x${value.toString(16)}`;
@@ -165,7 +177,8 @@ async function swapLogs(filter: { address: string; topics: string[] }, from: num
       start = end + 1;
       process.stderr.write(`\r  ${logs.length} swaps read...`);
     } catch (cause) {
-      if (chunk <= 500) throw cause;
+      // Too many results for the range: ask for a smaller one.
+      if (!(cause instanceof RpcError) || chunk <= 500) throw cause;
       chunk = Math.max(500, Math.floor(chunk / 4));
     }
   }
@@ -206,9 +219,16 @@ async function priceCheck(bundle: ReplayBundle): Promise<boolean> {
   for (const [address, pool] of Object.entries(sources.pools)) {
     const candles = (bundle.candles[address] ?? []).filter(([hour]) => hour >= firstHour && hour <= sources.to!);
     if (!candles.length) continue;
-    // Three days before the first hour, so a quiet pool still has its last trade.
-    const from = Math.max(1, Math.floor(Math.min(...blockNumbers) - span * 3 * 86_400));
-    const logs = blockNumbers.length ? await swapLogs(swapFilter(pool), from, Math.max(...blockNumbers)) : [];
+    // From a day before the first hour; a quiet pool with no trade by then is scanned further back, up to 7 days.
+    const firstBlock = Math.min(...blockNumbers);
+    const day = Math.ceil(span * 86_400);
+    let from = Math.max(1, firstBlock - day);
+    const logs = await swapLogs(swapFilter(pool), from, Math.max(...blockNumbers));
+    while (from > 1 && from > firstBlock - 7 * day && !logs.some((log) => log.blockNumber <= firstBlock)) {
+      const earlier = Math.max(1, from - day);
+      logs.push(...(await swapLogs(swapFilter(pool), earlier, from - 1)));
+      from = earlier;
+    }
     const offChain = new Set(sources.offChain[address] ?? []);
     const wanted = candles.filter(([hour]) => blockOf.has(hour) && goodBlock.get(hour) && !offChain.has(hour));
     const chainCloses = closesAtBoundaries(logs, wanted.map(([hour]) => blockOf.get(hour)!), pool);
