@@ -210,3 +210,6 @@ Follow-up if they're fine with it: try the Orbio MCP from a research setup (owne
 >
 > Give it a try. If it all looks right, which day and time works for the announcement?
 - 2026-12-10: the owner sent the preview message (live link; all three shapes modelled; the Tidewell pool link is now on every spot market page, ec45660). Waiting on Tidewell's feedback, their real shape weights, and a day and time to announce. P174 is drafted and on hold in the X session.
+- 2026-12-10: the owner sent "Not yet, honestly". Finding afterwards: our Octio pilot (since Nov 30) is paid in Orbio CREDIT, funded by Octio, and Octio posted it publicly tagging Orbio (x.com/octiohq/status/2127702763719016699). Correction to send:
+> Small correction to my last message: we actually do use CREDIT already. Since Nov 30 our agents call Octio every hour for stock-token premium data, and each call is paid in CREDIT. Octio posted about it here: https://x.com/octiohq/status/2127702763719016699
+> What we haven't done yet is run our own model calls through Orbio, so that's the part we'd like to try next.
