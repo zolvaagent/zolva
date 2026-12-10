@@ -251,8 +251,44 @@ Reply draft (owner sends):
 >
 > For now our agents keep their own wallets and route, so we'll stay with the qproof_check pilot. Looking forward to your post 🙌
 
+## Two-week QProof summary (data pulled 2026-12-10; due ~2026-12-03, sent a week late)
+Source: read-only export by Development, files `qproof-shadow-2026-12*.csv` in the Outreach notes folder. Window 2026-11-19 (shadow log live) to 2026-11-30 (last trench pick). Paper trading, ~$3.7 per buy. Kill switch on the whole time, no pauses; nothing open now.
+
+Live picks (15 tokens our trench agent bought, QProof checked at pick time, log only, no veto):
+
+| QProof verdict | Tokens | Won | P&L | Notes |
+|---|---|---|---|---|
+| Clear | 11 | 1 | -$10.24 (-25%) | PYRA +131% (take profit); ISO -78%, BEZOAR -74%, NYRA -81%; rest -4% to -38% |
+| Watch (top 10 hold 30.1%) | 1 (IGNOT) | 0 | -$1.91 (-26%) | |
+| Partly checked: "Sell not simulated" | 2 (CALYX, LOOM) | 0 | -$6.06 (-82%) | our two worst picks |
+| No report (queued > 2 h) | 1 (OPTRA) | 1 | +$0.82 (+22%) | |
+
+Baseline re-runs (7 tokens bought 2026-11-17/18, before the log): 5 "Not fully checked", 2 Watch (ORRY -2%, HOLBRIC -24%); all 7 lost. P&L here comes from trench_trades and differs from the earlier table in this note (that one used other figures); trust this export.
+ARCH and PALISEC were bought 2026-11-18 before the log went live, so they have no QProof row.
+
+What it says (honest, small sample):
+- Safety: no honeypot or unsellable token among the 22; every position sold. Two sells got stuck for a while (ISO, Clear: 2026-11-25 09:25 to 11-26 09:19; OPTRA, no report: 11-27 22:17 to 11-30 04:15); both sold at graduation. Cause not pinned down; do not blame QProof for it.
+- Clear is a safety verdict, not a price call: 10 of 11 Clear picks lost.
+- The useful warning: both "Sell not simulated" picks were our worst (-85%, -79%). n=2, so a hint, not proof.
+- One timeout in 15 checks (OPTRA).
+
+Summary for their accuracy page (owner sends; it shows losses on a public page, owner OK needed):
+> Zolva x QProof, first two weeks (Nov 19 to Nov 30, paper trading)
+> • 15 new memecoins our trench agent bought on Robinhood Chain, each checked by QProof at pick time (logged only, no veto), plus 7 earlier tokens re-run
+> • Safety: none of the 22 was a honeypot or unsellable, every position was sold
+> • Verdicts: 11 Clear, 1 Watch, 2 Partly checked, 1 no report
+> • Clear means safe to trade, not a price call: 1 of 11 Clear picks made money (+131%), the rest lost to normal memecoin moves
+> • Both "Sell not simulated" picks were our worst trades (-85%, -79%), a small sample but a useful flag
+> • 1 check timed out (no report after 2 h)
+
+DM draft (owner sends):
+> Hey, sorry this took a week longer than we said! Here's our first two-week QProof summary, ready for your accuracy page:
+> [summary above]
+> The part we liked most: both picks where the sell wasn't simulated ended up as our worst trades. Would it work for you if we keep the log running and send a fresh summary every two weeks?
+
 ## Status
 - [x] Owner sends the reply to @qHooks_ (SENT by the owner 2026-11-18, draft v2)
 - [ ] Wait for their reply; continue in this note
+- [ ] Owner OKs the public summary, sends the DM (two-week summary drafted 2026-12-10)
 - [ ] If QProof is callable inline: note price and latency here; owner decides whether trench gets it as an extra veto (needs a CLAUDE.md rule note, Development builds)
 - [ ] Revisit when their stock-token pairs ship and the HEY report is public
