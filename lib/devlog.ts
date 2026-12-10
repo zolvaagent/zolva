@@ -38,6 +38,22 @@ const commit = (hash: string) => ({
 
 export const DEVLOG: DevlogEntry[] = [
   {
+    id: "2026-12-10-price-check",
+    date: "2026-12-10",
+    area: "API & MCP",
+    title: "Check our prices against the chain yourself",
+    body: "Replaying an agent proved the engine makes the recorded trades from the recorded closes. Now you can check the closes too. Each hourly close is the pool price at the last block before the hour ends, and we now store that block for every hour (back to 14 October). npm run verify:local -- <agent-id> --prices checks that each block really is the last one before its hour ended, reads every Swap of the agent's pools from a public Robinhood Chain RPC and rebuilds the close. On a 14-market agent, 658 of 672 closes in the last 48 hours matched the chain exactly and none differed; the other 14 had no stored block yet. Lighter perps are not on Robinhood Chain and are not checked.",
+    sources: [commit("5964336"), commit("4beb5b3"), { label: "Check the prices", href: "/docs/verify#check-prices" }],
+  },
+  {
+    id: "2026-12-10-range-every-market",
+    date: "2026-12-10",
+    area: "Markets",
+    title: "Range test on every spot market",
+    body: "Every stock, ETH and BTC market page now links to Test this range and to the token's Tidewell liquidity page, not only NVDA and ETH. Tidewell works with any token that has a Uniswap pool against ETH or USDG, and every spot market we price comes from its token/USDG pool. Perps markets get no link.",
+    sources: [commit("ec45660"), { label: "Test this range", href: "/range" }],
+  },
+  {
     id: "2026-12-10-range-test-tidewell",
     date: "2026-12-10",
     area: "Markets",
