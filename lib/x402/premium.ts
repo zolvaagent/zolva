@@ -167,7 +167,7 @@ export function runBacktest(request: BacktestRequest, market: MarketData) {
   const funding = perps ? Object.fromEntries(tokens.map((token) => [token.address, token.funding ?? []])) : undefined;
 
   const result = simulate({ series, params, capital: request.capital, fromIndex, times, ...(funding ? { funding } : {}) });
-  const hold = buyAndHold(series, request.capital, fromIndex, costRateFor(params.venue));
+  const hold = buyAndHold(series, request.capital, fromIndex, undefined, costRateFor(params.venue));
   const symbolOf = new Map(tokens.map((token) => [token.address, token.symbol]));
   // The engine's reason for each fill, from that hour's decision on the token.
   const reasonOf = new Map(result.runs.flatMap((run) => run.decisions.map((decision) => [`${run.index}|${decision.token}`, decision.reasoning] as const)));

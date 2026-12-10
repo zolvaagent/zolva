@@ -72,6 +72,16 @@ describe("runBacktest", () => {
     }
     expect(report.equity.at(-1)![1]).toBeCloseTo(report.result.finalEquity, 1);
   });
+
+  it("holds the same markets over the whole window (regression: the cost was passed as the end index)", () => {
+    const report = runBacktest(parseBacktestRequest({ strategy: "momentum", markets: ["NVDA", "ETH"], days: 30 }, market).request!, market);
+    const from = HOURS - 30 * 24;
+    // Equal weight, 0.5% cost once, held to the last close.
+    const expected = (0.5 * 0.995 * (market.tokens[0].closes[HOURS - 1]! / market.tokens[0].closes[from]!) + 0.5 * 0.995 * (market.tokens[2].closes[HOURS - 1]! / market.tokens[2].closes[from]!) - 1) * 100;
+    expect(report.result.holdReturnPct).toBeCloseTo(expected, 1);
+    expect(report.result.holdReturnPct).not.toBe(0);
+    expect(new Set(report.equity.map((point) => point[2])).size).toBeGreaterThan(1);
+  });
 });
 
 describe("compact backtest", () => {
