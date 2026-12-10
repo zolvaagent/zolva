@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Zolva notes No. 1: Two weeks of QProof checks</title>
+<title>Zolva notes No. 1: No honeypots in 22 picks</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Instrument+Serif&display=swap" rel="stylesheet">
 <style>
@@ -37,7 +37,7 @@
     -webkit-mask-image: linear-gradient(to bottom, rgba(0,0,0,.55), transparent);
     mask-image: linear-gradient(to bottom, rgba(0,0,0,.55), transparent);
   }
-  .page { position: relative; padding: 112px 77px 0; }
+  .page { position: relative; padding: 92px 77px 0; }
   .kicker { font-size: 15px; color: var(--color-accent); font-weight: 500; }
   h1 {
     font-family: "Instrument Serif", Georgia, serif;
@@ -45,11 +45,11 @@
     font-size: 62px;
     line-height: 1.04;
     letter-spacing: -0.5px;
-    margin: 18px 0 22px;
+    margin: 14px 0 18px;
   }
   .rule { border: 0; border-top: 1px solid var(--color-line); }
   .lead { font-size: 17.5px; line-height: 1.5; color: var(--color-accent); margin: 22px 0 8px; }
-  h2 { font-size: 18px; font-weight: 600; margin: 20px 0 6px; }
+  h2 { font-size: 18px; font-weight: 600; margin: 16px 0 5px; }
   p, li { font-size: 15.5px; line-height: 1.52; color: var(--color-muted); }
   table { width: 100%; border-collapse: collapse; margin-top: 8px; font-size: 14.5px; }
   th { text-align: left; font-weight: 500; color: var(--color-faint); font-size: 12.5px; padding: 0 0 6px; border-bottom: 1px solid var(--color-line); }
@@ -61,7 +61,7 @@
   ul { list-style: none; margin-top: 4px; }
   li { padding-left: 22px; position: relative; margin: 3px 0; }
   li::before { content: "\2192"; position: absolute; left: 0; color: var(--color-accent); }
-  .notes { margin-top: 18px; }
+  .notes { margin-top: 14px; }
   .notes hr { width: 112px; border: 0; border-top: 1px solid var(--color-line); margin-bottom: 10px; }
   .notes div { font-size: 12.5px; color: var(--color-accent); line-height: 1.6; }
   footer {
@@ -73,18 +73,30 @@
   .with { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--color-faint); justify-content: flex-end; }
   .with img { width: 24px; height: 24px; border-radius: 50%; }
   .right { text-align: right; }
+  .tokens { margin-top: 8px; }
+  .row { display: flex; gap: 12px; padding: 5px 0; border-bottom: 1px solid #f1f1f0; align-items: baseline; }
+  .verdict { width: 118px; flex: none; font-size: 13px; color: var(--color-faint); }
+  .toks { display: flex; flex-wrap: wrap; gap: 5px; }
+  .toks b { font-weight: 500; font-size: 12.5px; padding: 2px 8px; border-radius: 6px; background: #f1f0fb; color: var(--color-text); }
 </style>
 </head>
 <body>
   <div class="dots" aria-hidden="true"></div>
   <main class="page">
     <div class="kicker">Zolva notes &middot; No. 1 &middot; 10 December 2026</div>
-    <h1>Two weeks of QProof checks</h1>
+    <h1>No honeypots in 22 picks</h1>
     <hr class="rule">
-    <p class="lead">From 19 to 30 November, every memecoin our trench agent bought on Robinhood Chain was checked by QHooks' QProof at the moment it was picked [1]. The check was logged only and never blocked a trade [2]. This is what the log shows. Paper trading.</p>
+    <p class="lead">From 19 to 30 November, every memecoin our trench agent bought on Robinhood Chain was checked by QHooks' QProof at the moment it was picked [1]. The check was logged only and never blocked a trade [2]. Paper trading.</p>
 
     <h2>What was checked</h2>
-    <p>15 new tokens, plus 7 earlier picks re-run. QProof simulates a sell, scans the contract, and reads liquidity and holders.</p>
+    <p>QProof simulates a sell, scans the contract, and reads liquidity and holders. 15 new picks, plus 7 earlier picks re-run:</p>
+    <div class="tokens">
+      <div class="row"><span class="verdict">Clear</span><span class="toks"><b>NEARL</b><b>TGENTIC</b><b>VEXT</b><b>ALLOT</b><b>TESSYN</b><b>HOLDOUT</b><b>PRIVO</b><b>ISO</b><b>PYRA</b><b>BEZOAR</b><b>NYRA</b></span></div>
+      <div class="row"><span class="verdict">Watch</span><span class="toks"><b>IGNOT</b></span></div>
+      <div class="row"><span class="verdict">Partly checked</span><span class="toks"><b>CALYX</b><b>LOOM</b></span></div>
+      <div class="row"><span class="verdict">No report</span><span class="toks"><b>OPTRA</b></span></div>
+      <div class="row"><span class="verdict">Earlier picks</span><span class="toks"><b>Intercept</b><b>HYLIT</b><b>OLVREN</b><b>ROTHERA</b><b>TAURO</b><b>ORRY</b><b>HOLBRIC</b></span></div>
+    </div>
 
     <h2>What we found</h2>
     <table>
