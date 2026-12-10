@@ -215,3 +215,5 @@ Follow-up if they're fine with it: try the Orbio MCP from a research setup (owne
 > What we haven't done yet is run our own model calls through Orbio, so that's the part we'd like to try next.
 - 2026-12-10: the owner sent our draft tweet plus a video. Tidewell: "Nice work, love it! Works exactly like we imagined it would. Love the post too." They asked us to post in about 12 hours. The owner proposes **11:00 WIB = 04:00 UTC, Thursday Dec 11**.
 > Thank you, really glad it works the way you pictured it! Would 04:00 UTC tomorrow (Dec 11) work for you? If another time suits you better, just say and we'll go with that. We'll post first, then quote yours.
+- Correction: the owner means **23:00 WIB tonight = 16:00 UTC, Wednesday Dec 10** (not 04:00 UTC Dec 11).
+> Thank you, really glad it works the way you pictured it! Would 16:00 UTC today work for you? If another time suits you better, just say and we'll go with that. We'll post first, then quote yours.
