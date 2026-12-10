@@ -1,11 +1,13 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { verifyMessage } from "viem";
 import { parseSiweMessage, validateSiweMessage } from "viem/siwe";
 
 import { BLOCKED_MESSAGE, countryFromHeaders, isBlockedCountry } from "@/lib/auth/geo";
 import { NONCE_COOKIE } from "@/lib/auth/session";
 import { startSession } from "@/lib/auth/start-session";
+import { verifySignIn } from "@/lib/auth/verify-signature";
+import { env } from "@/lib/env";
 import { recordFunnelEvent } from "@/lib/funnel-server";
+import { createChainClient } from "@/lib/prices/onchain";
 import { db } from "@/lib/supabase";
 
 /**
@@ -13,9 +15,10 @@ import { db } from "@/lib/supabase";
  * session. The message must be for this site, carry the nonce issued to this
  * browser, and not be expired. Blocked countries are refused here.
  *
- * Signatures are checked with plain ECDSA recovery, so regular wallets work;
- * smart-contract wallets (ERC-1271) would need an RPC call and are not
- * supported yet. Email and Google sign in go through /api/auth/privy.
+ * Regular wallets are checked with plain ECDSA recovery. Smart-contract wallets
+ * (ERC-1271: token-bound accounts, Safes) are checked by asking the wallet on
+ * Robinhood Chain (lib/auth/verify-signature.ts). Email and Google sign in go
+ * through /api/auth/privy.
  */
 export async function POST(request: NextRequest) {
   const client = db();
@@ -37,7 +40,7 @@ export async function POST(request: NextRequest) {
     Boolean(nonce) &&
     validateSiweMessage({ message: fields, domain: request.nextUrl.host, nonce }) &&
     fields.address !== undefined &&
-    (await verifyMessage({ address: fields.address, message, signature: signature as `0x${string}` }).catch(() => false));
+    (await verifySignIn(fields.address, message, signature as `0x${string}`, chainClient()));
 
   if (!valid || !fields.address) {
     return NextResponse.json({ error: "Signature could not be verified" }, { status: 401 });
@@ -46,4 +49,13 @@ export async function POST(request: NextRequest) {
   const response = await startSession(client, fields.address, country, "wallet");
   if (response.ok) await recordFunnelEvent(client, request, "login_ok", fields.address, "wallet");
   return response;
+}
+
+/** The server's Robinhood Chain client, only needed when a signature is not a regular wallet's. */
+function chainClient() {
+  try {
+    return createChainClient(env.robinhoodRpcUrl);
+  } catch {
+    return null;
+  }
 }
