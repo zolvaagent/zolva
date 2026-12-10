@@ -286,7 +286,7 @@ DM draft (owner sends):
 > [summary above]
 > The part we liked most: both picks where the sell wasn't simulated ended up as our worst trades. Would it work for you if we keep the log running and send a fresh summary every two weeks?
 
-DM with the report image (replaces the text DM above; image docs/outreach-assets/qhooks/qproof-two-week-report.png, owner sends):
+DM with the report image (SENT by the owner 2026-12-10; replaces the text DM above; image docs/outreach-assets/qhooks/qproof-two-week-report.png):
 > Hey, sorry this took a week longer than we said! Our first two-week QProof report is attached 👇
 >
 > Short version: no honeypots in 22 picks, every position sold. Clear is a safety call, not a price call, and both picks where the sell wasn't simulated were our two worst trades.
