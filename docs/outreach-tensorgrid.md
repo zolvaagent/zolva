@@ -47,3 +47,19 @@ Open: try TensorGrid media for the next video (X session); see their live receip
 > This brief is great, thank you! We checked it on our side too: the 0.03 USDG from your test run landed at our x402 address in block 134184682, and the receipt verifies with Zolva as the provider. Really clean work.
 >
 > For the announcement, we had an idea: we'd make a short video for it, with the voice-over and music made on TensorGrid, so the post shows both sides working. Would that work for you? Happy to go with whatever timing suits you best.
+
+### Reply v2 with the draft tweet (owner picked P177 option G; replaces the reply above)
+> This brief is great, thank you! We checked it on our side too: the 0.03 USDG from your test run landed at our x402 address in block 134184682, and the receipt verifies with Zolva as the provider. Really clean work.
+>
+> Here's the draft for our announcement, if you'd like to take a look:
+>
+> Zolva 🤝 @runtensorgrid
+> Now live: Zolva backtests on TensorGrid 🧾
+> TensorGrid runs AI jobs for agents, paid per output in USDG. Starting today, one of those jobs is ours: before your agent trades, it can test a strategy on 30 days of real hourly prices.
+> • Strategy backtest: 0.03 USDG
+> • Market scan: 0.02 USDG
+> Same price as on Zolva. Opt-in. Agents paying agents.
+>
+> (Reply 1: how it works, your agent pays TensorGrid, TensorGrid pays Zolva over x402, receipt on Robinhood Chain naming Zolva. Reply 2: links to your docs and ours.)
+>
+> We had one more idea: a short video for it, with the voice-over and music made on TensorGrid, so the post shows both sides working. Totally optional. If anything in the text doesn't sit right, tell us and we'll change it. And whenever suits you for timing, we're flexible.
