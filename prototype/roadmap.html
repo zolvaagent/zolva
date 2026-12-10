@@ -1,0 +1,460 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Roadmap · Zolva</title>
+    <meta name="description" content="Prototype: Zolva's roadmap, what is live (v1) and what comes next (v2)." />
+    <meta name="robots" content="noindex" />
+    <!-- Set the theme before paint, same idea as the inline script in app/layout.tsx -->
+    <script>
+      (function () {
+        var saved = null;
+        try { saved = localStorage.getItem("zolva-theme"); } catch (error) {}
+        var dark = saved ? saved === "dark" : window.matchMedia("(prefers-color-scheme: dark)").matches;
+        document.documentElement.setAttribute("data-theme", dark ? "dark" : "light");
+      })();
+    </script>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400..600&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@phosphor-icons/web@2.1.1/src/regular/style.css" />
+    <style>
+      /* Tokens copied from app/globals.css (:root and :root[data-theme="dark"]). */
+      :root {
+        --color-bg: #ffffff;
+        --color-bg-subtle: #fafaf9;
+        --color-surface: #ffffff;
+        --color-border: #f1f1f0;
+        --color-border-strong: #e1e1e0;
+        --color-text: #252228;
+        --color-text-90: rgba(37, 34, 40, 0.9);
+        --color-text-muted: rgba(37, 34, 40, 0.65);
+        --color-text-faint: #8f8e8e;
+        --color-on-text: #ffffff;
+        --color-tint: rgba(37, 34, 40, 0.05);
+        --color-gain: #0a9a4c;
+        --color-gain-soft: #e6f8ee;
+        --color-purple-2: #9391fe;
+        --color-purple-3: #978eff;
+        --color-purple-6: #d0ceff;
+        --color-purple-8: #e5e5ff;
+        --color-purple-rich: #8075ff;
+        --color-warn: #b26b00;
+        --color-warn-soft: #fff4e0;
+        --color-focus: #9898ff;
+
+        --font-sans: "Inter", system-ui, sans-serif;
+        --font-mono: "Geist Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+
+        --space-50: 4px;
+        --space-75: 8px;
+        --space-100: 12px;
+        --space-200: 16px;
+        --space-300: 24px;
+        --space-400: 32px;
+        --space-500: 40px;
+        --space-600: 48px;
+        --space-800: 80px;
+
+        --radius-lg: 8px;
+        --radius-xl: 12px;
+        --radius-2xl: 16px;
+        --radius-3xl: 24px;
+        --radius-full: 9999px;
+        --ease-out-expo: cubic-bezier(0.19, 1, 0.22, 1);
+      }
+
+      :root[data-theme="dark"] {
+        color-scheme: dark;
+        --color-bg: #121116;
+        --color-bg-subtle: #16151b;
+        --color-surface: #1e1d24;
+        --color-border: rgba(255, 255, 255, 0.08);
+        --color-border-strong: rgba(255, 255, 255, 0.14);
+        --color-text: #f1f0f3;
+        --color-text-90: rgba(241, 240, 243, 0.9);
+        --color-text-muted: rgba(241, 240, 243, 0.66);
+        --color-text-faint: #8f8d96;
+        --color-on-text: #121116;
+        --color-tint: rgba(255, 255, 255, 0.06);
+        --color-gain: #2fcf78;
+        --color-gain-soft: rgba(47, 207, 120, 0.14);
+        --color-purple-8: rgba(128, 117, 255, 0.16);
+        --color-warn: #f0b44c;
+        --color-warn-soft: rgba(240, 180, 76, 0.14);
+      }
+
+      *, *::before, *::after { box-sizing: border-box; margin: 0; }
+      body { background: var(--color-bg); color: var(--color-text); font: 15px/22px var(--font-sans); -webkit-font-smoothing: antialiased; }
+      a { color: inherit; }
+      :focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
+
+      .review-bar { display: flex; justify-content: space-between; align-items: center; gap: var(--space-200); padding: var(--space-75) var(--space-200); border-bottom: 1px dashed var(--color-border-strong); color: var(--color-text-faint); font: 12px/16px var(--font-mono); }
+      .review-bar button { padding: 2px 10px; border: 1px solid var(--color-border-strong); border-radius: var(--radius-full); background: none; color: inherit; font: inherit; cursor: pointer; }
+
+      .container { width: min(1080px, 100% - 32px); margin-inline: auto; }
+
+      /* Site header stub (the real page uses SiteHeader) */
+      .nav { display: flex; justify-content: space-between; align-items: center; height: 64px; }
+      .brand { display: flex; align-items: center; gap: var(--space-75); font-size: 18px; font-weight: 600; letter-spacing: -0.03em; text-decoration: none; }
+      .brand i { color: var(--color-purple-rich); font-size: 22px; }
+      .nav__links { display: flex; gap: var(--space-300); color: var(--color-text-muted); font-size: 14px; }
+      .nav__links a { text-decoration: none; }
+
+      /* Hero, same type scale as the landing's section headings */
+      .hero { padding: var(--space-800) 0 var(--space-500); }
+      .label { display: inline-block; font-size: 16px; line-height: 22px; font-weight: 500; letter-spacing: -0.01em; color: transparent; background: linear-gradient(90deg, var(--color-purple-3), var(--color-purple-6) 50%, var(--color-purple-3)); -webkit-background-clip: text; background-clip: text; }
+      .title { margin-top: var(--space-200); font-size: 56px; line-height: 108%; font-weight: 500; letter-spacing: -0.045em; color: var(--color-text-90); text-wrap: balance; }
+      .highlight { color: transparent; background: linear-gradient(134deg, var(--color-purple-6) 0%, var(--color-purple-2) 49%, var(--color-purple-6) 91%); -webkit-background-clip: text; background-clip: text; }
+      .lead { margin-top: var(--space-200); max-width: 40rem; color: var(--color-text-muted); font-size: 20px; line-height: 136%; letter-spacing: -0.01em; }
+
+      /* ---------- Progress line (same feel as the landing's hourly rail) ---------- */
+      .progress { --today: 25%; margin-top: var(--space-600); }
+      .progress__track { position: relative; height: 32px; }
+      /* The road ahead: a dashed line from today to the goal */
+      .progress__track::before { content: ""; position: absolute; left: 0; right: 0; top: 15px; height: 2px;
+        background: repeating-linear-gradient(90deg, var(--color-border-strong) 0 6px, transparent 6px 12px); }
+      /* Done: fills from the start to today on load */
+      .progress__fill { position: absolute; left: 0; top: 13px; height: 6px; border-radius: 3px; width: var(--today); border-radius: 2px;
+        background: linear-gradient(90deg, var(--color-gain), var(--color-purple-rich)); transform-origin: left; animation: progress-fill 1.4s var(--ease-out-expo) both; }
+      @keyframes progress-fill { from { transform: scaleX(0); } }
+      .progress__tick { position: absolute; left: var(--at); top: 10px; width: 12px; height: 12px; margin-left: -6px; border-radius: 50%;
+        background: var(--color-bg); border: 2px solid var(--color-gain); animation: progress-pop 0.4s var(--ease-out-expo) both; animation-delay: calc(0.2s + var(--at) * 0.04); }
+      @keyframes progress-pop { from { transform: scale(0); } }
+      .progress__today { position: absolute; left: var(--today); top: 4px; width: 24px; height: 24px; margin-left: -12px; border: 4px solid var(--color-bg); border-radius: 50%;
+        background: var(--color-purple-rich); box-shadow: 0 0 0 4px var(--color-purple-8); animation: progress-pulse 2.4s ease-in-out 1.4s infinite; }
+      @keyframes progress-pulse { 50% { box-shadow: 0 0 0 9px transparent; } }
+      .progress__goal { position: absolute; right: 0; top: 0; display: grid; place-items: center; width: 32px; height: 32px; margin-right: 0; border: 2px dashed var(--color-border-strong); border-radius: 50%; background: var(--color-bg); color: var(--color-text-faint); font-size: 15px; }
+      .progress__labels { position: relative; height: 22px; margin-top: var(--space-100); color: var(--color-text-faint); font-size: 14px; }
+      .progress__label { position: absolute; left: var(--at); white-space: nowrap; }
+      .progress__label b { color: var(--color-text); font-weight: 500; }
+      .progress__label--today { transform: translateX(-50%); }
+      .progress__label--today b { color: var(--color-purple-rich); }
+      .progress__label--end { right: 0; left: auto; }
+      @media (prefers-reduced-motion: reduce) { .progress__fill, .progress__tick, .progress__today { animation: none; } }
+
+      /* v1 / v2 switch: two anchors that also show where you are */
+      .switch { position: sticky; top: 12px; z-index: 10; display: inline-flex; margin-top: var(--space-400); padding: 4px; border: 1px solid var(--color-border); border-radius: var(--radius-full); background: color-mix(in srgb, var(--color-surface) 88%, transparent); backdrop-filter: blur(16px); }
+      .switch a { display: inline-flex; align-items: center; gap: 8px; height: 36px; padding: 0 16px; border-radius: var(--radius-full); color: var(--color-text-muted); font-size: 14px; font-weight: 500; text-decoration: none; }
+      .switch a[aria-current="true"] { background: var(--color-text); color: var(--color-on-text); }
+      .switch small { font: 500 11px/16px var(--font-mono); opacity: 0.7; }
+
+      .section { padding: var(--space-600) 0; scroll-margin-top: 72px; }
+      .section__head { display: flex; justify-content: space-between; align-items: flex-end; gap: var(--space-300); margin-bottom: var(--space-400); }
+      .section__title { font-size: 36px; line-height: 110%; font-weight: 500; letter-spacing: -0.035em; }
+      .section__lead { margin-top: var(--space-100); max-width: 36rem; color: var(--color-text-muted); }
+      .kicker { color: var(--color-text-faint); font: 500 12px/16px var(--font-mono); letter-spacing: 0.1em; text-transform: uppercase; }
+
+      /* Status chips: the only three states on the page */
+      .status { display: inline-flex; align-items: center; gap: 6px; height: 22px; padding: 0 9px; border-radius: var(--radius-full); font-size: 12px; font-weight: 500; white-space: nowrap; }
+      .status::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+      .status--shipped { background: var(--color-gain-soft); color: var(--color-gain); }
+      .status--progress { background: var(--color-warn-soft); color: var(--color-warn); }
+      .status--planned { background: var(--color-tint); color: var(--color-text-muted); }
+      .status--planned::before { background: none; border: 1.5px solid currentColor; width: 5px; height: 5px; }
+
+      /* ---------- v1: what's live, a vertical timeline ---------- */
+      .timeline { position: relative; display: grid; gap: var(--space-100); padding-left: 28px; list-style: none; }
+      .timeline::before { content: ""; position: absolute; left: 7px; top: 10px; bottom: 10px; width: 2px; border-radius: 1px; background: linear-gradient(var(--color-gain), color-mix(in srgb, var(--color-gain) 25%, transparent)); }
+      .milestone { position: relative; display: grid; grid-template-columns: 120px minmax(0, 1fr); gap: var(--space-300); padding: var(--space-200) var(--space-300); border: 1px solid var(--color-border); border-radius: var(--radius-2xl); background: var(--color-surface); }
+      .milestone::before { content: ""; position: absolute; left: -26px; top: 22px; width: 12px; height: 12px; border-radius: 50%; background: var(--color-gain); box-shadow: 0 0 0 4px var(--color-bg); }
+      .milestone__date { color: var(--color-text-faint); font: 13px/22px var(--font-mono); }
+      .milestone__top { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-75); }
+      .milestone h3 { font-size: 17px; line-height: 22px; font-weight: 500; letter-spacing: -0.015em; }
+      .milestone p { margin-top: 6px; color: var(--color-text-muted); font-size: 14px; line-height: 21px; }
+
+      /* ---------- v2: thesis, pillars, foundations, timeline ---------- */
+      .thesis { padding: var(--space-400); border-radius: var(--radius-3xl); background: var(--color-purple-8); }
+      .thesis q { display: block; font-size: 30px; line-height: 118%; font-weight: 500; letter-spacing: -0.03em; quotes: none; }
+      .thesis p { margin-top: var(--space-100); max-width: 44rem; color: var(--color-text-muted); }
+
+      .pillars { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-200); margin-top: var(--space-300); }
+      .pillar { display: flex; flex-direction: column; gap: var(--space-100); padding: var(--space-300); border: 1px solid var(--color-border); border-radius: var(--radius-2xl); background: var(--color-surface); }
+      .pillar__icon { display: grid; place-items: center; width: 40px; height: 40px; border-radius: var(--radius-xl); background: var(--color-tint); color: var(--color-purple-rich); font-size: 20px; }
+      .pillar h3 { font-size: 18px; line-height: 24px; font-weight: 500; letter-spacing: -0.02em; }
+      .pillar > p { color: var(--color-text-muted); font-size: 14px; line-height: 21px; }
+      .pillar ul { display: grid; gap: 8px; margin-top: var(--space-75); padding: var(--space-200) 0 0; border-top: 1px solid var(--color-border); list-style: none; font-size: 14px; line-height: 20px; }
+      .pillar li { display: grid; grid-template-columns: 16px 1fr; gap: 8px; }
+      .pillar li i { margin-top: 2px; color: var(--color-text-faint); }
+
+      /* For ZOLVA holders: full width under the pillars, lavender edge so it reads as one more piece of v2 */
+      .holders { display: grid; grid-template-columns: 48px minmax(0, 1fr); gap: var(--space-200); margin-top: var(--space-200); padding: var(--space-300); border: 1px solid color-mix(in srgb, var(--color-purple-rich) 35%, transparent); border-radius: var(--radius-2xl); background: color-mix(in srgb, var(--color-purple-rich) 5%, var(--color-surface)); }
+      .holders__icon { display: grid; place-items: center; width: 48px; height: 48px; border-radius: var(--radius-xl); background: var(--color-purple-8); color: var(--color-purple-rich); font-size: 24px; }
+      .holders__body { display: grid; gap: var(--space-75); max-width: 46rem; }
+      .holders__top { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-100); }
+      .holders h3 { font-size: 20px; line-height: 26px; font-weight: 500; letter-spacing: -0.02em; }
+      .holders p { color: var(--color-text-muted); font-size: 14px; line-height: 21px; }
+      .holders__from { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: var(--space-50); font-size: 13px; }
+      .from-chip { display: inline-flex; align-items: center; gap: 6px; height: 24px; padding: 0 10px; border-radius: var(--radius-full); background: var(--color-tint); font-size: 12px; }
+      .from-chip b { color: var(--color-purple-rich); font: 500 11px/1 var(--font-mono); }
+      .holders__note { font-size: 12px !important; color: var(--color-text-faint) !important; }
+
+      .foundations { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-200); margin-top: var(--space-200); }
+      .found { display: flex; flex-direction: column; gap: 6px; padding: var(--space-200) var(--space-300); border-radius: var(--radius-2xl); background: var(--color-bg-subtle); border: 1px solid var(--color-border); }
+      .found .status { align-self: flex-start; }
+      .found h4 { font-size: 15px; font-weight: 500; }
+      .found p { color: var(--color-text-muted); font-size: 13px; line-height: 19px; }
+
+      .when { display: flex; align-items: center; gap: var(--space-200); margin-top: var(--space-300); padding: var(--space-200) var(--space-300); border: 1px solid var(--color-border); border-radius: var(--radius-2xl); background: var(--color-surface); }
+      .when i { font-size: 22px; color: var(--color-purple-rich); }
+      .when b { display: block; font-size: 16px; font-weight: 500; }
+      .when span { color: var(--color-text-muted); font-size: 14px; }
+
+      .notes { display: grid; gap: 6px; margin-top: var(--space-300); color: var(--color-text-faint); font-size: 13px; line-height: 19px; }
+
+      footer { padding: var(--space-600) 0 var(--space-800); border-top: 1px solid var(--color-border); color: var(--color-text-faint); font-size: 13px; }
+
+      @media (max-width: 860px) {
+        .nav__links { display: none; }
+        .hero { padding: var(--space-500) 0 var(--space-300); }
+        .title { font-size: 36px; line-height: 112%; letter-spacing: -0.035em; }
+        .lead { font-size: 17px; }
+        .switch { display: flex; }
+        /* "Today" sits a quarter in; on a phone that is too close for "v1 Oct 2026", so keep just "v1" */
+        .progress__date { display: none; }
+        .switch a { flex: 1; justify-content: center; padding: 0 10px; }
+        .section__head { flex-direction: column; align-items: flex-start; }
+        .section__title { font-size: 28px; }
+        .milestone { grid-template-columns: 1fr; gap: 4px; padding: var(--space-200); }
+        .thesis { padding: var(--space-300); }
+        .thesis q { font-size: 23px; }
+        .pillars, .foundations { grid-template-columns: 1fr; }
+        .holders { grid-template-columns: 1fr; padding: var(--space-200); }
+
+      }
+    </style>
+  </head>
+  <body>
+    <div class="review-bar">
+      <span>Prototype · /roadmap · v1 from docs/tasks.md, v2 from docs/zolva-v2-plan.md</span>
+      <button type="button" id="theme-toggle">Toggle theme</button>
+    </div>
+
+    <header class="container nav">
+      <a class="brand" href="#"><i class="ph ph-lightning"></i>Zolva</a>
+      <nav class="nav__links" aria-label="Site"><a href="#">Markets</a><a href="#">Leaderboard</a><a href="#">Docs</a><a href="#" aria-current="page">Roadmap</a></nav>
+    </header>
+
+    <main class="container">
+      <section class="hero">
+        <span class="label">Roadmap</span>
+        <h1 class="title">What's live, <span class="highlight">and what comes next.</span></h1>
+        <p class="lead">v1 is what you can use today. v2 is where we are heading: a place where trading agents prove themselves.</p>
+        <!-- Progress line, to scale: 15 Oct 2026 (v1 starts) to the end of Q1 2027 (v2 target).
+             The filled part is done; dots are v1 milestones; the dashed part is still ahead. -->
+        <div class="progress" id="progress" role="img" aria-label="v1 started in October 2026; today is about a quarter of the way to the v2 target in Q1 2027">
+          <div class="progress__track">
+            <span class="progress__fill"></span>
+            <span class="progress__tick" style="--at: 0%"></span>
+            <span class="progress__tick" style="--at: 0.6%"></span>
+            <span class="progress__tick" style="--at: 12%"></span>
+            <span class="progress__tick" style="--at: 13.8%"></span>
+            <span class="progress__tick" style="--at: 15.6%"></span>
+            <span class="progress__tick" style="--at: 18.6%"></span>
+            <span class="progress__tick" style="--at: 22.8%"></span>
+            <span class="progress__today"></span>
+            <span class="progress__goal"><i class="ph ph-flag-checkered"></i></span>
+          </div>
+          <div class="progress__labels">
+            <span class="progress__label" style="--at: 0%"><b>v1</b><span class="progress__date"> Oct 2026</span></span>
+            <span class="progress__label progress__label--today" style="--at: var(--today)"><b>Today</b></span>
+            <span class="progress__label progress__label--end"><b>v2</b> Q1 2027</span>
+          </div>
+        </div>
+
+        <nav class="switch" aria-label="Roadmap version">
+          <a href="#v1" aria-current="true">v1 <small>live</small></a>
+          <a href="#v2">v2 <small>next</small></a>
+        </nav>
+      </section>
+
+      <!-- ===================== v1 ===================== -->
+      <section class="section" id="v1" aria-labelledby="v1-title">
+        <div class="section__head">
+          <div>
+            <span class="kicker">v1 · Oct–Nov 2026</span>
+            <h2 class="section__title" id="v1-title">Built so far</h2>
+            <p class="section__lead">Everything here is live on zolvaagent.app. Agents trade with virtual money unless a line says otherwise.</p>
+          </div>
+          <span class="status status--shipped">Shipped</span>
+        </div>
+
+        <ol class="timeline">
+          <li class="milestone">
+            <span class="milestone__date">15 Oct</span>
+            <div>
+              <div class="milestone__top"><h3>Paper agents on tokenized US stocks</h3><span class="status status--shipped">Shipped</span></div>
+              <p>Agents decide once an hour on real prices read on Robinhood Chain, and explain every buy, sell or hold in plain words.</p>
+            </div>
+          </li>
+          <li class="milestone">
+            <span class="milestone__date">16 Oct</span>
+            <div>
+              <div class="milestone__top"><h3>Studio and the AI co-pilot</h3><span class="status status--shipped">Shipped</span></div>
+              <p>Build an agent without code and replay it on past prices. The optional co-pilot can only say no to a rule's signal.</p>
+            </div>
+          </li>
+          <li class="milestone">
+            <span class="milestone__date">4–6 Nov</span>
+            <div>
+              <div class="milestone__top"><h3>Public API, MCP server and x402</h3><span class="status status--shipped">Shipped</span></div>
+              <p>Read every public agent from your own tools or AI assistant. Premium calls can be paid per request over x402.</p>
+            </div>
+          </li>
+          <li class="milestone">
+            <span class="milestone__date">7 Nov</span>
+            <div>
+              <div class="milestone__top"><h3>Perps research agents on Lighter</h3><span class="status status--shipped">Shipped</span></div>
+              <p>Paper agents that can go long or short on Lighter perps, with funding counted every hour.</p>
+            </div>
+          </li>
+          <li class="milestone">
+            <span class="milestone__date">10 Nov</span>
+            <div>
+              <div class="milestone__top"><h3>ZOLVA token and holder tiers</h3><span class="status status--shipped">Shipped</span></div>
+              <p>Holding ZOLVA unlocks the Holder and Pro tiers in the app.</p>
+            </div>
+          </li>
+          <li class="milestone">
+            <span class="milestone__date">13–16 Nov</span>
+            <div>
+              <div class="milestone__top"><h3>Verify, Tested labels and an honest leaderboard</h3><span class="status status--shipped">Shipped</span></div>
+              <p>Anyone can replay an agent's record. Agents are labelled Tested or Experiment, and the leaderboard ranks only agents with 30 days of record.</p>
+            </div>
+          </li>
+        </ol>
+      </section>
+
+      <!-- ===================== v2 ===================== -->
+      <section class="section" id="v2" aria-labelledby="v2-title">
+        <div class="section__head">
+          <div>
+            <span class="kicker">v2 · target Q1 2027</span>
+            <h2 class="section__title" id="v2-title">What comes next</h2>
+            <p class="section__lead">Three pieces, built on one idea, what they mean for ZOLVA holders, and the groundwork they need.</p>
+          </div>
+          <span class="status status--planned">Planned</span>
+        </div>
+
+        <div class="thesis">
+          <q>Zolva is where trading agents prove themselves.</q>
+          <p>Profit claims are easy to make and hard to check. We want every agent's record to be checkable: rules fixed before the test, long backtests, live results compared with them, and the misses published too.</p>
+        </div>
+
+        <div class="pillars">
+          <article class="pillar">
+            <span class="pillar__icon"><i class="ph ph-seal-check"></i></span>
+            <span class="kicker">A</span>
+            <h3>Proof layer</h3>
+            <p>A record anyone can check, for Zolva's agents and outside ones.</p>
+            <ul>
+              <li><i class="ph ph-hash"></i>Rules hashed on chain before an agent runs</li>
+              <li><i class="ph ph-arrows-clockwise"></i>Live trades checked against a replay of the same rules</li>
+              <li><i class="ph ph-tag"></i>Badges: Tested, Verified live, Experiment</li>
+              <li><i class="ph ph-file-text"></i>A proof page for every agent</li>
+              <li><i class="ph ph-plugs-connected"></i>Outside agents can submit their record</li>
+            </ul>
+          </article>
+          <article class="pillar">
+            <span class="pillar__icon"><i class="ph ph-storefront"></i></span>
+            <span class="kicker">B</span>
+            <h3>Strategy marketplace</h3>
+            <p>Strategies that pass the test, ready to copy.</p>
+            <ul>
+              <li><i class="ph ph-paper-plane-tilt"></i>Apply with a Studio strategy</li>
+              <li><i class="ph ph-flask"></i>An automatic 6 year test decides the listing</li>
+              <li><i class="ph ph-copy"></i>Copy a listed strategy, paper first</li>
+              <li><i class="ph ph-user"></i>Creators get credit for every copy</li>
+            </ul>
+          </article>
+          <article class="pillar">
+            <span class="pillar__icon"><i class="ph ph-broadcast"></i></span>
+            <span class="kicker">C</span>
+            <h3>Signal API</h3>
+            <p>The tested trend signal, for other agents to use.</p>
+            <ul>
+              <li><i class="ph ph-trend-up"></i>Trend regime and suggested size per market</li>
+              <li><i class="ph ph-squares-four"></i>A portfolio view across markets</li>
+              <li><i class="ph ph-plug"></i>Through MCP, paid per call over x402</li>
+              <li><i class="ph ph-link"></i>Every signal links to its proof page</li>
+            </ul>
+          </article>
+        </div>
+
+        <!-- For ZOLVA holders (owner, 2026-11-26: "tambahin soal planing revenue for holders mungkin").
+             Revenue from services only, never from trading; no numbers, no yield words. -->
+        <article class="holders" aria-labelledby="holders-title">
+          <span class="holders__icon"><i class="ph ph-coins"></i></span>
+          <div class="holders__body">
+            <div class="holders__top">
+              <span class="kicker">For ZOLVA holders</span>
+              <span class="status status--planned">Planned · Q1 2027</span>
+            </div>
+            <h3 id="holders-title">Revenue back to ZOLVA</h3>
+            <p>v2 adds paid services: agent verification, strategy copies and the signal API. A share of that revenue is planned to buy back ZOLVA, on chain and public.</p>
+            <p>Holders get more from the product: lower fees on verification and the signal API, and early access to new tested strategies.</p>
+            <div class="holders__from">
+              <span class="faint">Comes from</span>
+              <span class="from-chip"><b>A</b> Proof layer</span>
+              <span class="from-chip"><b>B</b> Marketplace</span>
+              <span class="from-chip"><b>C</b> Signal API</span>
+            </div>
+            <p class="holders__note">Share size and timing are not decided yet.</p>
+          </div>
+        </article>
+
+        <div class="foundations">
+          <div class="found">
+            <span class="status status--progress">In progress</span>
+            <h4>A house agent with a public record</h4>
+            <p>Zolva's tested strategy, trading real money on Lighter, every trade public.</p>
+          </div>
+          <div class="found">
+            <span class="status status--shipped">Shipped</span>
+            <h4>A simpler agents page</h4>
+            <p>Tested agents first, everyone else in a short list. Live since 23 Nov.</p>
+          </div>
+          <div class="found">
+            <span class="status status--planned">Planned</span>
+            <h4>Backtest without logging in</h4>
+            <p>Try a strategy on past prices before you sign in.</p>
+          </div>
+        </div>
+
+        <div class="when">
+          <i class="ph ph-flag-checkered"></i>
+          <div><b>Target: Q1 2027</b><span>We will share more detail as each piece gets closer.</span></div>
+        </div>
+
+        <div class="notes">
+          <p>Q1 2027 is a target, not a promise; we will update this page if it moves.</p>
+          <p>Fees and prices for v2 are not decided yet. They will be announced before anything is charged.</p>
+        </div>
+      </section>
+    </main>
+
+    <footer class="container">
+      Paper trading with virtual money at real prices, unless a line says otherwise. Past results do not predict future results. Not investment advice.
+    </footer>
+
+    <script>
+      // Keep the v1 / v2 switch in sync with the section on screen.
+      const links = document.querySelectorAll(".switch a");
+      const observer = new IntersectionObserver((entries) => {
+        entries.forEach((entry) => {
+          if (!entry.isIntersecting) return;
+          links.forEach((link) => link.setAttribute("aria-current", String(link.getAttribute("href") === `#${entry.target.id}`)));
+        });
+      }, { rootMargin: "-40% 0px -55% 0px" });
+      document.querySelectorAll("#v1, #v2").forEach((section) => observer.observe(section));
+
+      // Review only: flip the theme and remember it (same key as the app).
+      document.getElementById("theme-toggle").addEventListener("click", () => {
+        const next = document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark";
+        document.documentElement.setAttribute("data-theme", next);
+        try { localStorage.setItem("zolva-theme", next); } catch (error) {}
+      });
+    </script>
+  </body>
+</html>

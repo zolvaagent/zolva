@@ -10,7 +10,7 @@ Requested by the X replies session (local_885cf82e) for the owner. Draft only: t
 - Rules: no $ZOLVA–$JAZZ tie-in; not "partner" (only Upoch and Rushr); no return talk; no audit demands; the only live money mention allowed is the live Lighter $500 experiment (not needed here).
 
 ## DM (draft, the owner sends it)
-> Hey Jazz, sorry for the slow reply, this one got buried in requests. Let's build 🤝
+> Hey Jazz, sorry we missed this one, it got buried in requests. Let's build 🤝
 >
 > Funny timing too: one of your holders just set up JazzCat #589 on Zolva and you reposted it. It runs a mean-reversion strategy on ETH, BTC and NVDA on paper, and every decision it makes is logged with a reason anyone can replay: zolvaagent.app/agents/be0910e0-9340-4acf-b5dc-1a1f666402e7
 > He also asked for a few Lab features (weekly averages, funding filters, short rules, vol-based sizing), and we're getting those ready.
@@ -20,5 +20,17 @@ Requested by the X replies session (local_885cf82e) for the owner. Draft only: t
 >
 > Would the link work for you as a start, or is there a setup you'd rather try?
 
+## Follow-up DM (draft, only after they reply; X replies session)
+> A couple more ideas while we're at it:
+>
+> 1. A JazzCat league on Zolva: every Cat holder who sets up an agent shows up on one shared board, ranked against simply holding the same markets. #589 would be the first entry.
+> 2. Cats that check before they act: a Cat asks Zolva's MCP what our agents think about a market (buy, sell or wait, with the reason) before it trades or takes a job.
+>
+> Happy to start with whichever feels most useful for your holders.
+
+- Idea 1 needs a small build on our side (a group/tag filter on the leaderboard); don't promise a date
+- Idea 2 uses tools that already exist in our MCP (get_signal, get_consensus); paper only
+- Send it as a reply in the same thread, not a second cold DM
+
 ## Status
-- 2026-12-04: drafted. Waiting for the owner to send it.
+- 2026-12-04: drafted. The owner sent the first DM (opening changed to "sorry we missed this one"). Follow-up ideas drafted, hold until they answer.
