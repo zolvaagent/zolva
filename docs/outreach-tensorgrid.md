@@ -24,3 +24,4 @@
 > On media: sounds great. We'll ping you when the video is ready so we can line up the mention.
 
 Open: try TensorGrid media for the next video (X session); see their live receipt when it's up.
+- 2026-12-10: the owner sent the reply. Waiting on TensorGrid's live receipt; the media for the next video goes to the X session.
