@@ -61,6 +61,14 @@ export const env = {
   get openRouterKey(): string | null {
     return optional("OPENROUTER_API_KEY");
   },
+  /** Orbio key (orbio.so), only for the strategy writer experiment (lib/ai/providers.ts). Absent = OpenRouter only. */
+  get orbioKey(): string | null {
+    return optional("ORBIO_API_KEY");
+  },
+  /** "orbio" sends strategy-writer calls to Orbio first (needs ORBIO_API_KEY); anything else or unset = OpenRouter. */
+  get aiWriterProvider(): string | null {
+    return optional("AI_WRITER_PROVIDER");
+  },
   /** Most all AI reviews together may cost per UTC day, in USD (the global brake). Default $5. */
   get aiDailyBudgetUsd(): number {
     const value = Number(optional("AI_DAILY_BUDGET_USD") ?? 5);

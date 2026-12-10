@@ -3,7 +3,7 @@ import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 import { aiModel, callCostUsd } from "@/lib/ai/models";
-import { chatJson } from "@/lib/ai/openrouter";
+import { chatWithFallback, firstProvider, ProviderError, type ProviderSettings } from "@/lib/ai/providers";
 import {
   PROMPT_MAX_LENGTH,
   PROMPT_MIN_LENGTH,
@@ -39,9 +39,9 @@ export async function writeStrategy(client: SupabaseClient, owner: string, rawPr
     return { ok: false, status: 400, error: `Describe your strategy in ${PROMPT_MIN_LENGTH} to ${PROMPT_MAX_LENGTH} characters.` };
   }
 
-  const apiKey = env.openRouterKey;
+  const providers: ProviderSettings = { preferred: env.aiWriterProvider, openRouterKey: env.openRouterKey, orbioKey: env.orbioKey };
   const model = aiModel(STRATEGY_WRITER_MODEL)!;
-  if (!apiKey) return { ok: false, status: 503, error: "The AI strategy writer is not available right now." };
+  if (!firstProvider(providers)) return { ok: false, status: 503, error: "The AI strategy writer is not available right now." };
 
   const maxCost = toMicro(callCostUsd(model, WRITER_MAX_INPUT_TOKENS, WRITER_MAX_TOKENS));
   const dayStart = new Date(Math.floor(Date.now() / 86_400_000) * 86_400_000).toISOString();
@@ -67,11 +67,13 @@ export async function writeStrategy(client: SupabaseClient, owner: string, rawPr
   }
 
   let answer;
+  let served: string;
   try {
-    answer = await chatJson({ apiKey, model: model.id, system: writerSystemPrompt(venue), user: prompt, schema: WRITER_SCHEMA, maxTokens: WRITER_MAX_TOKENS });
+    ({ answer, served } = await chatWithFallback(providers, { model: model.id, system: writerSystemPrompt(venue), user: prompt, schema: WRITER_SCHEMA, maxTokens: WRITER_MAX_TOKENS }));
   } catch (cause) {
     const message = cause instanceof Error ? cause.message : String(cause);
-    await client.rpc("ai_generation_settle", { p_id: generationId, p_status: "failed", p_input: 0, p_output: 0, p_cost_micro: 0, p_lite: true, p_note: message.slice(0, 200) });
+    const via = cause instanceof ProviderError ? `[${cause.served}] ` : "";
+    await client.rpc("ai_generation_settle", { p_id: generationId, p_status: "failed", p_input: 0, p_output: 0, p_cost_micro: 0, p_lite: true, p_note: `${via}${message}`.slice(0, 200) });
     return { ok: false, status: 502, error: "The AI did not answer. Please try again." };
   }
 
@@ -84,7 +86,8 @@ export async function writeStrategy(client: SupabaseClient, owner: string, rawPr
     p_output: answer.outputTokens,
     p_cost_micro: toMicro(costUsd),
     p_lite: true,
-    p_note: result.ok ? null : result.error.slice(0, 200),
+    // Which gateway answered (lib/ai/providers.ts), to compare Orbio with OpenRouter later.
+    p_note: `[${served}]${result.ok ? "" : ` ${result.error}`}`.slice(0, 200),
   });
 
   if (!result.ok) return { ok: false, status: 422, error: result.error, costUsd };

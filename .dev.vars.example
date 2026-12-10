@@ -34,6 +34,10 @@ PRIVY_APP_SECRET=
 OPENROUTER_API_KEY=
 # Most all AI reviews together may cost per UTC day, in USD (default 5).
 AI_DAILY_BUDGET_USD=5
+# Orbio (orbio.so) experiment, strategy writer only: set both to send its calls to Orbio first;
+# 402/429/503 from Orbio retry once on OpenRouter. Blank = OpenRouter only.
+ORBIO_API_KEY=
+AI_WRITER_PROVIDER=
 
 # --- ZOLVA token ----------------------------------------------------------------------------
 

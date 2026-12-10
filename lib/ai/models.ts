@@ -21,7 +21,7 @@ export type AiModel = {
 
 export const AI_MODELS: AiModel[] = [
   { id: "anthropic/claude-haiku-5.5", label: "Claude Haiku 5.5", tier: "lite", inputPerMillion: 0.1, outputPerMillion: 0.5, logo: "/ai-logos/claude-color.svg" },
-  { id: "deepseek/deepseek-v4.1-flash", label: "DeepSeek V4.1 Flash", tier: "lite", inputPerMillion: 0.018, outputPerMillion: 0.684, logo: "/ai-logos/deepseek-color.svg" },
+  { id: "deepseek/deepseek-v4.1-flash", label: "DeepSeek V4.1 Flash", tier: "lite", inputPerMillion: 0.12, outputPerMillion: 0.48, logo: "/ai-logos/deepseek-color.svg" }, // re-read from OpenRouter 2026-12-10
   { id: "openai/gpt-5.6-luna", label: "GPT-5.6 Luna", tier: "lite", inputPerMillion: 0.2, outputPerMillion: 1.2, logo: "/ai-logos/openai.svg" },
   { id: "google/gemini-3.8-flash", label: "Gemini 3.8 Flash", tier: "standard", inputPerMillion: 0.825, outputPerMillion: 4.125, logo: "/ai-logos/gemini-color.svg" },
   { id: "openai/gpt-5.4-mini", label: "GPT-5.4 mini", tier: "standard", inputPerMillion: 0.75, outputPerMillion: 4.5, logo: "/ai-logos/openai.svg" },

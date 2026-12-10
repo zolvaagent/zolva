@@ -93,6 +93,9 @@ async function main() {
       // Optional: where USDG credit top-ups go. Without it they go to X402_PAY_TO.
       ...(dev.CREDITS_PAY_TO ? { CREDITS_PAY_TO: dev.CREDITS_PAY_TO } : {}),
       ...(dev.AI_DAILY_BUDGET_USD ? { AI_DAILY_BUDGET_USD: dev.AI_DAILY_BUDGET_USD } : {}),
+      // Optional: Orbio experiment for the strategy writer (lib/ai/providers.ts). Both needed to send calls to Orbio.
+      ...(dev.ORBIO_API_KEY ? { ORBIO_API_KEY: dev.ORBIO_API_KEY } : {}),
+      ...(dev.AI_WRITER_PROVIDER ? { AI_WRITER_PROVIDER: dev.AI_WRITER_PROVIDER } : {}),
       // Optional: the Wallet Guardian Telegram bot (npm run telegram:webhook registers its webhook).
       ...(dev.TELEGRAM_BOT_TOKEN && dev.TELEGRAM_BOT_USERNAME ? { TELEGRAM_BOT_TOKEN: dev.TELEGRAM_BOT_TOKEN, TELEGRAM_BOT_USERNAME: dev.TELEGRAM_BOT_USERNAME } : {}),
       // Optional: trench agents (lib/trench). The key encrypts each agent's Rushr API key; without it
