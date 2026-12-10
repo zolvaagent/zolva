@@ -189,3 +189,23 @@ Follow-up if they're fine with it: try the Orbio MCP from a research setup (owne
 >
 > We'll send you the preview as soon as it's up. Then let's pick a time to announce together: both post, then quote each other. Any day or time that suits you best?
 - 2026-12-10: the owner sent the reply (updates coming, asked for an announce time). Waiting on the Development deploy and Tidewell's pick of day and time.
+
+## /range follow-up live (2026-12-10, Worker 681c0b78, commit 3894778), checked
+- A link without from starts at the current price.
+- even, fast and far are modelled with a linear split (fast with 4 pieces is 40/30/20/10%); the page notes the real split may differ.
+- The back link carries the shape. The 7-day note is on the page.
+- /markets/NVDA and /markets/ETH link to the Tidewell pools.
+- Checked: the test link loads with the 40% level, the expire note and the back link with params; both market pages link their pools.
+
+### Message to Tidewell (owner sends)
+> Preview is ready, everything from your list is live:
+>
+> https://zolvaagent.app/range?token=0xd0601ce157db5bdc3162bbac2a2c8af5320d9eec&side=buy&to=10&pieces=4&shape=fast
+>
+> • Ranges now start at the current price, like yours (no "from" needed)
+> • Even, Fast and Far are all modelled. We split Fast as 40/30/20/10% across 4 pieces, and Far the other way round. If your split is different, send us the weights and we'll match them exactly
+> • "Back to Tidewell" opens your form with the same token, side, range, pieces and shape
+> • A note that your orders don't expire (we check the first 7 days)
+> • Our NVDA and ETH market pages now link to your pools
+>
+> Give it a try. If it all looks right, which day and time works for the announcement?
