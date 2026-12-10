@@ -38,6 +38,14 @@ const commit = (hash: string) => ({
 
 export const DEVLOG: DevlogEntry[] = [
   {
+    id: "2026-12-10-range-test-tidewell",
+    date: "2026-12-10",
+    area: "Markets",
+    title: "Test this range now speaks Tidewell",
+    body: "Tidewell's Range Orders now have a Test on Zolva button that opens /range with the order filled in, and our page sends you back to their form with the same order. A range without a near edge starts at the current price, as Tidewell's do. The three shapes are tested: Even, Fast in / Fast out (most money near the price) and Buy the dip / Sell the top (most at the far edge), with a simple linear split that may differ from Tidewell's. Their orders never expire; we check the first 7 days. The NVDA and ETH market pages link to the test and to their Tidewell pools.",
+    sources: [commit("3894778"), { label: "Test this range", href: "/range" }],
+  },
+  {
     id: "2026-12-09-test-this-range",
     date: "2026-12-09",
     area: "Markets",
