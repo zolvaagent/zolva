@@ -183,10 +183,10 @@ function smc(c: Coin, v: Variant, target: number, cost: number, hours: number[])
     const lastHigh = highs[highs.length - 1];
     // Sweeps (a new sweep bar extends the extreme of a pending setup).
     if (lastLow && c.low[i] < lastLow[1] && price > lastLow[1] && lastHigh && lastHigh[1] > price) {
-      longSetup = longSetup && i - longSetup.at <= 48 ? { ...longSetup, extreme: Math.min(longSetup.extreme, c.low[i]) } : { extreme: c.low[i], level: lastHigh[1], at: i };
+      longSetup = longSetup && i - longSetup.at <= 48 ? { extreme: Math.min(longSetup.extreme, c.low[i]), level: longSetup.level, at: longSetup.at } : { extreme: c.low[i], level: lastHigh[1], at: i };
     }
     if (lastHigh && c.high[i] > lastHigh[1] && price < lastHigh[1] && lastLow && lastLow[1] < price) {
-      shortSetup = shortSetup && i - shortSetup.at <= 48 ? { ...shortSetup, extreme: Math.max(shortSetup.extreme, c.high[i]) } : { extreme: c.high[i], level: lastLow[1], at: i };
+      shortSetup = shortSetup && i - shortSetup.at <= 48 ? { extreme: Math.max(shortSetup.extreme, c.high[i]), level: shortSetup.level, at: shortSetup.at } : { extreme: c.high[i], level: lastLow[1], at: i };
     }
     if (longSetup && (i - longSetup.at > 48 || price < longSetup.extreme)) longSetup = null;
     if (shortSetup && (i - shortSetup.at > 48 || price > shortSetup.extreme)) shortSetup = null;

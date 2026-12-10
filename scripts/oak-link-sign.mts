@@ -44,6 +44,7 @@ const { domain, message } = request;
 // "[redacted URL]", including the audience it signs over. On mainnet the audience is Oak's server
 // origin (OAK_SERVER_URL default in Oak's code); put it back so the signature matches what Oak checks.
 const OAK_SERVER_ORIGIN = "https://api.oakagentkit.org";
+if (ERC8004_AGENT_ID === null) throw new Error("ERC8004_AGENT_ID is not set in lib/erc8004.ts");
 message.audience = message.audience.split("[redacted URL]").join(OAK_SERVER_ORIGIN);
 
 // Refuse anything that is not exactly the identity request we expect.
