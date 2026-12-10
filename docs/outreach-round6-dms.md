@@ -209,3 +209,4 @@ Follow-up if they're fine with it: try the Orbio MCP from a research setup (owne
 > • Our NVDA and ETH market pages now link to your pools
 >
 > Give it a try. If it all looks right, which day and time works for the announcement?
+- 2026-12-10: the owner sent the preview message (live link; all three shapes modelled; the Tidewell pool link is now on every spot market page, ec45660). Waiting on Tidewell's feedback, their real shape weights, and a day and time to announce. P174 is drafted and on hold in the X session.
