@@ -97,3 +97,15 @@ Log:
 > What we're working toward next: keeping the recipe current with your releases, and, since an Oak agent can already pre-register its rules on Zolva (hash on chain), checking its trades against those rules later. We're also exploring ERC-8004 validation records, so a verified Zolva proof could sit on an agent's ERC-8004 identity, which Oak agents already have.
 >
 > Happy to adjust the recipe if anything's off on your side. Keep building 🌳
+
+### v3 (owner: it should read as sharing an idea, not imposing; drop "needed nothing from your side"). Use this one.
+> Hey Oak team, hope all's well! We've been using Oak since we linked #25650, and 0.5.3 feels really solid.
+>
+> Some context on what we've been up to: we're making Zolva easier for other agent tools to build on (a new integrate page, an OpenAPI spec, pre-registered rules). While doing that, Oak kept coming to mind. We're both MCP on Robinhood Chain, Zolva has the strategies, agent records and on-chain proofs, and Oak acts in the user's own wallet after a yes. So we had an idea: what if someone could read Zolva and act in Oak in the same chat?
+>
+> We tried it on our side first to see if the idea holds up, and it seems to. Our NVDA and TSLA addresses matched your official stock-token list, and the quote ran on 0.5.3 (quote only). We wrote it up as a short recipe, with your setup link and the 0.25% fee stated:
+> https://zolvaagent.app/docs/integrate/oak
+>
+> Where we'd like to take it: keeping it current with your releases, and, since an Oak agent can already pre-register its rules on Zolva (hash on chain), maybe later checking its trades against those rules. We're also exploring ERC-8004 validation records, so a verified Zolva proof could sit on an agent's ERC-8004 identity, which Oak agents already have.
+>
+> Just sharing the idea. Happy to hear what you think, or to adjust anything on the recipe that doesn't sit right with you. Keep building 🌳
