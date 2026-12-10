@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 
+import { RangeTester } from "@/components/app/RangeTester";
 import { getMarket } from "@/lib/data/market";
 import { dayAt, percent, points, price, tone } from "@/lib/format";
 import {
@@ -59,6 +60,9 @@ export default async function RangePage({ searchParams }: { searchParams: Search
   const result = token && query ? testRange(token.closes, market.startTs, query) : null;
   const latest = token ? [...token.closes].reverse().find((close) => close != null) ?? null : null;
   const buy = query?.side !== "sell";
+  // Tidewell's quote currency, kept on the link back and across new tests.
+  const quoteParam = one(params.quote)?.toLowerCase();
+  const quote = quoteParam === "eth" || quoteParam === "usdg" ? quoteParam : undefined;
 
   return (
     <div className="container page">
@@ -69,13 +73,25 @@ export default async function RangePage({ searchParams }: { searchParams: Search
             How a range order would have done had it been placed at every hour of the last 30 days, on Zolva&apos;s hourly prices from Robinhood Chain. Hypothetical, not advice.
           </p>
         </div>
-        <a className="button button--primary" href={tidewellLink(token?.address, query, one(params.quote)?.toLowerCase())} rel="noopener">
+        <a className="button button--primary" href={tidewellLink(token?.address, query, quote)} rel="noopener">
           Back to Tidewell
         </a>
       </div>
 
       <div className="stack">
-        <RangeForm markets={markets.map(({ address: value, symbol }) => ({ address: value, symbol }))} address={token?.address ?? address} query={query} />
+        <RangeTester
+          key={address}
+          markets={markets.map(({ address: value, symbol }) => ({ address: value, symbol }))}
+          address={token?.address ?? ""}
+          side={query?.side ?? "buy"}
+          shape={query?.shape ?? "even"}
+          fromPct={query?.fromPct ?? 0}
+          toPct={query?.toPct ?? 15}
+          pieces={query?.pieces ?? 4}
+          maxPct={RANGE_TEST_MAX_PCT}
+          maxPieces={RANGE_TEST_MAX_PIECES}
+          keep={quote ? { quote } : {}}
+        >
 
         {"error" in parsed && <p className="field-error">{parsed.error}</p>}
         {address && !token && (
@@ -144,6 +160,8 @@ export default async function RangePage({ searchParams }: { searchParams: Search
           </>
         )}
 
+        </RangeTester>
+
         <section className="rules-summary" aria-labelledby="range-limits">
           <h2 className="rules-summary__title" id="range-limits">
             What this does not test
@@ -161,56 +179,5 @@ export default async function RangePage({ searchParams }: { searchParams: Search
         </section>
       </div>
     </div>
-  );
-}
-
-/** A plain GET form: changing the range reloads the page with new link parameters (no script needed). */
-function RangeForm({ markets, address, query }: { markets: { address: string; symbol: string }[]; address: string; query: RangeQuery | null }) {
-  return (
-    <form className="rules-summary" method="get" action="/range" aria-label="Range to test">
-      <div style={{ display: "grid", gap: "var(--space-200)", gridTemplateColumns: "repeat(auto-fit, minmax(140px, 1fr))", alignItems: "end" }}>
-        <label className="stack" style={{ gap: "var(--space-75)" }}>
-          <span className="label">Token</span>
-          <select className="input" name="token" defaultValue={address}>
-            <option value="">Pick a token</option>
-            {markets.map((market) => (
-              <option key={market.address} value={market.address}>
-                {market.symbol}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label className="stack" style={{ gap: "var(--space-75)" }}>
-          <span className="label">Side</span>
-          <select className="input" name="side" defaultValue={query?.side ?? "buy"}>
-            <option value="buy">Buy as it falls</option>
-            <option value="sell">Sell as it rises</option>
-          </select>
-        </label>
-        <label className="stack" style={{ gap: "var(--space-75)" }}>
-          <span className="label">Shape</span>
-          <select className="input" name="shape" defaultValue={query?.shape ?? "even"}>
-            <option value="even">Even</option>
-            <option value="fast">Fast in / out</option>
-            <option value="far">Dip / top</option>
-          </select>
-        </label>
-        <label className="stack" style={{ gap: "var(--space-75)" }}>
-          <span className="label">From %</span>
-          <input className="input" name="from" type="number" min={0} max={RANGE_TEST_MAX_PCT} step="0.1" defaultValue={query?.fromPct ?? 0} />
-        </label>
-        <label className="stack" style={{ gap: "var(--space-75)" }}>
-          <span className="label">To %</span>
-          <input className="input" name="to" type="number" min={0.1} max={RANGE_TEST_MAX_PCT} step="0.1" defaultValue={query?.toPct ?? 15} />
-        </label>
-        <label className="stack" style={{ gap: "var(--space-75)" }}>
-          <span className="label">Pieces</span>
-          <input className="input" name="pieces" type="number" min={1} max={RANGE_TEST_MAX_PIECES} step="1" defaultValue={query?.pieces ?? 4} />
-        </label>
-        <button className="button button--dark" type="submit" style={{ height: 48 }}>
-          Test
-        </button>
-      </div>
-    </form>
   );
 }
