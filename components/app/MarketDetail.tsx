@@ -71,7 +71,7 @@ export function MarketDetail({
   const poolUrl = `https://www.geckoterminal.com/robinhood/pools/${row.pool}`;
   const perps = row.venue === "lighter";
   const base = row.symbol.replace(/-PERP$/, "");
-  // Tidewell range orders: only the pools Tidewell confirmed (NVDA, ETH), matched by address.
+  // Range orders: every spot market can be tested on /range and placed on Tidewell (by address); not perps.
   const tidewellPool = perps ? null : tidewellPoolUrl(row.address);
 
   return (
