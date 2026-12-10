@@ -37,26 +37,19 @@ Fill in the owner's own TG handle. Never guess it. Gives ours and offers to mess
 Sounds good! Ours is [OWNER'S TG HANDLE]. Or drop yours and we'll message you first, whichever's easier 🙌
 ```
 
-### 2. Telegram: first message (owner sends)
+### 2. Telegram: first message (owner sends; rewritten after go-live, replaces the earlier two drafts)
 ```
 Hey, Zolva here, thanks for moving this over!
 
-Quick context on why we're interested: our agents decide once an hour, and some of them ask an AI model before they act. Every one of those calls is metered and paid per call on our side, so "one key, one balance" is close to how we already think about it. We also already see CREDIT working through the Octio pilot, so it feels like a natural next step to look at our own model calls.
+Quick update since we last talked: our Studio strategy writer now runs on Orbio. When someone describes a strategy in plain English, the model call that turns it into trading rules goes through your gateway and is paid in CREDIT. It went live today, and the cost each call reports matches our own numbers exactly, which made it easy to plug in.
 
-We checked your model catalogue: all 9 models we offer in Zolva are there under the same ids, with structured outputs. So trying it is mostly a config change for us.
-```
+Why it fits us: every AI call in Zolva is already metered and paid per call, so one key and one balance is how we think about it anyway. If it holds up over the next weeks, the AI co-pilot that reviews trades before they happen could be next.
 
-### 3. Telegram: ideas (send after their first answer, or in the same message if they ask what we have in mind)
-```
-A few ideas, take or leave any of them:
+A couple of other ideas, take or leave either:
+1. Our backtest and record check as tools for Orbio agents, if that fits your catalogue. An agent could test a strategy on stock tokens, ETH or BTC before it trades, paid per call from its CREDIT.
+2. Later on, Sign in with Orbio, so a Zolva user could pay their agent's AI from their own CREDIT. Just a thought for down the road.
 
-1. Run some of our model calls through Orbio. We'd start small, with the Studio strategy writer (Claude Haiku 5.5, turns a plain-English idea into trading rules), on a test key, and compare cost and reliability with what we use now. If it holds up, the AI co-pilot that reviews trades could follow. Nothing decided yet, it's an experiment first.
-
-2. Our backtest and record check as tools for Orbio agents, if that fits your catalogue. An agent could test a strategy on stock tokens, ETH or BTC before it trades, paid per call from its CREDIT.
-
-3. Later, if 1 goes well: "Sign in with Orbio" so a Zolva user could pay their agent's AI with their own CREDIT. Just a thought for down the road.
-
-Two things we couldn't find in the docs, for idea 1: does a chat completion return its cost in the response (we settle every call on its real cost), and is there a way to cap spend per key for chat?
+One thing we couldn't find in the docs: is there a way to cap spend per key for chat completions?
 ```
 
 ## Notes for the owner
