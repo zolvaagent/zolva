@@ -32,3 +32,18 @@ Open: try TensorGrid media for the next video (X session); see their live receip
   3. The X session builds the video.
   4. Line up a prime-hour time with Sam.
   - The X handle still needs checking (@tensorgrid is an unrelated empty account).
+
+## TensorGrid brief received (2026-12-10, PDF "TensorGrid-x-Zolva.pdf")
+- Live on mainnet as 0.19.11: strategy-backtest (0.03 USDG) and market-scan (0.02 USDG), no margin, in an opt-in "Market data (optional)" group that routing never picks.
+- The user pays TensorGrid; TensorGrid pays Zolva over x402. If Zolva fails after payment, the user is refunded to credits.
+- The receipt has a partner block (provider Zolva, our payment tx, a result hash) and is anchored on chain.
+- MCP: mcp.tensorgrid.run/mcp. Docs: docs.tensorgrid.run/#market-data. **X handle: @runtensorgrid** (not @tensorgrid).
+- **Verified by us:**
+  - The receipt verify API returns leaf_matches true, anchored, provider Zolva.
+  - The payment tx 0xbb84…880f (block 134184682, 2026-12-09 20:50 UTC) is a USDG transferWithAuthorization, 0.03 USDG to 0x3042…9c5d. That is the payTo in our live 402 answer.
+- It was their own test run, which they keep out of their usage stats. Don't call it user usage.
+
+### Reply (owner sends)
+> This brief is great, thank you! We checked it on our side too: the 0.03 USDG from your test run landed at our x402 address in block 134184682, and the receipt verifies with Zolva as the provider. Really clean work.
+>
+> For the announcement, we had an idea: we'd make a short video for it, with the voice-over and music made on TensorGrid, so the post shows both sides working. Would that work for you? Happy to go with whatever timing suits you best.
