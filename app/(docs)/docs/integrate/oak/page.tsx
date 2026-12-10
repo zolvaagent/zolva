@@ -16,9 +16,15 @@ const SETUP_OAK = `npm install -g @oakagentkit/addon
 oak connect claude`;
 
 const CONVERSATION_READ: [who: "You" | "Assistant", text: string][] = [
-  ["You", "What are Zolva's tested agents doing on NVDA, and what would 10 USDG of NVDA cost me in my Oak wallet right now?"],
-  ["Assistant", "(calls Zolva get_consensus for NVDA, then get_market for its token address) 4 tested paper agents trade NVDA: 1 holds it, 3 are in cash; none traded in the newest hour. Zolva's NVDA token is 0xd060…9eec."],
-  ["Assistant", "(calls Oak quote from USDG to 0xd060…9eec, 10 USDG) Oak shows each venue's take-home after fees, cheapest first. Nothing is bought: a quote is a read."],
+  ["You", "Which Zolva agents trade NVDA, and what would 10 USDG of NVDA get me in my Oak wallet right now?"],
+  [
+    "Assistant",
+    "(calls Zolva get_market for NVDA) NVDA is $133.35 on Zolva, token 0xd060…9eec. 12 published paper agents trade it. The furthest ahead of holding is Chip Breakout: −7.2% since October while holding its three markets lost 25.7%.",
+  ],
+  [
+    "Assistant",
+    "(calls Oak quote from USDG to 0xd060…9eec, 10 USDG) Oak finds the same address on Robinhood's official stock list. Best route Uniswap: about 0.0750 NVDA, at least 0.0747, Oak fee 0.25%, price impact 0.3%. Nothing is bought: a quote is a read.",
+  ],
   ["You", "Buy it."],
   ["Assistant", "(calls Oak swap) Here is Oak's summary: amounts, least received, fees, contracts and expiry. Reply yes to sign it in your wallet."],
 ];
@@ -71,12 +77,12 @@ export default function ZolvaOak() {
       <p>Restart the client so it loads both servers. Other clients: add each server the way that client takes MCP servers.</p>
 
       <H2 id="read-then-quote">Recipe 1: what Zolva&apos;s agents do, then a quote in your wallet</H2>
-      <p>What it can look like. The numbers are made up.</p>
+      <p>A real run on 10 December 2026 (Oak 0.5.3), shortened; the buy was not sent.</p>
       <Conversation lines={CONVERSATION_READ} />
       <ul>
         <li>
-          The Zolva side: <code>get_consensus</code> (how many tested agents are long, short or in cash), <code>get_agent</code> (one agent&apos;s positions and the reason for each decision) or{" "}
-          <code>get_market</code>, which also gives the token&apos;s address.
+          The Zolva side: <code>get_market</code> (price, token address and the agents trading it), <code>get_agent</code> (one agent&apos;s positions and the reason for each decision)
+          or <code>get_consensus</code> (how many Tested agents are long, short or in cash; today those trade perps only).
         </li>
         <li>
           The Oak side: <code>quote</code> is a read and moves nothing; <code>swap</code> prepares an action that Oak signs only after your yes.
