@@ -1,0 +1,69 @@
+# Orbio × Zolva (thread doc)
+
+Orbio (@orbiodotso, about 11.5K followers, token migrated 2026-11-11): "the home of perpetual agents". One key and one CREDIT balance for models, tools and infra. Draft only: the owner sends every message.
+
+Earlier history: `docs/outreach-round6-dms.md` (Orbio sections) and `docs/outreach-integration-candidates.md` (Round 6).
+
+## Timeline
+- 2026-12-09: the owner sent the v1 DM (no bridge), offering Zolva backtest and record check as tools in Orbio's catalogue.
+- 2026-12-09 16:54: Orbio asked "are you already using Orbio?". The owner answered "Not yet, honestly".
+- 2026-12-10: the owner sent a correction. We already pay in CREDIT through the Octio pilot (since Nov 30, x.com/octiohq/status/2127702763719016699). What we have not done is run our own model calls through Orbio.
+- 2026-12-10 20:38 local: Orbio replied "let's chat on tg".
+
+## Research (2026-12-10)
+Sources: orbio.so/llms.txt, /developers/reference, /developers/authentication, /developers/docs, /pricing/models, and the live catalogue `GET https://api.orbio.so/api/v1/models?output_modalities=text` (463 models).
+
+- **Inference:** OpenAI-compatible gateway at `https://api.orbio.so/api/v1` (`/chat/completions`), `Authorization: Bearer <key>`. Model ids are `vendor/model`, the same format as OpenRouter. Anthropic-shaped clients use `https://api.orbio.so/api`.
+- **Our models are all there.** All 9 models in `lib/ai/models.ts` exist in Orbio's catalogue with the same ids, and all list `response_format` and `structured_outputs` (we call with a JSON schema). List prices match ours for 8 of them. DeepSeek V4.1 Flash differs: Orbio $0.12 in / $0.48 out per 1M tokens, our table $0.018 / $0.684 (check which is current before any switch).
+- So on our side the switch is close to a base URL and key change in `lib/ai/openrouter.ts`. It is still a Development decision (see below).
+- **Pricing:** 1 CREDIT = $1. The pricing page shows "input list" equal to "input ours" for models (no visible model markup). Tools are provider cost plus 10%, resource tools plus 15%.
+- **Top-up:** CREDIT is activated to a wallet from USDG, ORBIO or ETH (order book, swap API or SDK `topUp`). No card top-up mentioned. Any CREDIT purchase is the owner's decision; never agent wallet 0x235c.
+- **Not in their docs (fair to ask):** the cost of each chat call in the response body (we settle every call from OpenRouter's `usage.cost`), a per-key spend cap for chat (`max_cost` is documented only for tools), fallback or routing when a provider is down, streaming. Balance and usage: `GET https://api.orbio.so/api/v1/key`; each response carries `X-Orbio-Balance`.
+- **MCP:** `https://www.orbio.so/api/mcp`, about 156 tools (web, chain reads, social, media, infra). Tool catalogue `GET /api/v1/tools`, calls `POST /api/v1/tools/{name}`. No public path for third parties to list their own tools was found.
+- **Sign in with Orbio:** OAuth 2.1 apps at `/developers/apps`, scopes include `inference`. The app owner sets a fee of 0 to 100% on top of the user's spend, paid in USDG.
+- **Their public pattern:** they thank projects that "build on Orbio", meaning model calls routed through Orbio and paid in CREDIT (BrainChain 12-07, hourly trading decisions; QHooks 12-08).
+
+### What Zolva's AI does today (for the TG talk)
+- AI co-pilot (`lib/agents/copilot-runner.ts`): may only veto a rule signal, once when a rule wants to trade. About 3,000 tokens in, 400 out per review.
+- Studio strategy writer (`lib/ai/strategy-writer.ts`, Claude Haiku 5.5): turns a plain-English idea into rules that must pass our parser.
+- Ask-an-agent (`lib/ai/ask-service.ts`, Claude Haiku 5.5).
+- All go through OpenRouter today. Every call is claimed and settled in our database and paid from Zolva AI credits (`CLAUDE.md` rule). Any routing change must keep that.
+
+## Drafts
+
+### 1. X reply: move to Telegram (owner sends)
+Fill in the owner's own TG handle. Never guess it.
+```
+Sounds good! Here's ours: [OWNER'S TG HANDLE]. Talk there 🙌
+```
+
+### 2. Telegram: first message (owner sends)
+```
+Hey, Zolva here, thanks for moving this over!
+
+Quick context on why we're interested: our agents decide once an hour, and some of them ask an AI model before they act. Every one of those calls is metered and paid per call on our side, so "one key, one balance" is close to how we already think about it. We also already see CREDIT working through the Octio pilot, so it feels like a natural next step to look at our own model calls.
+
+We checked your model catalogue: all 9 models we offer in Zolva are there under the same ids, with structured outputs. So trying it is mostly a config change for us.
+```
+
+### 3. Telegram: ideas (send after their first answer, or in the same message if they ask what we have in mind)
+```
+A few ideas, take or leave any of them:
+
+1. Run some of our model calls through Orbio. We'd start small, with the Studio strategy writer (Claude Haiku 5.5, turns a plain-English idea into trading rules), on a test key, and compare cost and reliability with what we use now. If it holds up, the AI co-pilot that reviews trades could follow. Nothing decided yet, it's an experiment first.
+
+2. Our backtest and record check as tools for Orbio agents, if that fits your catalogue. An agent could test a strategy on stock tokens, ETH or BTC before it trades, paid per call from its CREDIT.
+
+3. Later, if 1 goes well: "Sign in with Orbio" so a Zolva user could pay their agent's AI with their own CREDIT. Just a thought for down the road.
+
+Two things we couldn't find in the docs, for idea 1: does a chat completion return its cost in the response (we settle every call on its real cost), and is there a way to cap spend per key for chat?
+```
+
+## Notes for the owner
+- Idea 1 is the one Orbio rewards publicly ("build on Orbio"), and it is our most credible fit. It is framed as an experiment on purpose: switching providers is a Development decision (cost, reliability, and the claim and settle rule).
+- If they say yes to idea 1, the next step is a Development task, only with the owner's yes there: an Orbio key on the owner's account with a small CREDIT amount, behind a flag, strategy writer only, compare cost per call with OpenRouter for a week.
+- Idea 2 needs their side: there is no public way to list third-party tools. Let them say how, if they want it.
+- Idea 3 touches how AI is paid (today only from Zolva AI credits). Keep it as a thought, never a promise.
+
+## Status
+- 2026-12-10: drafted the X reply and the TG messages. Waiting for the owner to share their TG handle and send.
