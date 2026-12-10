@@ -17,8 +17,10 @@ const CRYPTO_ICONS: Record<string, { icon: string; background: string }> = {
  * Coins with a logo file. USDG (Global Dollar): the 32x32 token logo from
  * globaldollar.com/brand, which asks partners to use only that file. The coins behind
  * Lighter perps (SOL, HYPE, LIT, NEAR, XRP, ZEC): 250x250 images from CoinGecko's coin
- * pages (2026-11-10), checked by eye. `fill: false` keeps a bare mark (no round badge of
- * its own) inside the circle with some padding instead of filling it.
+ * pages (2026-11-10), checked by eye. PONS (Pons launchpad): the project's own 256x256 logo from
+ * ponsfamily.com/pons-logo.png (2026-12-11), a bare glass "P" on a transparent background.
+ * `fill: false` keeps a bare mark (no round badge of its own) inside the circle with some
+ * padding instead of filling it.
  */
 const COIN_LOGOS: Record<string, { src: string; background?: string; fill?: boolean }> = {
   USDG: { src: "/img/coins/USDG.png", background: "transparent" },
@@ -28,6 +30,7 @@ const COIN_LOGOS: Record<string, { src: string; background?: string; fill?: bool
   NEAR: { src: "/img/coins/NEAR.jpg", background: "#00ec97" },
   XRP: { src: "/img/coins/XRP.png", fill: false },
   ZEC: { src: "/img/coins/ZEC.png", background: "transparent" },
+  PONS: { src: "/img/coins/PONS.png", background: "#0b1210", fill: false },
   // Zolva's own token: the X avatar (assets/brand/logo-v2/x-avatar-400.png).
   ZOLVA: { src: "/img/coins/ZOLVA.png", background: "transparent" },
 };
