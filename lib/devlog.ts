@@ -38,6 +38,22 @@ const commit = (hash: string) => ({
 
 export const DEVLOG: DevlogEntry[] = [
   {
+    id: "2026-12-10-strategy-writer-orbio",
+    date: "2026-12-10",
+    area: "Studio",
+    title: "The strategy writer now runs through Orbio",
+    body: "Turning plain words into rules now goes through Orbio, an AI gateway on Robinhood Chain paid in CREDIT, as a test next to OpenRouter. Same model (Claude Haiku 5.5), same rules check and the same price to you, paid from your AI credits as before. If Orbio is out of balance or busy, the call goes to OpenRouter once. Each call records which gateway answered, so we can compare cost and failures before moving anything else. The first live call cost $0.00056.",
+    sources: [commit("40b8a5e"), { label: "Studio", href: "/studio" }],
+  },
+  {
+    id: "2026-12-10-backtest-hold-fix",
+    date: "2026-12-10",
+    area: "API & MCP",
+    title: "Fixed: the backtest API compared with 0% for holding",
+    body: "Since 4 December the backtest in the Public API, the MCP server and the paid x402 call reported 0% for holding the same markets, so the edge over holding was wrong. A setting was passed in the wrong place. Fixed, with a test. The Studio, agent pages and leaderboard were not affected.",
+    sources: [commit("612b0a0"), { label: "Public API", href: "/docs/public-api" }],
+  },
+  {
     id: "2026-12-10-build-on-zolva",
     date: "2026-12-10",
     area: "API & MCP",
