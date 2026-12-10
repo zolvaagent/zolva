@@ -384,6 +384,15 @@ export default function PublicApi() {
       </p>
       <Example path="/agents/ae0581f0-e99b-4d80-abf0-fd98fff11c78/record" />
 
+      <H2 id="chain">GET /agents/{"{id}"}/chain</H2>
+      <p>
+        Where each close in the record came from, so you can rebuild it from Robinhood Chain: <code>blocks</code> lists <code>[hour start, block number]</code> (every pool is read at the last block before
+        the hour ends), <code>pools</code> gives each market&apos;s Uniswap pool (v3 address or v4 pool id, token order, decimals), and <code>offChain</code> lists hours filled from GeckoTerminal. Only the
+        agent&apos;s own hours (<code>from</code> to <code>to</code>) and markets. <code>npm run verify:local -- {"{id}"} --prices</code> uses it (<Link href="/docs/verify#check-prices">Check the prices</Link>).
+        Cached 6 hours.
+      </p>
+      <Example path="/agents/ae0581f0-e99b-4d80-abf0-fd98fff11c78/chain" />
+
       <H2 id="by-wallet">GET /agents/by-wallet/{"{address}"}</H2>
       <p>
         Is this wallet a Zolva agent? Answers <code>{"{"}&quot;zolva&quot;: true{"}"}</code> when the address is the wallet of a Zolva agent registered on Rushr (a trench agent, or the Zolva Lab agent), and{" "}

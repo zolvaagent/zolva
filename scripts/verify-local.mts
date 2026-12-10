@@ -4,20 +4,34 @@
  *   npm run verify:local -- <agent-id>
  *   npm run verify:local -- <agent-id> --file record.json   (a record you saved earlier)
  *   npm run verify:local -- <agent-id> --json               (the full report as JSON)
+ *   npm run verify:local -- <agent-id> --prices             (also rebuild every close from the chain)
+ *   npm run verify:local -- <agent-id> --prices --hours 48 --rpc <your RPC URL>
  *
  * It downloads the agent's record (GET /api/public/v1/agents/{id}/record: settings, every hour it ran with its
  * decisions, its trades and the raw candles of its markets), replays it with lib/agents/replay-bundle.ts, the same
  * function Zolva's /verify runs, and compares the result with Zolva's own /verify answer. For the exact engine
  * Zolva ran, check out the commit the record names first (the script tells you when yours differs).
  *
- * What this proves: Zolva's engine, run by you on the recorded closes, makes the recorded trades. It does not
- * prove the closes themselves; those come from the token/USDG pools on Robinhood Chain and Lighter's candles.
+ * What this proves: Zolva's engine, run by you on the recorded closes, makes the recorded trades. With --prices it
+ * also rebuilds each recorded close from the pool's Swap logs on Robinhood Chain (lib/agents/price-check.ts): the
+ * block Zolva says it read is checked to be the last block before the hour ended, and the pool price at that block
+ * must equal the close. Lighter perps candles are not on Robinhood Chain and are not checked.
  *
  * Exit code 0: the replay matches. 1: it differs. 2: the agent or the record could not be read.
  */
 import { execSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 
+import {
+  boundaryHolds,
+  closesAtBoundaries,
+  samePrice,
+  summarize,
+  swapFilter,
+  type ChainSources,
+  type HourCheck,
+  type SwapLog,
+} from "../lib/agents/price-check.ts";
 import { replayBundle, type ReplayBundle, type VerifyReport } from "../lib/agents/replay-bundle.ts";
 
 const args = process.argv.slice(2);
@@ -29,9 +43,12 @@ const option = (name: string) => {
 const base = (option("--base") ?? "https://zolvaagent.app").replace(/\/$/, "");
 const file = option("--file");
 const asJson = args.includes("--json");
+const checkPrices = args.includes("--prices");
+const rpcUrl = option("--rpc") ?? "https://rpc.mainnet.chain.robinhood.com";
+const lastHours = option("--hours") ? Number(option("--hours")) : null;
 
 if (!id) {
-  console.error("Usage: npm run verify:local -- <agent-id> [--file record.json] [--json] [--base https://zolvaagent.app]");
+  console.error("Usage: npm run verify:local -- <agent-id> [--file record.json] [--json] [--prices [--hours N] [--rpc URL]] [--base https://zolvaagent.app]");
   process.exit(2);
 }
 
@@ -100,7 +117,129 @@ async function main() {
       console.log(`Zolva's /verify could not be read: ${cause instanceof Error ? cause.message : String(cause)}`);
     }
   }
-  process.exit(report.status === "differs" ? 1 : 0);
+  let pricesDiffer = false;
+  if (checkPrices) pricesDiffer = await priceCheck(bundle);
+  process.exit(report.status === "differs" || pricesDiffer ? 1 : 0);
+}
+
+// ---- --prices: rebuild the closes from Robinhood Chain ----
+
+let rpcCalls = 0;
+type RpcRequest = { method: string; params: unknown[] };
+
+/** JSON-RPC with retries; a list is sent as one batch request (falls back to one by one if the RPC refuses batches). */
+async function rpc<T>(requests: RpcRequest[]): Promise<T[]> {
+  for (let attempt = 0; ; attempt++) {
+    try {
+      rpcCalls += 1;
+      const body = requests.map((request, index) => ({ jsonrpc: "2.0", id: index, ...request }));
+      const response = await fetch(rpcUrl, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(requests.length === 1 ? body[0] : body), signal: AbortSignal.timeout(30_000) });
+      const json = (await response.json()) as { id: number; result?: T; error?: { message: string } } | { id: number; result?: T; error?: { message: string } }[];
+      const list = Array.isArray(json) ? json : [json];
+      if (requests.length > 1 && !Array.isArray(json)) {
+        const one: T[] = [];
+        for (const request of requests) one.push((await rpc<T>([request]))[0]);
+        return one;
+      }
+      const failed = list.find((item) => item.error);
+      if (failed) throw new Error(failed.error!.message);
+      return list.sort((a, b) => a.id - b.id).map((item) => item.result as T);
+    } catch (cause) {
+      if (attempt >= 5) throw cause;
+      await new Promise((resolve) => setTimeout(resolve, 1500 * (attempt + 1)));
+    }
+  }
+}
+
+const hex = (value: number) => `0x${value.toString(16)}`;
+
+/** Every Swap log of one pool in [from, to], in chunks small enough for the RPC's result cap. */
+async function swapLogs(filter: { address: string; topics: string[] }, from: number, to: number): Promise<SwapLog[]> {
+  const logs: SwapLog[] = [];
+  let chunk = 200_000;
+  for (let start = from; start <= to; ) {
+    const end = Math.min(to, start + chunk - 1);
+    try {
+      const [page] = await rpc<{ blockNumber: string; logIndex: string; data: string }[]>([{ method: "eth_getLogs", params: [{ ...filter, fromBlock: hex(start), toBlock: hex(end) }] }]);
+      for (const log of page) logs.push({ blockNumber: Number(log.blockNumber), logIndex: Number(log.logIndex), data: log.data });
+      start = end + 1;
+      process.stderr.write(`\r  ${logs.length} swaps read...`);
+    } catch (cause) {
+      if (chunk <= 500) throw cause;
+      chunk = Math.max(500, Math.floor(chunk / 4));
+    }
+  }
+  process.stderr.write("\r");
+  return logs;
+}
+
+async function priceCheck(bundle: ReplayBundle): Promise<boolean> {
+  console.log("");
+  console.log(`Prices: rebuilding the recorded closes from Robinhood Chain (${rpcUrl === "https://rpc.mainnet.chain.robinhood.com" ? "public RPC" : "your RPC"})`);
+  const sources = await getJson<ChainSources>(`/api/public/v1/agents/${id}/chain`);
+  if (sources.from === null || sources.to === null) {
+    console.log("  No hours to check.");
+    return false;
+  }
+  const blockOf = new Map(sources.blocks);
+  const firstHour = lastHours ? Math.max(sources.from, sources.to - (lastHours - 1) * 3600) : sources.from;
+
+  // 1. Every stored block must be the last block before its hour ended (its time and the next block's).
+  const hours = sources.blocks.map(([hour]) => hour).filter((hour) => hour >= firstHour && hour <= sources.to!);
+  const goodBlock = new Map<number, boolean>();
+  for (let index = 0; index < hours.length; index += 50) {
+    const slice = hours.slice(index, index + 50);
+    const requests = slice.flatMap((hour) => [blockOf.get(hour)!, blockOf.get(hour)! + 1].map((block) => ({ method: "eth_getBlockByNumber", params: [hex(block), false] })));
+    const blocks = await rpc<{ timestamp: string } | null>(requests);
+    slice.forEach((hour, i) => {
+      const [at, next] = [blocks[2 * i], blocks[2 * i + 1]];
+      goodBlock.set(hour, Boolean(at && next && boundaryHolds(hour, Number(at.timestamp), Number(next.timestamp))));
+    });
+    process.stderr.write(`\r  ${Math.min(index + 50, hours.length)} of ${hours.length} hour blocks checked...`);
+  }
+  process.stderr.write("\r");
+
+  // 2. Each market's close at those blocks, from its Swap logs.
+  const checks: HourCheck[] = [];
+  const blockNumbers = hours.map((hour) => blockOf.get(hour)!);
+  const span = hours.length > 1 ? (blockNumbers[blockNumbers.length - 1] - blockNumbers[0]) / (hours[hours.length - 1] - hours[0]) : 4;
+  for (const [address, pool] of Object.entries(sources.pools)) {
+    const candles = (bundle.candles[address] ?? []).filter(([hour]) => hour >= firstHour && hour <= sources.to!);
+    if (!candles.length) continue;
+    // Three days before the first hour, so a quiet pool still has its last trade.
+    const from = Math.max(1, Math.floor(Math.min(...blockNumbers) - span * 3 * 86_400));
+    const logs = blockNumbers.length ? await swapLogs(swapFilter(pool), from, Math.max(...blockNumbers)) : [];
+    const offChain = new Set(sources.offChain[address] ?? []);
+    const wanted = candles.filter(([hour]) => blockOf.has(hour) && goodBlock.get(hour) && !offChain.has(hour));
+    const chainCloses = closesAtBoundaries(logs, wanted.map(([hour]) => blockOf.get(hour)!), pool);
+    const chainAt = new Map(wanted.map(([hour], index) => [hour, chainCloses[index]]));
+    for (const [hour, rawClose] of candles) {
+      const stored = Number(rawClose);
+      const base = { market: pool.symbol, hour, stored };
+      if (offChain.has(hour)) checks.push({ ...base, chain: null, status: "off_chain" });
+      else if (!blockOf.has(hour)) checks.push({ ...base, chain: null, status: "no_block" });
+      else if (!goodBlock.get(hour)) checks.push({ ...base, chain: null, status: "bad_block" });
+      else {
+        const chain = chainAt.get(hour) ?? null;
+        checks.push({ ...base, chain, status: chain === null ? "no_swap" : samePrice(stored, chain) ? "match" : "differs" });
+      }
+    }
+    console.log(`  ${pool.symbol}: ${logs.length} swaps read`);
+  }
+
+  const summary = summarize(checks);
+  const skipped = Object.keys(bundle.candles).filter((address) => !sources.pools[address]).map((address) => bundle.symbols[address] ?? address);
+  console.log(`  Closes checked: ${summary.hours} (${new Date(firstHour * 1000).toISOString().slice(0, 13)}:00 to ${new Date(sources.to * 1000).toISOString().slice(0, 13)}:00 UTC), ${rpcCalls} RPC requests`);
+  console.log(`  Same as the chain: ${summary.match}. Different: ${summary.differs}.`);
+  const u = summary.unchecked;
+  if (u.noBlock + u.badBlock + u.offChain + u.noSwap) {
+    console.log(`  Not checkable: ${u.noBlock} without a stored block, ${u.badBlock} whose block failed the time check, ${u.offChain} filled from GeckoTerminal, ${u.noSwap} with no swap found.`);
+  }
+  if (skipped.length) console.log(`  Not on Robinhood Chain (not checked): ${skipped.join(", ")}`);
+  for (const check of summary.firstDifferences) {
+    console.log(`  DIFFERENT ${check.market} ${iso(check.hour)}: stored ${check.stored}, chain ${check.chain}`);
+  }
+  return summary.differs > 0 || u.badBlock > 0;
 }
 
 main().catch((cause: unknown) => {

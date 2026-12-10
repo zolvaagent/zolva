@@ -121,6 +121,12 @@ export async function ingestLatestCandles(db: SupabaseClient, nowMs: number = Da
       // ignoreDuplicates: never overwrite a candle that is already stored.
       const { error: insertError } = await db.from("candles").upsert(rows, { onConflict: "token_address,ts", ignoreDuplicates: true });
       if (insertError) throw new Error(insertError.message);
+      // The block these closes were read at, for the independent price check (candle_blocks, verify:local --prices).
+      // Best effort: a failure here never stops the prices.
+      const { error: blockError } = await db
+        .from("candle_blocks")
+        .upsert({ ts: hourLabel, block_number: Number(block) }, { onConflict: "ts", ignoreDuplicates: true });
+      if (blockError) result.warnings.push({ step: "candle_blocks", error: blockError.message });
       result.hoursFilled.push(new Date(hourStartMs).toISOString());
       result.snapshots += rows.length;
     }

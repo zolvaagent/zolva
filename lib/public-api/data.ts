@@ -4,6 +4,7 @@ import { ACTIVITY_HOURS, getActivity } from "@/lib/data/activity";
 import { getAgentDetail, listAgents } from "@/lib/data/agents";
 import { getMarketDetail, getMarketOverview } from "@/lib/data/markets";
 import { replayBundle, type ReplayBundle } from "@/lib/agents/replay-bundle";
+import { loadChainSources } from "@/lib/data/chain-sources";
 import { loadReplayBundle } from "@/lib/data/verify";
 import { loadVerifyBadge, saveVerifyStatus } from "@/lib/data/verify-status";
 import { getLongbowListings } from "@/lib/longbow";
@@ -41,6 +42,18 @@ export async function recordBody(id: string): Promise<ReplayBundle | null> {
   if (!/^[0-9a-f-]{36}$/i.test(id)) return null;
   const agentId = id.toLowerCase();
   return cachedBody(`agents/${agentId}/bundle`, TTL.verify, () => loadReplayBundle(db(), agentId));
+}
+
+/**
+ * Where one published paper agent's closes came from (GET /api/public/v1/agents/{id}/chain): the block each hour
+ * was read at, each market's pool, and hours filled off chain. `npm run verify:local -- {id} --prices` rebuilds every
+ * close from the pools' Swap logs with it. Built from the cached record plus a few small reads; only that command
+ * asks for it, so it is cached as long as the record (TTL.verify).
+ */
+export async function chainBody(id: string) {
+  const bundle = await recordBody(id);
+  if (!bundle) return null;
+  return cachedBody(`agents/${bundle.agentId}/chain`, TTL.verify, () => loadChainSources(db(), bundle));
 }
 
 /**
