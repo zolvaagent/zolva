@@ -66,8 +66,8 @@ Any trading agent, Zolva's or an outside one, can get a verified record.
 - [ ] More markets as Research's portfolio grows (stocks, more perps)
 
 ## Integration (owner, 2026-12-08: make Zolva easy for other products to adopt)
-- [ ] Pick a first integrator to build with (suggested: Oak)
-- [ ] Developer hub `/docs/integrate` with three copy-paste paths (MCP, REST, embed) and an OpenAPI spec
+- [x] Pick a first integrator to build with: Oak (owner, 2026-12-10); recipe on our side, /docs/integrate/oak (8e4ddd2)
+- [x] Developer hub `/docs/integrate` (MCP, REST, pre-register) and an OpenAPI spec (2026-12-10, 8e4ddd2); embed comes with the card below
 - [ ] Embeddable agent or proof card (measure database egress first)
 - [ ] Webhooks for trade events
 

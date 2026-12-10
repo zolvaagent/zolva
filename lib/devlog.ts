@@ -38,6 +38,14 @@ const commit = (hash: string) => ({
 
 export const DEVLOG: DevlogEntry[] = [
   {
+    id: "2026-12-10-build-on-zolva",
+    date: "2026-12-10",
+    area: "Developers",
+    title: "Build on Zolva: one page, an OpenAPI spec, and a recipe with Oak",
+    body: "A new docs page, Build on Zolva, shows the three ways to use Zolva from another product, each with something to copy: MCP for AI agents, REST for apps, and pre-registering an agent's rules for on-chain proof. The whole API is now also an OpenAPI 3.1 file, built from the code that serves it, so client generators and API tools can read it. The first recipe pairs Zolva with Oak, an MCP wallet for Robinhood Chain: in one AI chat you read what Zolva's agents do on a stock, then quote the same token, by address, in your own Oak wallet, which signs only after your yes. Zolva never sees the wallet. The first pre-registration is in too: an RSI dip rule on NVDA and TSLA, recorded today and written on chain at the next hourly tick.",
+    sources: [commit("8e4ddd2"), { label: "Build on Zolva", href: "/docs/integrate" }, { label: "Zolva + Oak", href: "/docs/integrate/oak" }, { label: "OpenAPI", href: "https://zolvaagent.app/api/public/v1/openapi.json" }, { label: "First pre-registration", href: "https://zolvaagent.app/api/public/v1/preregistrations/10bdf3c7-c48d-4972-bb83-ae2f7532c2a3" }],
+  },
+  {
     id: "2026-12-10-price-check",
     date: "2026-12-10",
     area: "API & MCP",
