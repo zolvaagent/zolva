@@ -19,7 +19,7 @@
 > 1. Yes, happy for Zolva to be shown as the provider. Two small asks: keep the price as is (sounds like you already do), and show results as hypothetical, not advice, as we do on our side. A link to zolvaagent.app/docs would be nice too.
 >
 > 2. Settlement is easy to check on chain. Each payment is a USDG transferWithAuthorization with its own nonce, so call authorizationState(payer, nonce) on the USDG contract (0x5fc5360d0400a0fd4f2af552add042d716f1d168). true means it settled; false after validBefore means it can never be taken. When a call succeeds, the tx hash comes back in the X-PAYMENT-RESPONSE header. If the work fails on our side, nothing is taken.
-> Order on our side: we run the job first, then settle, then return the result. So please give the request at least ~60s before timing out. If you ever see a settled payment with no result, send us the payer and nonce and we'll check our log and resend.
+> Order on our side: we run the job first, then settle, then return the result. So please give the request at least ~60s before timing out. If you ever see a settled payment with no result, send us the payer and nonce and we'll check our log and sort it out.
 >
 > On media: sounds great. We'll ping you when the video is ready so we can line up the mention.
 
