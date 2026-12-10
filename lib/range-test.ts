@@ -6,7 +6,8 @@
  * Plain price statistics on hourly closes, not an agent: no rules engine (runHour) is involved, because a range
  * order is not an agent strategy and the engine has no ladder fill. Limits, shown on the page:
  * - fills are judged on hourly closes, so a wick inside an hour that came back is missed;
- * - pieces are spaced evenly across the band (Tidewell's "Even" shape; "Fast in" is not modelled);
+ * - pieces are spaced evenly across the band; the shape (even, fast, far) sets how much money each piece holds, with
+ *   linear weights (Tidewell's exact split may differ);
  * - Uniswap fees the order earns while it waits are not counted; neither are swap costs.
  */
 
@@ -27,7 +28,15 @@ export type RangeQuery = {
   /** Far edge, % away; at least fromPct. */
   toPct: number;
   pieces: number;
+  shape: RangeShape;
 };
+
+/**
+ * How the order's money is split across the pieces (Tidewell's names): even = the same at every level; fast ("Fast in /
+ * Fast out") = most near the current price; far ("Buy the dip / Sell the top") = most at the far edge.
+ */
+export type RangeShape = "even" | "fast" | "far";
+export const RANGE_SHAPES: readonly RangeShape[] = ["even", "fast", "far"];
 
 export type RangeTestResult = {
   /** Hours the order was placed at (each with a full horizon after it). */
@@ -56,17 +65,20 @@ export type RangeTestResult = {
 };
 
 /** The query from link parameters, or an error in plain words. */
-export function parseRangeQuery(input: { side?: string; from?: string; to?: string; pieces?: string }): { query: RangeQuery } | { error: string } {
+export function parseRangeQuery(input: { side?: string; from?: string; to?: string; pieces?: string; shape?: string }): { query: RangeQuery } | { error: string } {
   const side = (input.side ?? "buy").toLowerCase();
   if (side !== "buy" && side !== "sell") return { error: "side must be buy or sell." };
-  const fromPct = Number(input.from ?? "5");
-  const toPct = Number(input.to ?? input.from ?? "15");
+  // No "from" means the range starts at the current price, as every Tidewell range order does.
+  const fromPct = input.from === undefined || input.from === "" ? 0 : Number(input.from);
+  const toPct = input.to === undefined || input.to === "" ? Math.max(fromPct, 15) : Number(input.to);
   if (!Number.isFinite(fromPct) || !Number.isFinite(toPct) || fromPct < 0 || toPct <= 0) return { error: "from and to must be percentages, such as from=5&to=15." };
   if (fromPct > toPct) return { error: "from must be the near edge (the smaller %), to the far edge." };
   if (toPct > RANGE_TEST_MAX_PCT) return { error: `to can be at most ${RANGE_TEST_MAX_PCT}%.` };
   const pieces = input.pieces === undefined || input.pieces === "" || input.pieces === "auto" ? 4 : Number(input.pieces);
   if (!Number.isInteger(pieces) || pieces < 1 || pieces > RANGE_TEST_MAX_PIECES) return { error: `pieces must be a whole number from 1 to ${RANGE_TEST_MAX_PIECES}.` };
-  return { query: { side, fromPct, toPct, pieces } };
+  const shape = (input.shape === undefined || input.shape === "" ? "even" : input.shape.toLowerCase()) as RangeShape;
+  if (!RANGE_SHAPES.includes(shape)) return { error: "shape must be even, fast or far." };
+  return { query: { side, fromPct, toPct, pieces, shape } };
 }
 
 /** Price levels of the pieces, from the near edge to the far edge, for a placement at `price`. */
@@ -76,6 +88,15 @@ export function pieceLevels(price: number, query: RangeQuery): number[] {
   // One piece sits at the middle of the band.
   const pcts = query.pieces === 1 ? [(query.fromPct + query.toPct) / 2] : Array.from({ length: query.pieces }, (_, i) => query.fromPct + step * i);
   return pcts.map((pct) => price * (1 + (sign * pct) / 100));
+}
+
+/** Share of the order's money (buy) or tokens (sell) in each piece, near edge first; sums to 1. */
+export function pieceWeights(query: RangeQuery): number[] {
+  const n = query.pieces;
+  // Linear: fast gives the near piece n parts and the far piece 1, far the reverse.
+  const raw = Array.from({ length: n }, (_, i) => (query.shape === "fast" ? n - i : query.shape === "far" ? i + 1 : 1));
+  const total = raw.reduce((a, b) => a + b, 0);
+  return raw.map((weight) => weight / total);
 }
 
 const median = (values: number[]) => {
@@ -97,6 +118,7 @@ export function testRange(closes: readonly (number | null)[], startTs: number, q
   if (lastPlacement < 0) return null;
 
   const buy = query.side === "buy";
+  const weights = pieceWeights(query);
   // A buy piece fills when a close is at or below its level; a sell piece when a close is at or above it.
   const reached = (close: number, level: number) => (buy ? close <= level : close >= level);
   let placements = 0;
@@ -144,10 +166,10 @@ export function testRange(closes: readonly (number | null)[], startTs: number, q
       }
     }
 
-    // Each piece is an equal share of the order's money (buy) or of the tokens (sell).
-    const share = 1 / levels.length;
+    // Each piece holds its shape's share of the order's money (buy) or of the tokens (sell).
     let rangeValue = 0;
     levels.forEach((level, k) => {
+      const share = weights[k];
       if (buy) rangeValue += filled[k] ? (share / level) * end : share; // tokens bought at the level, or cash kept
       else rangeValue += filled[k] ? (share * level) / price : (share * end) / price; // sold at the level, or still held
     });

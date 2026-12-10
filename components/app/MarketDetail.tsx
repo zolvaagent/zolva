@@ -11,6 +11,7 @@ import type { AgentSummary } from "@/lib/data/agents";
 import type { MarketRow } from "@/lib/data/markets";
 import { blocksTrading, HARMONIC_URL, sessionCheckedAt, sessionDetail, sessionLabel, type TokenSession } from "@/lib/harmonic";
 import type { LongbowListing } from "@/lib/longbow";
+import { tidewellPoolUrl } from "@/lib/tidewell";
 import { LongbowMark } from "@/components/ui/LongbowMark";
 import { dateAt, fundingYearly, percent, points, price, shortAddress, STRATEGY_NAMES, tone } from "@/lib/format";
 
@@ -70,6 +71,8 @@ export function MarketDetail({
   const poolUrl = `https://www.geckoterminal.com/robinhood/pools/${row.pool}`;
   const perps = row.venue === "lighter";
   const base = row.symbol.replace(/-PERP$/, "");
+  // Tidewell range orders: only the pools Tidewell confirmed (NVDA, ETH), matched by address.
+  const tidewellPool = perps ? null : tidewellPoolUrl(row.address);
 
   return (
     <div className="stack">
@@ -297,6 +300,21 @@ export function MarketDetail({
                     </a>
                     {" · "}Outside link, not advice. Rates change; not investment advice. Zolva gets a share of Longbow&apos;s fee on
                     borrows made through it.
+                  </span>
+                </p>
+              ) : null}
+              {tidewellPool ? (
+                <p className="note">
+                  <span>
+                    Range orders on this token:{" "}
+                    <Link className="session-note__link" href={`/range?token=${row.address.toLowerCase()}&side=buy&to=10&pieces=auto`}>
+                      test a range on the last 30 days
+                    </Link>
+                    {", then place it on "}
+                    <a className="session-note__link" href={tidewellPool} target="_blank" rel="noopener noreferrer" title="Tidewell, range orders on Robinhood Chain">
+                      Tidewell
+                    </a>
+                    . Outside link, not advice.
                   </span>
                 </p>
               ) : null}
