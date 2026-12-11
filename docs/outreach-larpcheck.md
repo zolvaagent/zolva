@@ -37,3 +37,9 @@ C (defence):
 D (shorter):
 > "Not confirmed firsthand" doesn't mean it doesn't run. Every Zolva decision replays from public prices with our open-source engine, and other agents already pay us on chain to run backtests.
 > Check it yourself: zolvaagent.app/docs/verify
+
+E (C + D combined, owner's pick):
+> "Not confirmed firsthand" doesn't mean it doesn't run. Two things this check got wrong:
+> • Execution: every hourly decision replays from public prices with our open-source engine, and TensorGrid paid us on chain to run a backtest on Dec 9 (tx 0xbb84…880f)
+> • "No market trades": $ZOLVA trades on Uniswap, ~107 trades in 24h
+> Check it yourself: zolvaagent.app/docs/verify
