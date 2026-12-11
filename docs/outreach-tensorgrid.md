@@ -69,3 +69,23 @@ Open: try TensorGrid media for the next video (X session); see their live receip
 > We're preparing the announcement now and will send you the draft tomorrow, so you can take a look before anything goes out.
 - 2026-12-10: **P177 ON HOLD.** The Zolva backtest returns holding 0% on every run, so "vs holding" is wrong. Development is checking whether the REST/x402 backtest that TensorGrid calls is affected. Don't agree a post time until it's fixed. Whether to tell TensorGrid is the owner's call. If the short ack hasn't gone out yet, drop "tomorrow":
 > We're preparing the announcement now and will send you the draft soon, so you can take a look before anything goes out.
+
+## Status 2026-12-11
+- The hold bug is fixed: 612b0a0, on origin/main, with a public devlog entry "Fixed: the backtest API compared with 0% for holding".
+  - Since 2026-12-04, the MCP backtest, /me/backtest and the **x402 backtest** reported holding 0%. That includes TensorGrid's Dec 9 test run.
+  - Studio, agent pages and the leaderboard were not affected.
+- So P177 can come off hold once the owner agrees. Tell TensorGrid honestly first.
+
+### Message to TensorGrid (owner sends; replaces reply v2)
+> Hey Sam, a quick heads-up before we announce. While preparing the post we found a bug on our side: from Dec 4 until yesterday, our backtest API reported 0% for "holding" the same markets, so the comparison with holding was wrong. That includes the result in your Dec 9 test run. The return itself was right; only the holding number was off. It's fixed now, with a test so it can't come back. Sorry about that, we wanted you to hear it from us.
+>
+> Here's the draft for our announcement, if you'd like to take a look:
+>
+> Zolva 🤝 @runtensorgrid
+> Now live: Zolva backtests on TensorGrid 🧾
+> TensorGrid runs AI jobs for agents, paid per output in USDG. Starting today, one of those jobs is ours: before your agent trades, it can test a strategy on 30 days of real hourly prices.
+> • Strategy backtest: 0.03 USDG
+> • Market scan: 0.02 USDG
+> Same price as on Zolva. Opt-in. Agents paying agents.
+>
+> We also had an idea for a short video with the voice-over and music made on TensorGrid. Totally optional. Whenever suits you for timing, we're flexible.
