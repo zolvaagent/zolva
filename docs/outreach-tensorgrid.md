@@ -111,3 +111,4 @@ Open: try TensorGrid media for the next video (X session); see their live receip
 > If anything in the text doesn't sit right, tell us and we'll change it. For timing, would 16:00 UTC today work for you? If another time suits you better, just say and we'll go with that.
 - Correction: the owner means **23:00 UTC Dec 11** (= 06:00 WIB Dec 12), not 16:00 UTC. The last paragraph of v3 becomes:
 > If anything in the text doesn't sit right, tell us and we'll change it. For timing, would 23:00 UTC today work for you? If another time suits you better, just say and we'll go with that.
+- Final: the owner means 23:00 **WIB** Dec 11, written in UTC as **16:00 UTC Dec 11**. Use the 16:00 UTC paragraph, plus the video line "We also made a short video for it ... (attached)".
