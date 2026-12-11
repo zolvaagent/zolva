@@ -109,3 +109,5 @@ Log:
 > Where we'd like to take it: keeping it current with your releases, and, since an Oak agent can already pre-register its rules on Zolva (hash on chain), maybe later checking its trades against those rules. We're also exploring ERC-8004 validation records, so a verified Zolva proof could sit on an agent's ERC-8004 identity, which Oak agents already have.
 >
 > Just sharing the idea. Happy to hear what you think, or to adjust anything on the recipe that doesn't sit right with you. Keep building 🌳
+- 2026-12-10: the Oak DM (v3) was sent (seen in the owner's inbox). Oak then posted publicly at 16:55 UTC: https://x.com/OakAgentKit/status/2131070400134300142. The post is in their 0.5.4 thread: "Zolva reads and Tokyo Futuro's Bureau check in one chat", it tags @zolva_agent and links our recipe. The X session drafted the quote as P181. Thank-you DM (owner sends):
+> Just saw the 0.5.4 post, thank you for featuring the recipe! That made our day. We'll keep it current as Oak ships 🌳
