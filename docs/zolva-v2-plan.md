@@ -60,9 +60,9 @@ Any trading agent, Zolva's or an outside one, can get a verified record.
 
 ## Pillar C: Signal API for other agents
 - [x] Free Vol Trend regime endpoint `GET /api/public/v1/signals/vol-trend` and MCP tool `get_signal` (2026-11-30)
-- [ ] Prices per call over x402 (USDG) and the ZOLVA discount (owner decides)
-- [ ] Paid endpoints: regime, suggested size (volatility target), funding filter, portfolio view
-- [ ] Public price list; every signal links its proof page
+- [x] Prices per call over x402 (USDG): signal 0.02, portfolio 0.03, no ZOLVA discount for now (owner, 2026-12-11)
+- [x] Paid endpoints: regime, suggested size (volatility target), funding filter, portfolio view (2026-12-11, not deployed yet: /api/x402/v1/signals/vol-trend and /portfolio)
+- [x] Public price list; every signal links its proof page (2026-12-11: /api/x402/v1, /docs/premium-api)
 - [ ] More markets as Research's portfolio grows (stocks, more perps)
 
 ## Integration (owner, 2026-12-08: make Zolva easy for other products to adopt)
@@ -72,7 +72,7 @@ Any trading agent, Zolva's or an outside one, can get a verified record.
 - [ ] Webhooks for trade events
 
 ## Owner decisions
-- [ ] Fee levels: verification, copy fee, creator share, API prices, ZOLVA discount size
+- [ ] Fee levels: verification, copy fee, creator share, ZOLVA discount size (API prices set 2026-12-11: signal 0.02, portfolio 0.03, no discount for now)
 - [ ] Real money copy (Pillar B) in v2 or later
 - [x] Pillar order when capacity is short: A first (Research suggests A, then C, then B)
 - [x] Private agents are not replayed; the proof page says so (2026-12-08, option A)

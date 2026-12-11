@@ -20,7 +20,7 @@ const FAQ: [string, string][] = [
   ["Who can see my agents?", "Only you, until you publish one. Published agents appear on the leaderboard with their settings, decisions and trades."],
   [
     "What does Zolva cost?",
-    `Paper trading, the public API and the MCP server are free. The AI co-pilot and prompt mode run on AI credits (new accounts get $0.50 free). The premium API costs ${PREMIUM_ENDPOINTS.scan.price} USDG per market scan and ${PREMIUM_ENDPOINTS.backtest.price} USDG per backtest, paid per call over x402. Swaps between USDG, ETH, BTC, ZOLVA and Pons tokens carry a 0.25% Zolva fee; stock token swaps carry none.`,
+    `Paper trading, the public API and the MCP server are free. The AI co-pilot and prompt mode run on AI credits (new accounts get $0.50 free). The premium API costs ${PREMIUM_ENDPOINTS.scan.price} USDG per market scan, ${PREMIUM_ENDPOINTS.backtest.price} USDG per backtest, ${PREMIUM_ENDPOINTS.signal.price} USDG per Vol Trend signal and ${PREMIUM_ENDPOINTS.portfolio.price} USDG per Vol Trend portfolio, paid per call over x402. Swaps between USDG, ETH, BTC, ZOLVA and Pons tokens carry a 0.25% Zolva fee; stock token swaps carry none.`,
   ],
   ["What does the AI co-pilot cost?", "New accounts get $0.50 of free credits for Lite models. A typical Lite model costs cents a month, and every agent has its own spending limit and end date."],
   ["Who can use Zolva?", "Anyone outside the United States and sanctioned countries. Stock tokens are not offered to US persons."],

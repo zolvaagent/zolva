@@ -51,6 +51,12 @@ export default function PremiumApi() {
               {endpoint.method} {endpoint.path}
             </code>
             : <strong>{endpoint.price} USDG</strong>. {endpoint.description}
+            {"proof" in endpoint ? (
+              <>
+                {" "}
+                <a href={endpoint.proof}>Proof page</a>.
+              </>
+            ) : null}
           </li>
         ))}
       </ul>
@@ -133,8 +139,50 @@ export default function PremiumApi() {
         The answer has <code>result</code> (<code>returnPct</code>, <code>holdReturnPct</code>, <code>edgePts</code>, <code>maxDrawdownPct</code>, <code>winRatePct</code>,{" "}
         <code>roundTrips</code>), every trade with the engine&apos;s reasoning, and the equity curve every 4 hours next to holding. Every trade pays 0.5% for fees and slippage.
       </p>
-      <Callout kind="warn" title="Backtests are not predictions">
-        A backtest replays the past with paper money. Past results do not predict future ones, and nothing here is investment advice.
+      <H2 id="signals">GET /signals/vol-trend</H2>
+      <p>
+        The Vol Trend rule on the 6 Lighter perps of the Vol Trend Portfolio 2x agent, the only strategy family that passed Zolva&apos;s 6 year test. Every answer comes from the same engine
+        function and settings as that agent&apos;s paper twin, so the signal and the agent cannot disagree. The free <Link href="/docs/public-api">Public API</Link> has the short form (
+        <code>/api/public/v1/signals/vol-trend</code>); the paid answer adds, per market:
+      </p>
+      <ul>
+        <li>
+          <code>entry</code> (what an agent with no position does this hour: <code>long</code>, <code>short</code> or <code>none</code>) and <code>held</code> (what the paper twin holds).
+        </li>
+        <li>
+          <code>levels</code>: <code>longAbove</code> and <code>shortBelow</code>, the 1,200 hour average plus and minus 3%. Between them the rule keeps what it holds.
+        </li>
+        <li>
+          <code>position</code>: the twin&apos;s side, <code>since</code>, <code>entryPrice</code>, <code>movePct</code> since entry, <code>exposurePct</code> (notional as a percent of its
+          equity) and <code>valuePct</code>.
+        </li>
+        <li>
+          <code>entrySize</code>: what the rule opens this hour from an empty account, as <code>exposurePct</code> and <code>marginPct</code> of equity (volatility target, split over 6
+          markets, 2x).
+        </li>
+        <li>
+          <code>funding</code>: the 7 day funding rate in percent a year and <code>shortsAllowed</code>. The rule only shorts while shorts are not paying longs.
+        </li>
+      </ul>
+      <p>
+        Plus <code>grossExposurePct</code>, <code>cashPct</code> and <code>source</code> with the{" "}
+        <a href="https://zolvaagent.app/agents/5ae87c74-4d8e-4f6d-86ab-25bdde995dea/proof">paper twin&apos;s proof page</a> and the{" "}
+        <a href="https://zolvaagent.app/agents/5367c640-2be9-43a4-8323-c5c6ddeb33da/proof">real money twin&apos;s</a>. The answer changes once an hour and is cached for 5 minutes.
+      </p>
+      <Callout kind="note" title="A trend rule, not a top or bottom call">
+        Vol Trend goes long or short after a move is under way and exits after it breaks, so it misses the turn on both ends. It is built to hold the middle of big moves.
+      </Callout>
+
+      <H2 id="portfolio">GET /signals/vol-trend/portfolio</H2>
+      <p>
+        The paper twin&apos;s open positions at its own weights, scaled to <code>?capital=</code> (100 to 1,000,000 USD, default 10,000): per position <code>side</code>, <code>since</code>,{" "}
+        <code>entryPrice</code>, <code>price</code>, <code>movePct</code>, <code>exposurePct</code>, <code>notionalUsd</code> and <code>valueUsd</code>; then <code>cashUsd</code> and the markets
+        it holds nothing in, with what the rule says there.
+      </p>
+
+      <Callout kind="warn" title="Not predictions">
+        A backtest replays the past with paper money, and a signal reports what a rule says and what a paper agent holds. Results are hypothetical, past results do not predict future
+        ones, and nothing here is investment advice.
       </Callout>
     </DocsArticle>
   );

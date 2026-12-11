@@ -440,7 +440,9 @@ export default function PublicApi() {
         <code>long</code>, <code>short</code> or <code>none</code>), and <code>held</code> is what the paper twin holds (<code>long</code>, <code>short</code> or <code>cash</code>). The rule only
         leaves a position below its average, so between the long and short levels <code>entry: none</code> does not mean out. <code>longChecks</code> and <code>shortChecks</code> are the rule&apos;s
         own conditions this hour: <code>left</code> is the value now, <code>right</code> what it must pass, <code>met</code> whether it did (a funding condition is in % a year). The MCP tool <code>get_signal</code> returns the same, for one market or all. <code>source.proof</code> links the agent&apos;s{" "}
-        <Link href="/agents/5ae87c74-4d8e-4f6d-86ab-25bdde995dea/proof">proof page</Link>. This is the state of a rule, not advice, and only one strategy family has passed Zolva&apos;s 6 year test.
+        <Link href="/agents/5ae87c74-4d8e-4f6d-86ab-25bdde995dea/proof">proof page</Link>. This is the state of a rule, not advice, and only one strategy family has passed Zolva&apos;s 6 year test. The
+        rule&apos;s levels, the twin&apos;s position sizes, the size it opens and the funding filter are in the paid{" "}
+        <Link href="/docs/premium-api#signals">premium signal</Link>.
       </p>
       <Example path="/signals/vol-trend" />
 

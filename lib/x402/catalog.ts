@@ -15,4 +15,19 @@ export const PREMIUM_ENDPOINTS = {
     price: "0.03",
     description: "Replay a strategy on up to 3 Zolva markets over the last 1 to 30 days with Zolva's engine, compared with holding.",
   },
+  signal: {
+    method: "GET",
+    path: "/api/x402/v1/signals/vol-trend",
+    price: "0.02",
+    description:
+      "The Vol Trend signal on 6 Lighter perps: long, short or none, the rule's price levels, the paper twin's position and size, the size the rule opens and the 7 day funding filter, with proof page links.",
+    proof: "https://zolvaagent.app/agents/5ae87c74-4d8e-4f6d-86ab-25bdde995dea/proof",
+  },
+  portfolio: {
+    method: "GET",
+    path: "/api/x402/v1/signals/vol-trend/portfolio",
+    price: "0.03",
+    description: "The Vol Trend paper twin's open positions scaled to your capital (?capital=100 to 1000000 USD, default 10000): side, notional, value, entry and move since entry.",
+    proof: "https://zolvaagent.app/agents/5ae87c74-4d8e-4f6d-86ab-25bdde995dea/proof",
+  },
 } as const;
