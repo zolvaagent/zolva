@@ -107,3 +107,5 @@ Open: try TensorGrid media for the next video (X session); see their live receip
 > We're also making a short video for it, with the voice-over, music and opening clip all made on TensorGrid, plus a real backtest run through you, receipt included. We'll share it with you before it goes out.
 >
 > If anything in the text doesn't sit right, tell us and we'll change it. And whenever suits you for timing, we're flexible.
+- Timing for v3: the owner wants tonight, read as 23:00 WIB = **16:00 UTC Dec 11** (if they meant 23:00 UTC, that is 06:00 WIB Dec 12). The last paragraph of v3 becomes:
+> If anything in the text doesn't sit right, tell us and we'll change it. For timing, would 16:00 UTC today work for you? If another time suits you better, just say and we'll go with that.
