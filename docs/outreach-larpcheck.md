@@ -25,3 +25,15 @@ A:
 
 B (shorter):
 > 67 on a first look, we'll take it. Execution doesn't need trust: every decision replays from public prices, steps at zolvaagent.app/docs/verify 🧾
+
+Owner: make the reply more of a defence. Options:
+
+C (defence):
+> Two things this check got wrong:
+> • "Execution not confirmed": every hourly decision replays from public prices with our open-source engine, and TensorGrid paid us on chain to run a backtest on Dec 9 (tx 0xbb84…880f)
+> • "No market trades": $ZOLVA trades on Uniswap, ~107 trades in 24h
+> Verify: zolvaagent.app/docs/verify
+
+D (shorter):
+> "Not confirmed firsthand" doesn't mean it doesn't run. Every Zolva decision replays from public prices with our open-source engine, and other agents already pay us on chain to run backtests.
+> Check it yourself: zolvaagent.app/docs/verify
