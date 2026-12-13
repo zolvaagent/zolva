@@ -79,6 +79,29 @@ export const READ_TOOLS = {
   },
 };
 
+/**
+ * Paid MCP tools, listed only for an API key with the premium scope. Each call is paid from the
+ * account's paid credits at the prepaid price in lib/x402/catalog.ts.
+ */
+export const PAID_TOOLS = {
+  get_signal_detail: {
+    title: "Vol Trend signal, detail (paid)",
+    description:
+      "Paid, from your paid credits. The Vol Trend signal with everything the free get_signal leaves out: per market the rule's price levels (long above, short below), the paper twin's position (side, since, entry, move, size as a percent of equity), the size the rule opens from an empty account this hour and the 7 day funding filter; plus gross exposure, cash and proof page links for the paper and real money twins. The state of a rule, not investment advice.",
+    inputSchema: {
+      market: z.string().max(17).optional().describe("Only this market, such as BTC-PERP or SOL-PERP"),
+    },
+  },
+  get_signal_portfolio: {
+    title: "Vol Trend portfolio at your size (paid)",
+    description:
+      "Paid, from your paid credits. The Vol Trend paper twin's open positions scaled to a capital you give: side, notional, value, entry and move since entry per market, and the cash left. Hypothetical, not investment advice.",
+    inputSchema: {
+      capital: z.number().min(100).max(1_000_000).optional().describe("Capital in USD, 100 to 1,000,000 (default 10,000)"),
+    },
+  },
+};
+
 export type AgentSort = (typeof AGENT_SORTS)[number];
 
 export function filterAgents(

@@ -2,15 +2,25 @@ import "server-only";
 
 import { NextResponse, type NextRequest } from "next/server";
 
+import { bearerToken } from "@/lib/api-keys/keys";
+import { checkApiKey } from "@/lib/api-keys/server";
 import { env } from "@/lib/env";
 import { checkLimit } from "@/lib/public-api/http";
 import { RATE_LIMITS } from "@/lib/public-api/limits";
 import { db } from "@/lib/supabase";
+import { microToUsd, runWithCredits } from "@/lib/x402/credits";
+import { supabaseCreditsLedger } from "@/lib/x402/credits-ledger";
 import { claimPayment, createChainClient, relayerFromEnv, releasePayment, settlePayment } from "@/lib/x402/facilitator";
 import { buildRequirements, checkPayment, decodePaymentHeader, paymentRequiredBody, settlementHeader } from "@/lib/x402/protocol";
 
 /**
- * Runs one paid premium API call:
+ * Runs one paid premium API call on one of two payment rails:
+ * - With "Authorization: Bearer zk_..." (an API key with the premium scope): the prepaid rail. The
+ *   endpoint's `prepaid` price comes out of the account's paid credits (lib/x402/credits.ts), with no
+ *   on-chain settle; the input is checked first and a failed call is refunded.
+ * - Without a key: x402, below.
+ *
+ * x402:
  * 1. Off (no X402_ENABLED, receiving address or relayer): 503, nothing charged.
  * 2. The caller's input is checked first (`prepare`), so a bad request is never charged.
  * 3. No X-PAYMENT header: 402 with the price. A bad one: 402 with the reason.
@@ -21,8 +31,8 @@ import { buildRequirements, checkPayment, decodePaymentHeader, paymentRequiredBo
 const HEADERS = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
-  "Access-Control-Allow-Headers": "Content-Type, X-PAYMENT",
-  "Access-Control-Expose-Headers": "X-PAYMENT-RESPONSE",
+  "Access-Control-Allow-Headers": "Content-Type, X-PAYMENT, Authorization",
+  "Access-Control-Expose-Headers": "X-PAYMENT-RESPONSE, X-Zolva-Credits-Charged, X-Zolva-Credits-Left",
   "Cache-Control": "no-store",
 };
 
@@ -31,8 +41,10 @@ function error(status: number, code: string, message: string, extra: Record<stri
 }
 
 export type PaidEndpoint<Input> = {
-  /** Price in USDG, as a decimal string ("0.005"). */
+  /** Price in USDG over x402, as a decimal string ("0.005"). */
   price: string;
+  /** Price in USD of paid credits on the prepaid rail (API key with the premium scope). */
+  prepaid: string;
   description: string;
   /** Checks the request; returns the input for `run`, or a list of problems (400, not charged). */
   prepare: (request: NextRequest) => Promise<{ input: Input } | { errors: string[] }>;
@@ -40,6 +52,7 @@ export type PaidEndpoint<Input> = {
 };
 
 export async function paidCall<Input>(request: NextRequest, endpoint: PaidEndpoint<Input>): Promise<Response> {
+  if (bearerToken(request.headers) !== null) return creditsCall(request, endpoint);
   const config = env.x402;
   const relayer = relayerFromEnv();
   if (!config || !relayer) return error(503, "premium_closed", "The premium API is not open yet. The free public API is at /api/public/v1.");
@@ -87,6 +100,35 @@ export async function paidCall<Input>(request: NextRequest, endpoint: PaidEndpoi
     return paymentRequired(`The payment could not be settled: ${settlement.reason}`);
   }
   return NextResponse.json(body, { headers: { ...HEADERS, "X-PAYMENT-RESPONSE": settlementHeader({ success: true, transaction: settlement.txHash, payer: claim.payer }) } });
+}
+
+/** The prepaid rail: an API key pays from its account's paid credits. */
+async function creditsCall<Input>(request: NextRequest, endpoint: PaidEndpoint<Input>): Promise<Response> {
+  if ((await checkLimit(request)) === "limited") return error(429, "rate_limited", `Too many requests: about ${RATE_LIMITS.ipPerMinute} a minute per IP.`, { "Retry-After": "60" });
+  const client = db();
+  const key = await checkApiKey(client, request.headers);
+  if (key.kind !== "ok") return error(401, "invalid_key", "This API key is not valid or was revoked. Make one in your Settings, or call without a key to pay over x402. Nothing was charged.");
+
+  const url = new URL(request.url);
+  let prepared: Awaited<ReturnType<PaidEndpoint<Input>["prepare"]>>;
+  try {
+    prepared = await endpoint.prepare(request);
+  } catch (cause) {
+    console.error("prepaid prepare", url.pathname, cause);
+    return error(500, "internal_error", "Something went wrong on our side. Nothing was charged.");
+  }
+  if ("errors" in prepared) return NextResponse.json({ error: { code: "bad_request", message: "The request is not valid. Nothing was charged.", details: prepared.errors } }, { status: 400, headers: HEADERS });
+  const input = prepared.input;
+
+  let outcome: Awaited<ReturnType<typeof runWithCredits<unknown>>>;
+  try {
+    outcome = await runWithCredits(supabaseCreditsLedger(client), key.caller, { endpoint: url.pathname, price: endpoint.prepaid }, () => endpoint.run(input), (message, cause) => console.error(message, cause));
+  } catch (cause) {
+    console.error("prepaid charge", url.pathname, cause);
+    return error(500, "internal_error", "Something went wrong on our side. Nothing was charged.");
+  }
+  if (!outcome.ok) return error(outcome.status, outcome.code, outcome.message);
+  return NextResponse.json(outcome.body, { headers: { ...HEADERS, "X-Zolva-Credits-Charged": microToUsd(outcome.chargedMicro), "X-Zolva-Credits-Left": microToUsd(outcome.leftMicro) } });
 }
 
 export function paidOptions() {

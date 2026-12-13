@@ -50,7 +50,7 @@ export default function PremiumApi() {
             <code>
               {endpoint.method} {endpoint.path}
             </code>
-            : <strong>{endpoint.price} USDG</strong>. {endpoint.description}
+            : <strong>{endpoint.price} USDG</strong> over x402, or <strong>{endpoint.prepaid} USD</strong> of prepaid credits. {endpoint.description}
             {"proof" in endpoint ? (
               <>
                 {" "}
@@ -67,7 +67,24 @@ export default function PremiumApi() {
         Payments settle on Robinhood Chain in about a second. Every payment goes straight from your wallet to Zolva&apos;s address, so each one is on Blockscout.
       </Callout>
 
-      <H2 id="paying">How paying works</H2>
+      <H2 id="rails">Two ways to pay</H2>
+      <ul>
+        <li>
+          <strong>x402, per call (no account).</strong> Each call is paid in USDG with one signature and settled on chain. Best for agents that call now and then. How it works is below.
+        </li>
+        <li>
+          <strong>Prepaid credits (API key).</strong> Send <code>Authorization: Bearer zk_…</code> with a key that holds the <code>premium</code> scope (make one in{" "}
+          <Link href="/settings#api-keys">Settings</Link>). The lower prepaid price comes out of your account&apos;s paid credits, which you <Link href="/settings#credits">top up</Link> with USDG or ZOLVA. There is no
+          payment per call, so it is cheaper and faster for agents that poll every hour. Free credits do not pay for API calls.
+        </li>
+      </ul>
+      <p>
+        With a key, the answer carries <code>X-Zolva-Credits-Charged</code> and <code>X-Zolva-Credits-Left</code> (USD). Too few credits answers <code>402</code> with code{" "}
+        <code>out_of_credits</code>; a key without the premium scope answers <code>403</code>. Both charge nothing, and a call that fails on our side is refunded. Over{" "}
+        <Link href="/docs/mcp">MCP</Link>, the same key adds the paid tools <code>get_signal_detail</code> and <code>get_signal_portfolio</code>, paid the same way.
+      </p>
+
+      <H2 id="paying">How paying with x402 works</H2>
       <ol>
         <li>
           Call the endpoint. Without payment it answers <code>402 Payment Required</code> with <code>accepts</code>: the price in USDG base units (<code>maxAmountRequired</code>, 6

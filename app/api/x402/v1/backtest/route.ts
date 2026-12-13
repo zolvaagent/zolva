@@ -12,6 +12,7 @@ export const dynamic = "force-dynamic";
 export async function POST(request: NextRequest) {
   return paidCall<{ request: BacktestRequest; market: Market }>(request, {
     price: PREMIUM_ENDPOINTS.backtest.price,
+    prepaid: PREMIUM_ENDPOINTS.backtest.prepaid,
     description: PREMIUM_ENDPOINTS.backtest.description,
     prepare: async (req) => {
       let body: unknown;

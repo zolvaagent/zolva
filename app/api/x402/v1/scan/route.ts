@@ -12,6 +12,7 @@ export const dynamic = "force-dynamic";
 export async function GET(request: NextRequest) {
   return paidCall(request, {
     price: PREMIUM_ENDPOINTS.scan.price,
+    prepaid: PREMIUM_ENDPOINTS.scan.prepaid,
     description: PREMIUM_ENDPOINTS.scan.description,
     prepare: async () => ({ input: null }),
     run: async () => scanMarkets(await getMarket(db())),

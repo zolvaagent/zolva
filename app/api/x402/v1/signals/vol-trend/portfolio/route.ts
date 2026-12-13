@@ -1,8 +1,7 @@
 import type { NextRequest } from "next/server";
 
-import { DISCLAIMER } from "@/lib/public-api/format";
-import { parseCapital, PORTFOLIO_CAPITAL, volTrendPortfolio } from "@/lib/public-api/signals";
-import { volTrendDetailBody, type VolTrendDetailBody } from "@/lib/public-api/signals-data";
+import { parseCapital, PORTFOLIO_CAPITAL } from "@/lib/public-api/signals";
+import { volTrendDetailBody, volTrendPortfolioBody, type VolTrendDetailBody } from "@/lib/public-api/signals-data";
 import { PREMIUM_ENDPOINTS } from "@/lib/x402/catalog";
 import { paidCall, paidOptions } from "@/lib/x402/server";
 
@@ -15,6 +14,7 @@ export const dynamic = "force-dynamic";
 export async function GET(request: NextRequest) {
   return paidCall<{ body: VolTrendDetailBody; capital: number }>(request, {
     price: PREMIUM_ENDPOINTS.portfolio.price,
+    prepaid: PREMIUM_ENDPOINTS.portfolio.prepaid,
     description: PREMIUM_ENDPOINTS.portfolio.description,
     prepare: async (req) => {
       const capital = parseCapital(new URL(req.url).searchParams.get("capital"));
@@ -22,13 +22,7 @@ export async function GET(request: NextRequest) {
       const body = await volTrendDetailBody();
       return body ? { input: { body, capital } } : { errors: ["The signal source is not available right now"] };
     },
-    run: async ({ body, capital }) => ({
-      signal: "vol-trend-portfolio",
-      ...volTrendPortfolio(body, capital),
-      source: body.source,
-      note: "The paper twin's open positions at its own weights, scaled to your capital. exposurePct is notional as a percent of equity (the twin uses 2x portfolio leverage); valueUsd is what each position is worth at that size. Results are hypothetical.",
-      disclaimer: DISCLAIMER,
-    }),
+    run: async ({ body, capital }) => volTrendPortfolioBody(body, capital),
   });
 }
 

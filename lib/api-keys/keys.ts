@@ -6,7 +6,7 @@
  */
 import { isBlockedCountry } from "../auth/geo";
 
-export const API_KEY_SCOPES = ["read:private", "compute", "ai", "agents:write", "live:stop"] as const;
+export const API_KEY_SCOPES = ["read:private", "compute", "ai", "agents:write", "live:stop", "premium"] as const;
 export type ApiKeyScope = (typeof API_KEY_SCOPES)[number];
 
 /** Who a valid key acts for: the key's owner account, limited to the key's scopes. */
@@ -16,7 +16,7 @@ export type ApiCaller = { keyId: string; owner: string; scopes: ApiKeyScope[] };
 export const DEFAULT_SCOPES: ApiKeyScope[] = ["read:private", "compute"];
 
 /** Scopes that change the account or spend its credits: refused for blocked countries. */
-export const WRITE_SCOPES: ApiKeyScope[] = ["ai", "agents:write", "live:stop"];
+export const WRITE_SCOPES: ApiKeyScope[] = ["ai", "agents:write", "live:stop", "premium"];
 
 export const MAX_KEYS_PER_ACCOUNT = 5;
 
@@ -26,6 +26,7 @@ export const SCOPE_LABELS: Record<ApiKeyScope, { title: string; detail: string }
   ai: { title: "AI", detail: "Write strategies with AI and change AI limits; spends your AI credits" },
   "agents:write": { title: "Manage paper agents", detail: "Create, pause, resume, publish and unpublish paper agents" },
   "live:stop": { title: "Stop real money agents", detail: "Pause your real money agents. Nothing else with real money" },
+  premium: { title: "Premium API", detail: "Pay for premium API calls (signals, scan, backtest) from your paid credits" },
 };
 
 const KEY_PATTERN = /^zk_[A-Za-z0-9_-]{43}$/;

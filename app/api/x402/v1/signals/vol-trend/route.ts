@@ -14,6 +14,7 @@ export const dynamic = "force-dynamic";
 export async function GET(request: NextRequest) {
   return paidCall<VolTrendDetailBody>(request, {
     price: PREMIUM_ENDPOINTS.signal.price,
+    prepaid: PREMIUM_ENDPOINTS.signal.prepaid,
     description: PREMIUM_ENDPOINTS.signal.description,
     prepare: async () => {
       const body = await volTrendDetailBody();

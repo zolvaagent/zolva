@@ -7,7 +7,7 @@ import { db } from "@/lib/supabase";
 import { DISCLAIMER } from "./format";
 import { cachedBody } from "./http";
 import { TTL } from "./limits";
-import { SIGNAL_SOURCE_AGENT_ID, volTrendDetail, volTrendSignals, type VolTrendDetail } from "./signals";
+import { SIGNAL_SOURCE_AGENT_ID, volTrendDetail, volTrendPortfolio, volTrendSignals, type VolTrendDetail } from "./signals";
 
 const SITE = "https://zolvaagent.app";
 /** The real money twin of the signal source (Vol Trend Portfolio 2x on Lighter). */
@@ -88,4 +88,15 @@ export async function volTrendDetailBody(): Promise<VolTrendDetailBody | null> {
       disclaimer: DISCLAIMER,
     };
   });
+}
+
+/** The paid portfolio view: the twin's open positions scaled to the caller's capital (REST and MCP share it). */
+export function volTrendPortfolioBody(body: VolTrendDetailBody, capital: number) {
+  return {
+    signal: "vol-trend-portfolio" as const,
+    ...volTrendPortfolio(body, capital),
+    source: body.source,
+    note: "The paper twin's open positions at its own weights, scaled to your capital. exposurePct is notional as a percent of equity (the twin uses 2x portfolio leverage); valueUsd is what each position is worth at that size. Results are hypothetical.",
+    disclaimer: DISCLAIMER,
+  };
 }

@@ -92,11 +92,11 @@ export function Settings({ address, credits, loginMethod, liveSigner, apiKeys }:
             <strong>{formatCredits(credits.freeUsd)}</strong>
           </div>
           <div className="growth__row" style={{ padding: 0, border: 0 }}>
-            <span className="muted">Paid (any model)</span>
+            <span className="muted">Paid (any model, premium API)</span>
             <strong>{formatCredits(credits.paidUsd)}</strong>
           </div>
           <p className="muted" style={{ fontSize: 12, lineHeight: "16px" }}>
-            Spent only when an agent&apos;s AI co-pilot reviews a trade. If credits run out, agents keep trading on their rules.
+            Spent when an agent&apos;s AI co-pilot reviews a trade, and paid credits also pay premium API calls made with a key that has the premium scope. If credits run out, agents keep trading on their rules.
           </p>
           <div className="topup-actions">
             <UsdgTopUp address={address} loginMethod={loginMethod} />

@@ -4,6 +4,8 @@ import type { KeyCheck } from "@/lib/api-keys/server";
 import { checkKeyLimit, checkLimit, checkRequestKey, INVALID_KEY_MESSAGE, IP_LIMIT_MESSAGE, KEY_LIMIT_MESSAGES } from "@/lib/public-api/http";
 import { createMcpServer } from "@/lib/public-api/mcp";
 import { actionDeps } from "@/lib/public-api/store";
+import { db } from "@/lib/supabase";
+import { supabaseCreditsLedger } from "@/lib/x402/credits-ledger";
 
 export const dynamic = "force-dynamic";
 
@@ -12,7 +14,8 @@ export const dynamic = "force-dynamic";
  * Stateless: every request gets a fresh server and transport and a plain JSON answer, so
  * it runs on any Worker isolate with no sessions to keep. Without a key: the read-only
  * tools with the public API's per-IP limit. With "Authorization: Bearer zk_..." the key's
- * own limit replaces the per-IP one and its action tools are added (lib/public-api/mcp-actions.ts).
+ * own limit replaces the per-IP one and its action tools are added (lib/public-api/mcp-actions.ts);
+ * a key with the premium scope also gets the paid signal tools, paid from its credits.
  */
 
 const CORS = {
@@ -39,7 +42,7 @@ async function handle(request: Request): Promise<Response> {
   if (limit === "limited") return rpcError(429, key.kind === "ok" ? KEY_LIMIT_MESSAGES.read : IP_LIMIT_MESSAGE, { "Retry-After": "60" });
 
   const transport = new WebStandardStreamableHTTPServerTransport({ sessionIdGenerator: undefined, enableJsonResponse: true });
-  const server = createMcpServer(key.kind === "ok" ? { caller: key.caller, deps: actionDeps() } : undefined);
+  const server = createMcpServer(key.kind === "ok" ? { caller: key.caller, deps: actionDeps(), credits: supabaseCreditsLedger(db()) } : undefined);
   await server.connect(transport);
   const response = await transport.handleRequest(request);
   const headers = new Headers(response.headers);

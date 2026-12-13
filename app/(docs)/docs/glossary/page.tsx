@@ -37,7 +37,7 @@ const TERMS: Term[] = [
   { term: "Preview (confirm: false)", meaning: "The first step of a create or a publish over the API: it shows what would happen and changes nothing. A second call with confirm true does it." },
   { term: "Publish", meaning: "Showing a paper agent on the leaderboard, the public API and MCP. Needs 24 paper hours. Agents are private until then.", see: "leaderboard" },
   { term: "RSI", meaning: "Relative strength index, 0 to 100: how much of the recent movement was up. Low values suggest oversold, high values overbought." },
-  { term: "Scope", meaning: "One permission of an API key: read:private, compute, ai, agents:write or live:stop. A key sees only the tools and endpoints its scopes allow.", see: "public-api" },
+  { term: "Scope", meaning: "One permission of an API key: read:private, compute, ai, agents:write, live:stop or premium. A key sees only the tools and endpoints its scopes allow.", see: "public-api" },
   { term: "Short", meaning: "A bet that the price falls: sell first, buy back (cover) later. Only on perps." },
   { term: "Slippage", meaning: "The gap between the price you see and the price you get. Paper trades include it in the cost per trade: 0.5% on spot, 0.05% on perps." },
   { term: "Spot", meaning: "Buying and holding the token itself. Spot agents are long only." },
