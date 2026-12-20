@@ -1,7 +1,7 @@
 "use client";
 
 import { getEmbeddedConnectedWallet, useCreateWallet, usePrivy, useLoginWithSiwe, useWallets } from "@privy-io/react-auth";
-import { assetPositionId, getBestUniV3ExactOutputQuote, relayerService, SpiceFlowProvider, UNIV3_ROBINHOOD_CONFIG, useSpiceSupply, type Asset } from "@spicenet-io/spiceflow-ui";
+import { assetPositionId, getBestUniV3ExactOutputQuote, relayerService, SpiceFlowProvider, SpiceWithdraw, UNIV3_ROBINHOOD_CONFIG, useSpiceAccount, useSpiceSupply, type Asset } from "@spicenet-io/spiceflow-ui";
 import { QueryClient, QueryClientProvider, useQuery } from "@tanstack/react-query";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { formatEther, formatUnits, getAddress, type Address } from "viem";
@@ -251,7 +251,7 @@ function FundingSession(props: FundingProps) {
   );
   const form = (account: FundingAccount, interrupted?: ReactNode) => (
     <SpiceFlowProvider key={account.payer + account.executor} network="mainnet" mode="7702" appName="Zolva" supportedChainIds={chainIds}
-      apiUrl={apiUrl} rpcOverrides={rpcOverrides}>
+      apiUrl={apiUrl} rpcOverrides={rpcOverrides} theme={{ dark: true, primaryColor: "#7054cc" }}>
       <FundingForm {...props} {...account} bind={bind} bound={!!bound} interrupted={interrupted} checkOnly={!!bound?.checkOnly}
         switching={busy} switchError={error} status={status} refresh={() => void balance.refetch()} disconnectPayer={disconnectPayer} />
     </SpiceFlowProvider>
@@ -326,6 +326,41 @@ function FundingSession(props: FundingProps) {
   return form({ payer, executor: wallet });
 }
 
+// The SDK sources the withdrawal from the authenticated Spice Flow account.
+// Only the external wallet verified in this session can receive it.
+function Withdraw({ studio, payer, executor, onClose }: FundingAccount & { studio: FundingProps; onClose: (confirmed: boolean) => void }) {
+  const config = useConfig();
+  const { ownerAddress } = useSpiceAccount();
+  const active = useRef(false);
+  useLayoutEffect(() => {
+    active.current = ownerAddress?.toLowerCase() === executor;
+    return () => { active.current = false; };
+  }, [ownerAddress, executor]);
+
+  return <SpiceWithdraw
+    isOpen
+    recipient={payer}
+    destinationChainIds={chainIds}
+    closeOnBackdropClick={false}
+    onClose={() => onClose(false)}
+    onWithdrawSuccess={() => { if (active.current) onClose(true); }}
+    beforeSubmit={async ({ recipient }) => {
+      const current = () => active.current && studio.valid() && getAccount(config).address === payer;
+      if (!current() || recipient.toLowerCase() !== payer.toLowerCase()) throw new Error("Reconnect your original paying wallet.");
+      const signal = AbortSignal.timeout(15_000);
+      const [session, pending, stopped] = await Promise.all([
+        checkStudio(studio, "sync") as Promise<Balance | false>,
+        relayerService.getWalletActions(executor, { pendingOnly: true, signal }),
+        hasUnresolvedDelivery(relayerService, executor, signal, "withdrawal"),
+      ]);
+      if (!current() || !session || typeof session.usdg !== "bigint" || typeof session.eth !== "bigint") {
+        throw new Error("Reopen Spice Flow from Studio and verify your paying wallet.");
+      }
+      if (session.interrupted || pending.length || stopped) throw new Error("Check your previous payment before withdrawing.");
+    }}
+  />;
+}
+
 function FundingForm(props: FundingProps & FundingAccount & {
   status: Balance;
   bind: (account: FundingAccount | null) => void;
@@ -344,6 +379,7 @@ function FundingForm(props: FundingProps & FundingAccount & {
     return () => { active.current = false; };
   }, []);
   const [confirmed, setConfirmed] = useState(false);
+  const [withdrawal, setWithdrawal] = useState<"closed" | "open" | "confirmed">("closed");
   const { payer, bind } = props;
   const config = useConfig();
   const [target, setTarget] = useState(() => String(targetUsd));
@@ -381,8 +417,9 @@ function FundingForm(props: FundingProps & FundingAccount & {
   const response = useRef<MessagePort | null>(null);
   const enteredExecution = useRef(false);
   const [interrupted, setInterrupted] = useState<FundingReview | null>(null);
+  const fundingEnabled = withdrawal !== "open" && !props.interrupted && !!need && amount > 0n && (!gas || !!purchase);
   const flow = useSpiceSupply({
-    enabled: !props.interrupted && !!need && amount > 0n && (!gas || !!purchase),
+    enabled: fundingEnabled,
     destinationToken: fundingToken, recipient: owner, amountDirection: "output", paymentAmount, maxSlippage: 0.005,
     selectedAsset: source && (!gas || purchase) ? { asset: source, amount: paymentAmount } : null,
     includeExternalWalletAssets: true,
@@ -521,11 +558,38 @@ function FundingForm(props: FundingProps & FundingAccount & {
   }, [source, refreshQuote]);
 
   if (props.interrupted) return props.interrupted;
+  if (withdrawal === "open" && !props.checkOnly) {
+    return <Withdraw studio={props} payer={payer} executor={executor} onClose={success => {
+      setWithdrawal(success ? "confirmed" : "closed");
+      void refreshWalletAssets();
+      void flow.refreshStatus();
+    }} />;
+  }
+
+  // An idle supply controller can stay in its initial checking state when
+  // Studio is already funded. Withdraw checks its own wallet history on submit.
+  const withdrawalBlocked = busy || props.checkOnly || (fundingEnabled && progress.recoveryChecking) || !!progress.recoveryError ||
+    (!confirmed && !!progress.error && props.bound);
+  const withdraw = (
+    <div className="withdraw">
+      <div>
+        <strong>Spice Flow wallet · {shortAddress(executor)}</strong>
+        <span className="muted" role="status">{withdrawal === "confirmed" ? "Withdrawal confirmed" : "Return to paying wallet"} · {shortAddress(payer)}</span>
+      </div>
+      <button type="button" disabled={withdrawalBlocked} onClick={() => {
+        if (review.current) return setInterrupted(review.current);
+        setSource(null);
+        setWithdrawal("open");
+      }}>Withdraw</button>
+    </div>
+  );
+
   if (confirmed) return (
     <>
       <strong role="status">Funding confirmed</strong>
       <p>Both balances are updated. Return to Studio to choose your capital. Trading stays off until you launch.</p>
       <button type="button" className="button" onClick={() => window.close()}>Return to Studio</button>
+      {withdraw}
     </>
   );
 
@@ -572,10 +636,14 @@ function FundingForm(props: FundingProps & FundingAccount & {
   );
 
   if (!need) {
-    return <Target target={target} change={setTarget} error="Enter at least 10 USDG with up to six decimal places." />;
+    return <>
+      {withdraw}
+      <Target target={target} change={setTarget} error="Enter at least 10 USDG with up to six decimal places." />
+    </>;
   }
   if (!need.usdg && !need.gas) return (
     <>
+      {withdraw}
       <Target target={target} change={setTarget} />
       <span role="status">Your wallet already covers this amount and gas.</span>
     </>
@@ -591,7 +659,7 @@ function FundingForm(props: FundingProps & FundingAccount & {
   const error = progress.error || fees.error || quote.quoteError || (!selected && assets.error);
   return (
     <>
-      <strong>Funding wallet · {shortAddress(executor)}</strong>
+      {withdraw}
       <p>{usdg(status.usdg)} and {formatEther(status.eth)} ETH in your Zolva wallet</p>
       <Target target={target} change={(value) => { setSource(null); setTarget(value); }} disabled={busy} />
       {!props.bound && <button type="button" className="text-link" disabled={busy} onClick={props.disconnectPayer}>Disconnect paying wallet</button>}
@@ -633,7 +701,7 @@ function FundingForm(props: FundingProps & FundingAccount & {
         <>
           <FundingFees review={feeReview} executor={executor} />
           <span className="muted">Smart wallet delegation (EIP-7702) can persist on your Spice Flow wallet. Your Zolva wallet grants no approvals. Funding does not start trading.</span>
-          <span className="muted">Anything not delivered stays in your Spice Flow funding wallet ({shortAddress(executor)}), not in Zolva. Only Spice Flow, signed in with this paying wallet, can move it.</span>
+          <span className="muted">Any unused funds stay in your Spice Flow wallet ({shortAddress(executor)}). Reconnect this paying wallet and choose Withdraw to send available funds back.</span>
         </>
       )}
       <div role="status">

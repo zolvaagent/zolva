@@ -185,6 +185,17 @@ describe("interrupted funding", () => {
     expect(service.getIntentRecoveryStatus).not.toHaveBeenCalled();
   });
 
+  it.each(["unresolved", "completed", "cancelled"] as const)("checks %s withdrawals to other chains against the funding wallet", async status => {
+    const toBase = { ...stopped, intents: [{ ...stopped.intents[0], steps: [steps[0], steps[1], { ...steps[2], chainId: 8453 }] }] };
+    const service = {
+      getWalletActions: vi.fn(async () => [toBase]),
+      getIntentRecoveryStatus: vi.fn(async () => status),
+    };
+    expect(await hasUnresolvedDelivery(service, executor, signal, "withdrawal")).toBe(status === "unresolved");
+    expect(service.getWalletActions).toHaveBeenCalledExactlyOnceWith(executor, { signal });
+    expect(service.getIntentRecoveryStatus).toHaveBeenCalledExactlyOnceWith("deposit", 0, { signal });
+  });
+
   it("never clears a truncated step list", async () => {
     const service = {
       getWalletActions: async () => [{ ...stopped, intents: [{ ...stopped.intents[0], steps: steps.slice(1) }] }],
