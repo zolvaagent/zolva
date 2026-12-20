@@ -233,3 +233,14 @@ Reply (owner sends):
 - 2026-12-21: the owner sent the subdomain reply (fund.zolvaagent.app; SpiceWithdraw will be added). Waiting for Spicenet to confirm the Privy whitelist.
 
 - 2026-12-21: Development added SpiceWithdraw on local branch wip/spice-withdraw (24c6562), with the owner's yes in their session. "Withdraw to paying wallet" only sends to the paying wallet, never the Zolva wallet. Also fixed two bugs already on main: npm ci in funding/ failed (npm 11 nested overrides), and the zolva-fund compatibility_date was too new for our wrangler. 51 funding tests pass. Not merged, pushed or deployed; a real withdrawal is untested (needs live wallets + the Privy allowlist).
+
+## 2026-12-21: Spicenet added Withdraw to PR #10 and whitelisted our origin
+- "All sorted": they added Withdraw to PR #10 (commits 7f0ce0f merging our self-hosted main, 5e4759b npm ci fix, 9bb53e7 withdraw to the verified paying wallet), so we don't need to build it. They also added fund.zolvaagent.app to their Privy allowed origins ("not resolving publicly yet, but everything's ready on our side for your deployment").
+- Our main with the adapted PR (862e1a6) is already on origin/main.
+- It overlaps Development's wip/spice-withdraw (24c6562). Development compares the two and picks one, preferring theirs if it's equal.
+- Next: deploy zolva-fund (that creates the DNS), test end to end, then set the env var and deploy pitwise. Each step needs the owner's yes.
+
+Reply (owner sends):
+> amazing, thank you for adding it 🙏
+
+> we'll take it from here and let you know once the checkout is live
