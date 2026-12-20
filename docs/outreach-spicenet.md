@@ -213,3 +213,17 @@ Spicenet's 4 commits (authorship kept) plus our 3abf94f, rebased on main. Not me
 - DM 4 now names the subdomain, so Spicenet only has to add the origin once.
 
 - 2026-12-20: owner said "Yes, merge it". Merge only (no push, no deploy) handed to Development.
+
+## 2026-12-20 23:30 WIB (16:30 UTC): Spicenet's answers
+The owner sent the 4 light DMs (the 4th in its older form: "later we'll send you our checkout subdomain…"). Development merged the adapted PR into main (862e1a6, checkoutOrigin https://fund.zolvaagent.app); not pushed or deployed.
+- 7702 delegate on Robinhood Chain and Ethereum: 0x5884Bff4876C979271E65D2feA8D0CF3bF6E6CcC. Only the separate Spice Flow wallet delegates; Zolva wallets and paying wallets don't. Development checks it on chain.
+- Leftovers: the user reconnects the same paying wallet to get back to their Spice Flow wallet. Their SDK has a SpiceWithdraw component that sends funds back to the external wallet; they recommend adding it. Passed to Development to add before go-live.
+- Keep spiceflow-core 0.11.0-private-rpc.1 + spiceflow-ui 5.0.6 (the combination they tested). deposit-sdk is for optional card/exchange deposits, not used in our flow.
+- They'll whitelist our checkout origin once we send it, and give a heads-up on SDK/API changes.
+
+Reply (owner sends):
+> thanks, super clear 🙏
+
+> here's the checkout subdomain: https://fund.zolvaagent.app. checkoutOrigin already points to it on our side
+
+> and good call on SpiceWithdraw, we'll add it to the checkout
