@@ -24,3 +24,22 @@ code { font-size: 13px; word-break: break-all; }
 .fees span { display:flex; justify-content:space-between; gap:8px; }
 .fees span:last-child { color:#fff; }
 [role=status]:empty { display:none; }
+.withdraw { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.withdraw strong { display: block; font-size: 14px; }
+.withdraw button { flex-shrink: 0; white-space: nowrap; font-weight: 600; color: #c9c3ff; }
+
+/* Let amounts use the full row above the SDK's fixed-width token selectors. */
+@media (max-width: 510px) {
+  #checkout [role="dialog"] div:has(> div > :is([aria-label="Withdraw amount"], div[title][style*="overflow-wrap"])) {
+    flex-direction: column;
+    align-items: stretch !important;
+  }
+  #checkout [role="dialog"] div:has(> :is([aria-label="Withdraw amount"], div[title][style*="overflow-wrap"])) {
+    width: 100% !important;
+    & + div { width: 100% !important; }
+    & > :first-child { font-size: 26px !important; }
+  }
+}
+@media (max-width: 420px) {
+  .withdraw { flex-direction: column; align-items: stretch; gap: 8px; }
+}

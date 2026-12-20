@@ -9,7 +9,15 @@ The optional **Fund with Spice Flow** button appears in the funding step for an 
 3. Connect a separate browser wallet. If needed, sign a free ownership message with that wallet to access Spice Flow. A first-time user may need to create a separate funding wallet. No email or Google login is required in checkout.
 4. Pick a source asset and review the USDG and ETH shortfalls, maximum gas conversion, route fees and maximum spend from each wallet. Check whether Spicenet covers the fees or a separate balance pays them. Source network gas is additional. **Stop before Confirm funding** for a review without a transfer.
 
+## Return unused funds
+
+Reopen **Fund with Spice Flow** and connect the same paying wallet. Verify it if prompted. Choose **Withdraw** next to the Spice Flow wallet, select an available asset, amount and supported network, then review the fees and amount received. The destination is fixed to the verified paying wallet. The Zolva trading wallet never signs or sends funds.
+
+Withdraw is also available after funding succeeds and when the target is already covered. A pending or unresolved payment must be checked before another transfer. A withdrawal never counts as a Studio deposit. To review without sending funds, close the withdrawal window before confirming.
+
 ## Review cases with simulated wallets
+
+- Open Withdraw with a funded Studio wallet. Verify a return to the paying wallet, including fees. Cancel or reject the request and check that no payment was sent. Switch wallets before signing and confirm the old review cannot submit.
 
 - Switch the signed-in account while Studio loads and again with checkout open. The recipient must match the signed session and the current embedded Privy wallet. Confirm that an older launch dialog cannot submit after a login change. Logging out in the same tab should restore the login prompt. A public, random revision cookie scoped to Studio invalidates old views even if the tab missed a login notification. It holds no wallet or login credentials.
 - Open the real-money launch dialog with 12 USDG available and a target of 50. Simulate delivery of the remaining 38. The dialog and launch request must stay at 12 until the user reopens the dialog. A drop below the reviewed amount blocks launch.

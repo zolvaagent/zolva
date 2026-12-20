@@ -8,7 +8,9 @@ export const fundingToken = { chainId: ROBINHOOD_CHAIN_ID, address: USDG, symbol
 
 type DeliveryService = Pick<typeof relayerService, "getWalletActions" | "getIntentRecoveryStatus">;
 
-export async function hasUnresolvedDelivery(service: DeliveryService, owner: Address, signal: AbortSignal) {
+export async function hasUnresolvedDelivery(
+  service: DeliveryService, owner: Address, signal: AbortSignal, purpose: "funding" | "withdrawal" = "funding",
+) {
   const actions = await service.getWalletActions(owner, { signal });
   for (const action of actions) {
     if (!action.autoContinue || action.status !== "error") continue;
@@ -16,7 +18,8 @@ export async function hasUnresolvedDelivery(service: DeliveryService, owner: Add
     if (action.intents.length !== 1 || !steps?.length || steps.some((step, index) => step.index !== index)) {
       throw new Error("Previous payment details are incomplete.");
     }
-    if (steps.at(-1)?.chainId !== ROBINHOOD_CHAIN_ID) continue;
+    // Withdrawals can return funds on a different network from Studio.
+    if (purpose === "funding" && steps.at(-1)?.chainId !== ROBINHOOD_CHAIN_ID) continue;
     // A stopped route can still own a debit even if credit failed or the source hash is missing.
     const recovery = await service.getIntentRecoveryStatus(action.actionId, 0, { signal });
     if (recovery !== "completed" && recovery !== "cancelled") return true;
