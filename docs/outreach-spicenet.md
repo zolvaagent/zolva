@@ -229,3 +229,5 @@ Reply (owner sends):
 > and good call on SpiceWithdraw, we'll add it to the checkout
 
 - 2026-12-20: Development checked the 7702 delegate on chain. The checksum matches, and Robinhood Chain and Ethereum have identical bytecode (Delegate.sol, verified on Sourcify). No proxy, no DELEGATECALL or SELFDESTRUCT, no admin functions. execute() needs the account's own signature (time bounds, chainId, replay protection). So only the Spice Flow wallet's own key can move funds, and Spicenet cannot change the logic. SpiceWithdraw is not started yet: Development is asking the owner in its own session (new money-path flow).
+
+- 2026-12-21: the owner sent the subdomain reply (fund.zolvaagent.app; SpiceWithdraw will be added). Waiting for Spicenet to confirm the Privy whitelist.
