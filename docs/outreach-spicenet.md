@@ -289,3 +289,13 @@ DM (owner sends, after the "it's live" set):
 > [P198 text, final version from docs/x/tweets-5.md]
 
 > anything you'd like changed in how we describe Spice Flow?
+
+## 2026-12-21: Spicenet's launch video (Spice-Flow-x-Zolva-V5, 17s, 1080p60)
+Sequence: Spice Flow × Zolva intro → "Zolva lets you build and test trading agents for tokenized stocks and crypto" → "Fund your Zolva wallet from other chains" + 9 network icons → "Integration live now." → end card "Campaign coming soon. zolvaagent.app".
+Two problems:
+- **Elysium** is in the network grid, but our checkout removed it (7 source chains + Robinhood).
+- **"Campaign coming soon"**: no campaign agreed. Terms need the owner's yes, and must not promise rewards for using Zolva or holding ZOLVA.
+The file path was passed to the X session as a reference; our video should show the real flow.
+
+Light DM if the owner wants them fixed (owner sends):
+> the video looks great, love it 🔥 two tiny things: could Elysium come out of the network grid? we left it out of the checkout for now. and could we drop the "campaign coming soon" card until we've talked campaign details together?
