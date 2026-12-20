@@ -274,3 +274,10 @@ DM (owner sends; replaces the 3rd "next we'll run a test deposit" line if it was
 > we used your Withdraw as is 🙌 only added a small recipient/network check before signing, and kept our lockfile so there's a single React 19
 
 > we'll keep an eye on the first deposits and ping you if anything looks off. thanks again for building this with us 🙏
+
+## 2026-12-21: offer an announcement tweet (owner: 22 Dec, 21:00 WIB = 22 Dec, 14:00 UTC)
+Zolva posts with a short video. The tweet itself is drafted in the X session (zolva-x); the owner's draft wasn't pasted here.
+DM (owner sends, after the "it's live" set):
+> also, we'd love to share it on X tomorrow, Dec 22 at 14:00 UTC, with a short video showing the funding flow 🎥
+
+> we'll send you the draft beforehand so you can check how we describe Spice Flow. does that time work for you, or would another time suit you better?
