@@ -244,3 +244,4 @@ Reply (owner sends):
 > amazing, thank you for adding it 🙏
 
 > we'll take it from here and let you know once the checkout is live
+- 2026-12-21: the owner sent the thank-you reply ("we'll take it from here, let you know once the checkout is live"). Nothing pending with Spicenet until the checkout is live.
