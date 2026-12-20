@@ -299,3 +299,4 @@ The file path was passed to the X session as a reference; our video should show 
 
 Light DM if the owner wants them fixed (owner sends):
 > the video looks great, love it 🔥 two tiny things: could Elysium come out of the network grid? we left it out of the checkout for now. and could we drop the "campaign coming soon" card until we've talked campaign details together?
+- 2026-12-21: owner decided: leave Spicenet's video as is (no request about Elysium or the campaign card). The campaign itself is still not agreed; any terms need the owner's yes.
