@@ -281,3 +281,4 @@ DM (owner sends, after the "it's live" set):
 > also, we'd love to share it on X tomorrow, Dec 22 at 14:00 UTC, with a short video showing the funding flow 🎥
 
 > we'll send you the draft beforehand so you can check how we describe Spice Flow. does that time work for you, or would another time suit you better?
+- 2026-12-21: Spicenet has its own launch video ready (owner: "sangat bagus"). The owner wants a very good Zolva video too; tweet and video were briefed to the X session (zolva-x, local_c72eb31d). The draft goes to Spicenet before posting on 22 Dec 14:00 UTC.
