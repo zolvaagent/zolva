@@ -261,3 +261,10 @@ Update (owner sends; no date):
 > we used your Withdraw as is 🙌 only added a small recipient/network check before signing, and kept our lockfile so there's a single React 19
 
 > next we'll run a test deposit on our side before switching it on in Studio. will ping you once it's on
+
+## 2026-12-21: Spice Flow funding ON in production
+pitwise Worker 919aa407 from 78a72bd (owner's yes in Development; health 200). The Studio bundle points to fund.zolvaagent.app. Spicenet's funding.json = {"enabled":true} (checked). The button shows only for approved live users signed in with Privy, in an allowed country, with no active live agent.
+Not tested yet: a real deposit or withdrawal. The first real run (owner or first live user) is the end-to-end test; report breakages to Spicenet.
+
+DM (owner sends; replaces the 3rd "next we'll run a test deposit" line if it wasn't sent):
+> and it's on now ✅ Fund with Spice Flow shows in Studio for approved live users. we'll keep an eye on the first deposits and ping you if anything looks off
