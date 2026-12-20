@@ -245,3 +245,9 @@ Reply (owner sends):
 
 > we'll take it from here and let you know once the checkout is live
 - 2026-12-21: the owner sent the thank-you reply ("we'll take it from here, let you know once the checkout is live"). Nothing pending with Spicenet until the checkout is live.
+- 2026-12-21: Development chose **Spicenet's Withdraw** (more thorough) and dropped ours. Local branch wip/spice-withdraw on top of main:
+  - c844c1b: their change, author Jack McMillan, without the PR's merge commit.
+  - 56647da (Zolva): adds a recipient and network check before signing; keeps our npm ci fix instead of their lockfile, which would have nested React 18 next to our React 19; adds the compatibility_date fix.
+  - 54 funding tests pass. Not merged, pushed or deployed.
+- For the "checkout is live" DM later (no need to send now):
+> we used your Withdraw as is 🙌 only added a small recipient/network check before signing, and kept our lockfile so there's a single React 19
