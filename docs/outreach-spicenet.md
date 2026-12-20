@@ -268,3 +268,9 @@ Not tested yet: a real deposit or withdrawal. The first real run (owner or first
 
 DM (owner sends; replaces the 3rd "next we'll run a test deposit" line if it wasn't sent):
 > and it's on now ✅ Fund with Spice Flow shows in Studio for approved live users. we'll keep an eye on the first deposits and ping you if anything looks off
+- 2026-12-21: the owner's last DM is still "we'll take it from here and let you know once the checkout is live". The "checkout live" and "it's on" drafts were not sent; they are merged into one set (owner sends):
+> it's live 🌶️ fund.zolvaagent.app is up, and Fund with Spice Flow now shows in Studio for approved live users
+
+> we used your Withdraw as is 🙌 only added a small recipient/network check before signing, and kept our lockfile so there's a single React 19
+
+> we'll keep an eye on the first deposits and ping you if anything looks off. thanks again for building this with us 🙏
