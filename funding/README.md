@@ -11,7 +11,7 @@ The optional **Fund with Spice Flow** button appears in the funding step for an 
 
 ## Return unused funds
 
-Reopen **Fund with Spice Flow** and connect the same paying wallet. Verify it if prompted. Choose **Withdraw** next to the Spice Flow wallet, select an available asset, amount and supported network, then review the fees and amount received. The destination is fixed to the verified paying wallet. The Zolva trading wallet never signs or sends funds.
+Reopen **Fund with Spice Flow** and connect the same paying wallet. Verify it if prompted. Choose **Withdraw** next to the Spice Flow wallet, select an available asset, amount and supported network, then review the fees and amount received. The destination is fixed to the verified paying wallet. The Zolva trading wallet never signs or sends funds. Before signing, `withdraw.ts` also refuses any recipient other than the paying wallet (never the Zolva wallet) and any network the checkout does not fund from.
 
 Withdraw is also available after funding succeeds and when the target is already covered. A pending or unresolved payment must be checked before another transfer. A withdrawal never counts as a Studio deposit. To review without sending funds, close the withdrawal window before confirming.
 

@@ -4,7 +4,7 @@
   // Deploy only from main, after the owner's yes: npm run deploy (in this folder).
   "$schema": "./node_modules/wrangler/config-schema.json",
   "name": "zolva-fund",
-  "compatibility_date": "2026-12-01",
+  "compatibility_date": "2026-10-01",
   "assets": { "directory": "./dist" },
   "workers_dev": false,
   "routes": [{ "pattern": "fund.zolvaagent.app", "custom_domain": true }]

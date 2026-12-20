@@ -19,6 +19,7 @@ import { canReleaseReview, originalDelivery, type FundingReview } from "./recove
 import { FundingFees } from "./FundingFees";
 import { reviewFundingFees } from "./fees";
 import { matchesExecutor, matchesPayer, separateWallet } from "./identity";
+import { checkWithdrawal } from "./withdraw";
 
 const chainIds = fundingChains.map((chain) => chain.id);
 const rpcOverrides = Object.fromEntries(fundingChains.map((chain) => [chain.id, chain.rpcUrls.default.http[0]]));
@@ -344,7 +345,10 @@ function Withdraw({ studio, payer, executor, onClose }: FundingAccount & { studi
     closeOnBackdropClick={false}
     onClose={() => onClose(false)}
     onWithdrawSuccess={() => { if (active.current) onClose(true); }}
-    beforeSubmit={async ({ recipient }) => {
+    beforeSubmit={async (review) => {
+      // Paying wallet only (never the Zolva wallet), on a network we fund from.
+      checkWithdrawal(review, payer, studio.owner, chainIds);
+      const { recipient } = review;
       const current = () => active.current && studio.valid() && getAccount(config).address === payer;
       if (!current() || recipient.toLowerCase() !== payer.toLowerCase()) throw new Error("Reconnect your original paying wallet.");
       const signal = AbortSignal.timeout(15_000);

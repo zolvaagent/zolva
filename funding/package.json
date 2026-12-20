@@ -28,10 +28,11 @@
     "wrangler": "4.151.0"
   },
   "overrides": {
-    "@spicenet-io/spiceflow-ui": {
-      "react": "19.2.8",
-      "react-dom": "19.2.8",
-      "@spicenet-io/spiceflow-core": "0.11.0-private-rpc.1"
+    "react": "19.2.8",
+    "react-dom": "19.2.8",
+    "@spicenet-io/spiceflow-core": "0.11.0-private-rpc.1",
+    "@base-ui/react": {
+      "date-fns": "2.30.0"
     }
   }
 }
