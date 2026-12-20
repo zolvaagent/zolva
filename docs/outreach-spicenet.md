@@ -282,3 +282,10 @@ DM (owner sends, after the "it's live" set):
 
 > we'll send you the draft beforehand so you can check how we describe Spice Flow. does that time work for you, or would another time suit you better?
 - 2026-12-21: Spicenet has its own launch video ready (owner: "sangat bagus"). The owner wants a very good Zolva video too; tweet and video were briefed to the X session (zolva-x, local_c72eb31d). The draft goes to Spicenet before posting on 22 Dec 14:00 UTC.
+- 2026-12-21: the X session's draft P198 (docs/x/tweets-5.md, 22 Dec 14:00 UTC). Accuracy checked: OK. One flag sent: "supported by @spicenet" can read as backing; suggested "Zolva now supports Spice Flow by @spicenet". Recommend the owner's ~$10 test deposit before posting.
+  DM to share the draft with Spicenet (owner sends after the "it's live" + tweet-offer messages, or together):
+> here's our draft for tomorrow, video coming too:
+
+> [P198 text, final version from docs/x/tweets-5.md]
+
+> anything you'd like changed in how we describe Spice Flow?
