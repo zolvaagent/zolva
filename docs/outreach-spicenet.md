@@ -251,3 +251,13 @@ Reply (owner sends):
   - 54 funding tests pass. Not merged, pushed or deployed.
 - For the "checkout is live" DM later (no need to send now):
 > we used your Withdraw as is 🙌 only added a small recipient/network check before signing, and kept our lockfile so there's a single React 19
+
+## 2026-12-21: checkout live at https://fund.zolvaagent.app
+Worker zolva-fund version ffdbf4fa, deployed by Development with the owner's yes. Checked: /version.json = e4401ff, clean: true; the headers frame-ancestors 'none' and X-Frame-Options DENY are on. Funding in Studio is still off: it needs NEXT_PUBLIC_SPICE_FUNDING_ORIGIN plus a pitwise redeploy (separate owner yes).
+
+Update (owner sends; no date):
+> quick update: fund.zolvaagent.app is live now 🌶️
+
+> we used your Withdraw as is 🙌 only added a small recipient/network check before signing, and kept our lockfile so there's a single React 19
+
+> next we'll run a test deposit on our side before switching it on in Studio. will ping you once it's on
