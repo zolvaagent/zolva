@@ -323,3 +323,5 @@ Reply (owner sends):
 
 > we're adding Elysium back now, will let you know once it's live
 - 2026-12-22: the owner sent the Elysium apology ("that one's on us, adding it back"). Next: tell Spicenet when Elysium is live. P198 keeps 7 chains; a "+ Elysium now too" reply follows once it is live.
+- 2026-12-22: Elysium live (d152183, zolva-fund Worker 8577589e; version.json and the RPC in the bundle checked). 8 source chains; withdrawals on Elysium too. X session told. DM to Spicenet (owner sends):
+> Elysium is back in ✅ live now in the checkout
