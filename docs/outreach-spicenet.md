@@ -322,3 +322,4 @@ Reply (owner sends):
 > thanks! 🙏 and sorry, that one's on us. we took it out without checking with you, even though it was in your PR and tested
 
 > we're adding Elysium back now, will let you know once it's live
+- 2026-12-22: the owner sent the Elysium apology ("that one's on us, adding it back"). Next: tell Spicenet when Elysium is live. P198 keeps 7 chains; a "+ Elysium now too" reply follows once it is live.
