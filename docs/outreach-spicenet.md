@@ -300,3 +300,11 @@ The file path was passed to the X session as a reference; our video should show 
 Light DM if the owner wants them fixed (owner sends):
 > the video looks great, love it 🔥 two tiny things: could Elysium come out of the network grid? we left it out of the checkout for now. and could we drop the "campaign coming soon" card until we've talked campaign details together?
 - 2026-12-21: owner decided: leave Spicenet's video as is (no request about Elysium or the campaign card). The campaign itself is still not agreed; any terms need the owner's yes.
+- 2026-12-21: P198 final (X session; owner approved): opens "Spice Flow by @spicenet is now integrated into Zolva, and funding goes multichain." Video v3 approved: video/demo/zolva-spice-flow-v3-1920x1080.mp4 (24s). Teaser P199 "multichain." goes ~6-8h before. Posting 22 Dec 14:00 UTC / 21:00 WIB.
+  The share DM now uses the final text (owner sends; attach the v3 video):
+> here's our post for Dec 22, 14:00 UTC, with our video attached 🎥
+>
+> Spice Flow by @spicenet is now integrated into Zolva, and funding goes multichain.
+> (rest of P198 as in docs/x/tweets-5.md)
+>
+> anything you'd like changed in how we describe Spice Flow? happy to quote or repost yours too
