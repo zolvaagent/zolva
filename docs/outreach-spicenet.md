@@ -310,7 +310,7 @@ Light DM if the owner wants them fixed (owner sends):
 > anything you'd like changed in how we describe Spice Flow? happy to quote or repost yours too
 - 2026-12-21: P198 became a 5-post thread. Fact check sent to the X session: post 2, "Funding confirmed" shows in the checkout, not Studio; post 4, say "route fees + max spend", not "Spicenet fees" (source gas shows in the user's wallet); $100 is the default spot cap, check live_settings. The rest is correct.
 
-## 2026-12-22 15:53 WIB (08:53 UTC): Spicenet on the thread draft
+## 2026-12-21 15:53 WIB (08:53 UTC): Spicenet on the thread draft
 "Thread looks great 🙌 Just curious, was there a particular reason you left Elysium out?"
 Why we dropped it: Development flagged it in the PR review because Elysium (chain 99901, HYPE gas) was not in Spice Flow's public chain list or in their pitch (8 chains), and we had not tested it. So the first version kept to the documented chains. Adding it back is a small code change plus a redeploy, with the owner's yes.
 Reply (owner sends):
@@ -322,6 +322,7 @@ Reply (owner sends):
 > thanks! 🙏 and sorry, that one's on us. we took it out without checking with you, even though it was in your PR and tested
 
 > we're adding Elysium back now, will let you know once it's live
-- 2026-12-22: the owner sent the Elysium apology ("that one's on us, adding it back"). Next: tell Spicenet when Elysium is live. P198 keeps 7 chains; a "+ Elysium now too" reply follows once it is live.
-- 2026-12-22: Elysium live (d152183, zolva-fund Worker 8577589e; version.json and the RPC in the bundle checked). 8 source chains; withdrawals on Elysium too. X session told. DM to Spicenet (owner sends):
+- 2026-12-21: the owner sent the Elysium apology ("that one's on us, adding it back"). Next: tell Spicenet when Elysium is live. P198 keeps 7 chains; a "+ Elysium now too" reply follows once it is live.
+- 2026-12-21: Elysium live (d152183, zolva-fund Worker 8577589e; version.json and the RPC in the bundle checked). 8 source chains; withdrawals on Elysium too. X session told. DM to Spicenet (owner sends):
 > Elysium is back in ✅ live now in the checkout
+- 2026-12-21: P198 switched to 8 chains (video zolva-spice-flow-v3-8chains-1920x1080.mp4). It posts 22 Dec 14:00 UTC / 21:00 WIB (I had wrongly said 'today'; corrected with the X session). The three entries above dated 2026-12-22 were fixed to 2026-12-21.
