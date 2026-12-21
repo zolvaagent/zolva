@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 
+import { fundingChains } from "./chains";
 import { checkWithdrawal } from "./withdraw";
 
 const payer = "0x1111111111111111111111111111111111111111";
@@ -21,12 +22,17 @@ describe("Spice Flow leftover withdrawal", () => {
   });
 
   it("refuses unlisted networks and a malformed token", () => {
-    expect(() => checkWithdrawal({ chainId: 99901, token, recipient: payer }, payer, owner, chains)).toThrow(/listed networks/);
+    expect(() => checkWithdrawal({ chainId: 10, token, recipient: payer }, payer, owner, chains)).toThrow(/listed networks/);
     expect(() => checkWithdrawal({ chainId: 1, token: "0x12" as `0x${string}`, recipient: payer }, payer, owner, chains)).toThrow(/token/);
   });
 
   it("refuses when the paying wallet is missing or is the Zolva wallet", () => {
     expect(() => checkWithdrawal({ chainId: 1, token, recipient: owner }, owner, owner, chains)).toThrow(/Reconnect/);
     expect(() => checkWithdrawal({ chainId: 1, token, recipient: payer }, "0x0000000000000000000000000000000000000000", owner, chains)).toThrow(/Reconnect/);
+  });
+
+  it("allows leftovers back on every offered network, Elysium included", () => {
+    const offered = fundingChains.map((chain) => chain.id);
+    expect(() => checkWithdrawal({ chainId: 99901, token, recipient: payer }, payer, owner, offered)).not.toThrow();
   });
 });

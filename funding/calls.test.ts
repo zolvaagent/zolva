@@ -16,11 +16,11 @@ const gas = 20_000_000_000_000n;
 const purchase = { fee: 100, maximum: 28_985n };
 
 describe("Zolva wallet funding", () => {
-  it("offers only mainnet chains that the installed SDK supports, without Elysium", () => {
+  it("offers only mainnet chains that the installed SDK supports, Elysium included", () => {
     const supported = getChainIdsByNetwork("mainnet");
     const offered = fundingChains.map((chain) => chain.id);
     for (const id of offered) expect(supported).toContain(id);
-    expect(offered).not.toContain(99901);
+    expect(offered).toContain(99901);
     expect(offered[0]).toBe(4663);
   });
 

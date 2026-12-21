@@ -42,7 +42,7 @@ export const DEVLOG: DevlogEntry[] = [
     date: "2026-12-21",
     area: "Real money",
     title: "Fund your real money wallet from other chains with Spice Flow",
-    body: "Approved real money users can now top up their Zolva wallet from Studio with Spice Flow by Spicenet: pay from a browser wallet on Ethereum, Base, Arbitrum, BNB Chain, Polygon, Monad or Citrea, and the wallet receives USDG plus a little ETH for gas on Robinhood Chain. Fees and the most each wallet can spend show before you confirm. Your Zolva wallet only receives; it grants no approvals, and funding never starts trading. Funds left in the separate Spice Flow wallet can be withdrawn back to the paying wallet. The checkout is built by Spicenet and hosted by Zolva on fund.zolvaagent.app from a reviewed commit; fund.zolvaagent.app/version.json shows which one. Manual transfers still work as before.",
+    body: "Approved real money users can now top up their Zolva wallet from Studio with Spice Flow by Spicenet: pay from a browser wallet on Ethereum, Base, Arbitrum, BNB Chain, Polygon, Monad, Citrea or Elysium, and the wallet receives USDG plus a little ETH for gas on Robinhood Chain. Fees and the most each wallet can spend show before you confirm. Your Zolva wallet only receives; it grants no approvals, and funding never starts trading. Funds left in the separate Spice Flow wallet can be withdrawn back to the paying wallet. The checkout is built by Spicenet and hosted by Zolva on fund.zolvaagent.app from a reviewed commit; fund.zolvaagent.app/version.json shows which one. Manual transfers still work as before.",
     sources: [commit("862e1a6"), commit("e4401ff"), { label: "Checkout version", href: "https://fund.zolvaagent.app/version.json" }],
   },
   {
