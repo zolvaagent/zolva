@@ -308,3 +308,4 @@ Light DM if the owner wants them fixed (owner sends):
 > (rest of P198 as in docs/x/tweets-5.md)
 >
 > anything you'd like changed in how we describe Spice Flow? happy to quote or repost yours too
+- 2026-12-21: P198 became a 5-post thread. Fact check sent to the X session: post 2, "Funding confirmed" shows in the checkout, not Studio; post 4, say "route fees + max spend", not "Spicenet fees" (source gas shows in the user's wallet); $100 is the default spot cap, check live_settings. The rest is correct.
