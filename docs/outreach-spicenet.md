@@ -317,3 +317,8 @@ Reply (owner sends):
 > thanks! 🙏 no strong reason, it just wasn't in the Spice Flow chain list we'd seen, so we kept the first version to those 7 while we watch the first deposits
 
 > happy to add it back after that. is Elysium fully live for deposits on your side?
+- Checked: it was our mistake. Spicenet's PR had Elysium (id 99901), their test covered 8 source chains including it, and their video shows it. We dropped it without asking. The owner said: apologize and add it back. Development is restoring it (deploy follows the per-step yes). The X session keeps "7 chains" in P198 until Elysium is live.
+  Reply (replaces the draft above; owner sends):
+> thanks! 🙏 and sorry, that one's on us. we took it out without checking with you, even though it was in your PR and tested
+
+> we're adding Elysium back now, will let you know once it's live
