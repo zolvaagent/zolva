@@ -50,3 +50,10 @@ The owner sent the 5-message reply. The owner then asked for a tweet; it was han
 > and honestly that's the best first result. a backtest that says "just hold" saved someone real money
 > the listing reads right, every line matches what the endpoint does. only thing missing is the icon, our square logo: zolvaagent.app/brand/mark-square/logo-zolva-black-1024.png
 > we'll share it on our side too 🙌
+
+## 2026-12-21: logo up
+Siro: "Your logo is up, It shows next to the backtest in Ask and in search now." Verified: /api/discover?q=backtest returns icon https://siroagent.com/logos/zolva.png and featured "Zolva". The owner had shared the P197 text with them in the DM.
+
+### Reply (owner sends, one or two)
+> perfect, looks great, thank you 🙏
+> P197 posted: "here it is: <P197 link>, tagged you" / not yet: "our post goes up soon, we'll tag you"
