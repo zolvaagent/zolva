@@ -309,3 +309,11 @@ Light DM if the owner wants them fixed (owner sends):
 >
 > anything you'd like changed in how we describe Spice Flow? happy to quote or repost yours too
 - 2026-12-21: P198 became a 5-post thread. Fact check sent to the X session: post 2, "Funding confirmed" shows in the checkout, not Studio; post 4, say "route fees + max spend", not "Spicenet fees" (source gas shows in the user's wallet); $100 is the default spot cap, check live_settings. The rest is correct.
+
+## 2026-12-22 15:53 WIB (08:53 UTC): Spicenet on the thread draft
+"Thread looks great 🙌 Just curious, was there a particular reason you left Elysium out?"
+Why we dropped it: Development flagged it in the PR review because Elysium (chain 99901, HYPE gas) was not in Spice Flow's public chain list or in their pitch (8 chains), and we had not tested it. So the first version kept to the documented chains. Adding it back is a small code change plus a redeploy, with the owner's yes.
+Reply (owner sends):
+> thanks! 🙏 no strong reason, it just wasn't in the Spice Flow chain list we'd seen, so we kept the first version to those 7 while we watch the first deposits
+
+> happy to add it back after that. is Elysium fully live for deposits on your side?
