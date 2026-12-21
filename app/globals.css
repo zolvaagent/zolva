@@ -4479,6 +4479,16 @@ main:focus {
     padding: var(--space-300) var(--space-200);
     border-right: 1px solid var(--color-border);
     background: var(--color-surface);
+    /* Fixed and as tall as the window: when its links don't fit (short window, browser zoom),
+       the sidebar scrolls on its own instead of cutting off the bottom links and the account. */
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+  }
+
+  /* Keep every block at its full height; the sidebar scrolls rather than squeezing them. */
+  .is-app .app-side > * {
+    flex-shrink: 0;
   }
 
   .is-app main {
