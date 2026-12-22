@@ -12,7 +12,7 @@ One place for every partner's status. Details stay in each `docs/outreach-<name>
 | Partner | State | Next step | Owner of the next step |
 |---|---|---|---|
 | Spicenet | Funding live in Studio, 8 chains. No real deposit recorded yet | Test deposit of about $10 and a withdrawal, then P198 at 14:00 UTC | Owner |
-| RAVN | Link format received, Development is wiring it in. Post draft P202 on hold | Send Freddy the draft; after it goes live, one small real deposit | Owner |
+| RAVN | BTC and SOL links live, not tried with real money yet. Thread approved, video with the X session, post on hold | One small real deposit, then send Freddy the thread and video | Owner |
 | Siro | Backtest listed, first paid call verified | Send them the P197 link once posted | Owner |
 | Stockpit | Token vs perp check published | NVDA/TSLA research agents wait for the owner's yes | Owner |
 | Jazz | `get_market_view` live, replay page checked | Wait for their sample output | Jazz |
