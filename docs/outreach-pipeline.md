@@ -29,7 +29,7 @@ Spicenet and RAVN fill both build slots.
 | 3 | **Lighter** (@Lighter_xyz, 133K, DMs open) | Our live agent trades there since Nov 30. Partner Attribution is permissionless; zero-fee tracking works on any account type | Tell them we exist, ask for a look at the live agent story | None | **Send now** |
 | 4 | **Global Dollar Network** (@global_dollar, 13.3K, DMs closed) | Open to apply through the contact form on globaldollar.com/network. Rewards have EU limits | Join as an app where agents trade in USDG | None | **Form, owner fills in** |
 | 5 | **Unifold** (@unifold_io, 745, DMs open) | YC W26, Robinhood Ventures invested, Robinhood Chain launch partner. One SDK for card, bank, exchange and cross-chain deposits. CEO Timothy Chung (LinkedIn timchunght) | Card and exchange deposits in "Fund your wallet" | Medium | **Next free slot** |
-| 6 | MoonPay (@moonpay, 415K) | Sells USDG directly on Robinhood Chain since July. Not for New York or Canada | Card deposits, maybe through Privy's modal | Medium | Try inside Privy first |
+| 6 | MoonPay (@moonpay, 415K) | Sells USDG directly on Robinhood Chain since July. Not for New York or Canada | Card deposits | Medium | Backup to Unifold, contact them directly |
 | 7 | Spark | spUSDG is an ERC-4626 vault on the chain, integrator referral codes, about 3.6% | Yield on idle USDG | Medium, needs a wider signer policy | Later |
 | 8 | Longbow | Already in contact | Same as Spark | Medium | Later |
 | 9 | Arbitrum Open House | No standing Robinhood Chain grant found; prizes are tied to events. Event site could not be read | Enter the next event | Unknown | Watch |
@@ -38,8 +38,12 @@ Spicenet and RAVN fill both build slots.
 ### Why idle USDG yield moved to Later
 At a $100 cap, 3.6% is about $3.60 a year per agent. That does not justify letting the signer touch a new contract.
 
-### Privy overlap, needs a Development check
-Privy's deposit addresses may cover part of what RAVN and Unifold offer, with a vendor we already have. Not confirmed: whether its card modal delivers USDG on Robinhood Chain, the fees, and what our plan includes. Check before starting any new funding integration.
+### Privy deposits: not for now (Development check, 2026-12-22, docs only)
+- USDG on Robinhood Chain works as a destination, from 13 chains. No BTC, and no gas top-up in the same deposit.
+- We would have to pay for gas sponsorship on every source chain. Fees and plan access are not stated in the docs.
+- A wallet that already has Zolva's signer most likely does not qualify as a destination. Not tested.
+- No confirmed card route to Robinhood Chain. So cards stay a gap, and Unifold or MoonPay directly are the options.
+- Look again if users ask for USDT from Tron or Solana, or if Privy's card modal starts delivering to Robinhood Chain.
 
 ## DMs
 ### Privy
