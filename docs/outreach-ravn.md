@@ -181,3 +181,8 @@ Next: Development builds it. After deploy: owner's small real deposit, then the 
 - 2026-12-22: the video for the post is ready and the X session relayed the owner's yes to show it to Freddy. The owner sends the video and thread on TG. Open: the last line of reply 1 (set the capital first). Posting still waits for the real deposit, Freddy's OK and the owner's go-ahead.
 
 - 2026-12-22: the owner approved the final thread text (longer main post, new reply 2, "set your agent's capital" in reply 1). It's with the X session as P202. Next: the owner sends the video and text to Freddy.
+
+## 2026-12-22 16:32 to 16:37 UTC (23:32 to 23:37 WIB): Freddy on the video
+- On "links are live": "gm gm ser! so cool, where can i see it?" On the video: "Such a dope video!! love it".
+- That's a yes on the video. No comment on the thread text yet, so his OK on the text is still open.
+- He can't see the row himself: it only shows for approved real-money accounts with Zolva allowed and no active live agent. Reply with a screenshot plus the public devlog entry.
