@@ -34,6 +34,12 @@
     { "pattern": "trade.zolvaagent.app", "custom_domain": true }
   ],
 
+  // Hourly price snapshots for pages (lib/data/market.ts): written by the tick, read by every colo, so a page
+  // view never reads the price window from Supabase (egress, 2026-12-22).
+  "kv_namespaces": [
+    { "binding": "MARKET_SNAPSHOTS", "id": "48a69cd5f3914b87b9a98d51aee5e361" }
+  ],
+
   // Worker logs in the Cloudflare dashboard, including cron runs.
   "observability": { "enabled": true },
 

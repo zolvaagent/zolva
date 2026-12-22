@@ -1,10 +1,11 @@
 import "server-only";
 
+import { getCloudflareContext } from "@opennextjs/cloudflare";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 import { HOUR_SECONDS, OUTLIER_WINDOW } from "@/lib/engine/series";
 
-import { joinParts, marketFromRows, olderPart, splitPoint, type Market, type RawToken } from "./market-build";
+import { coversWindow, joinParts, marketFromRows, olderPart, splitPoint, windowRows, type Market, type RawToken } from "./market-build";
 
 /** Hours of closes sent to pages: 30 day backtests + a week of look-back + spare. */
 export const MARKET_HOURS = 900;
@@ -53,6 +54,11 @@ async function loadMarket(db: SupabaseClient, hours: number, fresh: boolean): Pr
   // Pages: candle_closes_cached (supabase/migrations/20261125000400) keeps the result while no candle
   // changed. If that function is missing (not migrated yet) or fails, fall back to the direct one.
   let data: unknown = fresh ? undefined : await fromEdgeCache(hours, pFrom, latest);
+  // Next, the tick's snapshot in KV (shared by every colo); then the database.
+  if (data === undefined && !fresh) {
+    data = await fromSnapshot(hours, latest);
+    if (data !== undefined) await toEdgeCache(hours, pFrom, latest, data);
+  }
   if (data === undefined) {
     let error: { message: string } | null;
     ({ data, error } = fresh ? await db.rpc("candle_closes", { p_from: pFrom }) : await db.rpc("candle_closes_cached", { p_from: pFrom }));
@@ -94,6 +100,54 @@ async function toEdgeCache(hours: number, pFrom: string, latest: number, data: u
   }
 }
 
+/**
+ * Hourly price snapshots in Workers KV (binding MARKET_SNAPSHOTS, 2026-12-22). The edge cache above is per colo, so
+ * each colo that served a page in an hour read the whole window from Supabase again; that egress grew with traffic.
+ * The tick writes the page windows here once an hour from rows the runners already read, and every colo reads them.
+ * The key holds the newest candle's time, so a snapshot is only used for exactly the hour the database has.
+ */
+export const SNAPSHOT_HOURS = [MARKET_HOURS, RUNNER_MARKET_HOURS] as const;
+type SnapshotStore = {
+  get(key: string, type: "json"): Promise<unknown>;
+  put(key: string, value: string, options?: { expirationTtl?: number }): Promise<void>;
+};
+const snapshotKey = (hours: number, latest: number) => `market/${hours}/${latest}`;
+
+function snapshotStore(): SnapshotStore | undefined {
+  try {
+    return (getCloudflareContext().env as unknown as { MARKET_SNAPSHOTS?: SnapshotStore }).MARKET_SNAPSHOTS;
+  } catch {
+    return undefined; // No Cloudflare context (scripts, tests): straight to the database.
+  }
+}
+
+async function fromSnapshot(hours: number, latest: number): Promise<unknown> {
+  if (!(SNAPSHOT_HOURS as readonly number[]).includes(hours)) return undefined;
+  try {
+    const value = await snapshotStore()?.get(snapshotKey(hours, latest), "json");
+    return Array.isArray(value) && value.length > 0 ? value : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+/**
+ * Called by the tick after the runners: stores the page windows cut from the runners' rows. Best effort; without a
+ * snapshot pages read the database as before. Returns the windows written.
+ */
+export async function writeMarketSnapshots(rows: RawToken[], latest: number | null): Promise<number[]> {
+  const store = snapshotStore();
+  if (!store || latest === null) return [];
+  const written: number[] = [];
+  for (const hours of SNAPSHOT_HOURS) {
+    if (!coversWindow(rows, latest, hours)) continue;
+    // Two days, so a missed tick leaves nothing stale behind for long (the key changes every hour anyway).
+    await store.put(snapshotKey(hours, latest), JSON.stringify(windowRows(rows, latest, hours)), { expirationTtl: 2 * 86_400 });
+    written.push(hours);
+  }
+  return written;
+}
+
 /** Start of the newest stored hour (unix seconds), or null with no data. */
 export async function latestCandleTime(db: SupabaseClient): Promise<number | null> {
   const { data, error } = await db.from("candles").select("ts").order("ts", { ascending: false }).limit(1).maybeSingle();
@@ -102,6 +156,9 @@ export async function latestCandleTime(db: SupabaseClient): Promise<number | nul
 }
 
 export type RunnerMarketSource = "split" | "full" | "check";
+
+/** The runners' market, plus the raw rows behind it (from the window's warm-up hour on) for the page snapshots. */
+export type RunnerMarket = { market: Market; source: RunnerMarketSource; rows: RawToken[]; latest: number | null };
 
 /**
  * The hourly runners' market (paper, live spot and Lighter share one load per tick): the same rows a full fresh
@@ -115,9 +172,9 @@ export type RunnerMarketSource = "split" | "full" | "check";
  * full load. Once a day (the 03:00 UTC hour) the split result is also compared with a full load; on any difference
  * the full load is used and the difference is logged.
  */
-export async function loadRunnerMarket(db: SupabaseClient, hours: number): Promise<{ market: Market; source: RunnerMarketSource }> {
+export async function loadRunnerMarket(db: SupabaseClient, hours: number): Promise<RunnerMarket> {
   const latest = await latestCandleTime(db);
-  if (latest === null) return { market: { startTs: 0, hours: 0, tokens: [] }, source: "full" };
+  if (latest === null) return { market: { startTs: 0, hours: 0, tokens: [] }, source: "full", rows: [], latest: null };
   const startTs = latest - (hours - 1) * HOUR_SECONDS;
   const from = startTs - OUTLIER_WINDOW * HOUR_SECONDS;
   const cutoff = splitPoint(latest);
@@ -148,13 +205,14 @@ export async function loadRunnerMarket(db: SupabaseClient, hours: number): Promi
       const split = marketFromRows(joined, startTs, latest, hours);
       // Daily check against a full load.
       if (Math.floor(latest / 3600) % 24 === 3) {
-        const checked = marketFromRows(trim(await full()), startTs, latest, hours);
+        const checkedRows = trim(await full());
+        const checked = marketFromRows(checkedRows, startTs, latest, hours);
         if (JSON.stringify(checked) !== JSON.stringify(split)) {
           console.error("runner market: the split load differs from a full load; using the full load");
-          return { market: checked, source: "check" };
+          return { market: checked, source: "check", rows: checkedRows, latest };
         }
       }
-      return { market: split, source: "split" };
+      return { market: split, source: "split", rows: joined, latest };
     }
   }
 
@@ -165,7 +223,8 @@ export async function loadRunnerMarket(db: SupabaseClient, hours: number): Promi
   } catch {
     // Not cached: the next tick does a full load again.
   }
-  return { market: marketFromRows(trim(rows), startTs, latest, hours), source: "full" };
+  const trimmed = trim(rows);
+  return { market: marketFromRows(trimmed, startTs, latest, hours), source: "full", rows: trimmed, latest };
 }
 
 /** Forget the cached snapshot (after the hourly tick wrote new prices). */

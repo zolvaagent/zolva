@@ -3,7 +3,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { env } from "@/lib/env";
 import { secretsMatch } from "@/lib/secrets";
 import { runActiveAgents } from "@/lib/agents/runner";
-import { clearMarketCache, latestCandleTime, loadRunnerMarket, RUNNER_MARKET_HOURS, type Market, type RunnerMarketSource } from "@/lib/data/market";
+import { clearMarketCache, latestCandleTime, loadRunnerMarket, RUNNER_MARKET_HOURS, writeMarketSnapshots, type Market, type RunnerMarket, type RunnerMarketSource } from "@/lib/data/market";
 import { anchorMissing } from "@/lib/data/anchor";
 import { answerValidations } from "@/lib/data/erc8004-validation";
 import { refreshLiveChecks } from "@/lib/data/live-check";
@@ -56,10 +56,13 @@ export async function POST(request: NextRequest) {
   // One price load for all three runners, read on first use (loadRunnerMarket: recent hours fresh, older cached).
   let marketSource: RunnerMarketSource | null = null;
   let shared: Promise<Market> | null = null;
+  // The raw rows behind it, kept for the page snapshots below (an object, so the closure's write is visible).
+  const loaded: { value: RunnerMarket | null } = { value: null };
   const runnerMarket = () =>
-    (shared ??= loadRunnerMarket(client, RUNNER_MARKET_HOURS).then(({ market, source }) => {
-      marketSource = source;
-      return market;
+    (shared ??= loadRunnerMarket(client, RUNNER_MARKET_HOURS).then((result) => {
+      marketSource = result.source;
+      loaded.value = result;
+      return result.market;
     }));
   const spotMarket = async () => {
     const market = await runnerMarket();
@@ -85,6 +88,10 @@ export async function POST(request: NextRequest) {
   } catch (cause) {
     perps = { error: cause instanceof Error ? cause.message : String(cause) };
   }
+  // Page price snapshots in KV, cut from the rows the runners just read: no extra database read. Best effort.
+  const snapshots = loaded.value
+    ? await writeMarketSnapshots(loaded.value.rows, loaded.value.latest).catch((cause: unknown) => ({ error: cause instanceof Error ? cause.message.slice(0, 200) : String(cause) }))
+    : skipped;
   // GeckoTerminal problems are warnings only; on-chain prices are what agents need.
   // ZOLVA holder tiers: the hourly price for the 7 day average, and stale balance reads. Best effort.
   const membership = await hourlyMembershipUpkeep(client, Math.floor(Date.now() / 3_600_000) * 3600).catch((cause: unknown) => ({
@@ -107,7 +114,7 @@ export async function POST(request: NextRequest) {
   const liveOk = "skipped" in live || (!("error" in live) && live.failed.length === 0);
   const perpsOk = "skipped" in perps || (!("error" in perps) && perps.failed.length === 0);
   const ok = ingest.failed.length === 0 && agents.failed.length === 0 && liveOk && perpsOk;
-  return NextResponse.json({ ok, durationMs: Date.now() - startedAt, ingest, hourDone, marketSource, agents, live, perps, membership, guardian, verify, liveChecks, anchors, validations }, { status: ok ? 200 : 502 });
+  return NextResponse.json({ ok, durationMs: Date.now() - startedAt, ingest, hourDone, marketSource, snapshots, agents, live, perps, membership, guardian, verify, liveChecks, anchors, validations }, { status: ok ? 200 : 502 });
 }
 
 

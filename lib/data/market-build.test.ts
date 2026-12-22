@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { joinParts, marketFromRows, olderPart, RECENT_HOURS, splitPoint, type RawToken } from "./market-build";
+import { coversWindow, joinParts, marketFromRows, olderPart, RECENT_HOURS, splitPoint, windowRows, type RawToken } from "./market-build";
 
 const H = 3600;
 const LATEST = 1_796_000_000 - (1_796_000_000 % H);
@@ -60,5 +60,25 @@ describe("the runner's split load", () => {
     expect(joinParts(olderPart(rows, cutoff), [...recentPart(rows, cutoff), extra], cutoff, FROM)).toBeNull();
     expect(joinParts(olderPart(rows, cutoff), recentPart(rows, cutoff).slice(1), cutoff, FROM)).toBeNull();
     expect(joinParts(olderPart(rows, cutoff), recentPart(rows, cutoff - H), cutoff, FROM)).toBeNull();
+  });
+});
+
+describe("page snapshots cut from the runner's rows", () => {
+  it("builds the same page market as loading the shorter window directly", () => {
+    const rows = fullRows();
+    const pageHours = 900;
+    const pageFrom = LATEST - (pageHours - 1) * H - 24 * H;
+    const direct = rows.map((row) => ({ ...row, candles: row.candles.filter((candle) => Number(candle[0]) >= pageFrom) }));
+    const cut = windowRows(rows, LATEST, pageHours);
+    expect(cut).toEqual(direct);
+    expect(marketFromRows(cut, LATEST - (pageHours - 1) * H, LATEST, pageHours)).toEqual(marketFromRows(direct, LATEST - (pageHours - 1) * H, LATEST, pageHours));
+  });
+
+  it("only writes a window the rows reach back to", () => {
+    const rows = fullRows();
+    expect(coversWindow(rows, LATEST, 900)).toBe(true);
+    expect(coversWindow(rows, LATEST, HOURS)).toBe(true);
+    expect(coversWindow(rows, LATEST, HOURS + 200)).toBe(false);
+    expect(coversWindow([], LATEST, 900)).toBe(false);
   });
 });

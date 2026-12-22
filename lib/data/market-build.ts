@@ -4,7 +4,7 @@
  * hours from Cloudflare's edge cache, then merge them into exactly the rows a full load returns.
  * Pure, so it is unit tested; lib/data/market.ts does the loading.
  */
-import { buildCloseSeries, HOUR_SECONDS, type CloseCandle } from "../engine/series.ts";
+import { buildCloseSeries, HOUR_SECONDS, OUTLIER_WINDOW, type CloseCandle } from "../engine/series.ts";
 
 export type AssetClass = "stock" | "crypto";
 /** uniswap: stock and crypto tokens on the DEX; lighter: perps (paper only, Lab agents). */
@@ -50,6 +50,21 @@ export function splitPoint(latest: number): number {
 }
 
 /** The rows of a full load, cut to candles before `cutoff` (the cached part). */
+/**
+ * The rows a page's load of `hours` returns (candle_closes from the window's warm-up hour on), cut from rows that
+ * start earlier: candle_closes only filters candles by time, so trimming a longer read gives the same rows.
+ */
+export function windowRows(rows: RawToken[], latest: number, hours: number): RawToken[] {
+  const from = latest - (hours - 1) * HOUR_SECONDS - OUTLIER_WINDOW * HOUR_SECONDS;
+  return rows.map((row) => ({ ...row, candles: row.candles.filter((candle) => Number(candle[0]) >= from) }));
+}
+
+/** True when `rows` reach back to the window's warm-up hour for every token that has candles that early. */
+export function coversWindow(rows: RawToken[], latest: number, hours: number): boolean {
+  const from = latest - (hours - 1) * HOUR_SECONDS - OUTLIER_WINDOW * HOUR_SECONDS;
+  return rows.length > 0 && rows.some((row) => row.candles.length > 0 && Number(row.candles[0][0]) <= from);
+}
+
 export function olderPart(rows: RawToken[], cutoff: number): RawToken[] {
   return rows.map((row) => ({ ...row, candles: row.candles.filter((candle) => Number(candle[0]) < cutoff) }));
 }
