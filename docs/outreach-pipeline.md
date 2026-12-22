@@ -45,19 +45,19 @@ Privy's deposit addresses may cover part of what RAVN and Unifold offer, with a 
 ### Privy
 > hey Privy team 👋 we're Zolva, no-code trading agents on Robinhood Chain, built on your embedded wallets
 > the policy engine is what made real money possible for us: our signer can only swap listed tokens on Uniswap, and proceeds go back to the same wallet
-> if a build story like that is useful for your blog or docs, happy to write up how we set it up, including what we got wrong first
+> if a build story like that is useful for your blog or docs, happy to write up how we set it up and what we learned
 > no rush at all. who's the right person for that kind of thing?
 
 ### Folio
 > hey Folio team, congrats on the hook hackathon win 🏆 and on shipping the MCP
 > we're Zolva, no-code trading agents for stock tokens on Robinhood Chain. we have an MCP too, ours is for testing: backtests, live agent decisions and the reason behind each one
-> so they fit together nicely. an agent tests a strategy on Zolva, then acts on it in Folio, all in one Claude chat
+> so they could fit together: an agent tests a strategy on Zolva, then acts on it in Folio
 > we could write a small guide showing both side by side. would that be useful to you, or is there a better way to do it on your side?
 
 ### Lighter
 > hey Lighter team 👋 we're Zolva, no-code trading agents on Robinhood Chain
 > we've had an agent trading real money on your Robinhood Chain instance since Nov 30. our own $500, one decision an hour, and it writes down why each time
-> the API has been solid to build on. if you ever collect examples of agents running on Lighter, we'd be glad to share ours, wins and losses included
+> if you ever collect examples of agents running on Lighter, we'd be glad to share ours, wins and losses included
 > is there someone on the ecosystem side we should say hi to?
 
 ### Global Dollar Network (contact form text)
@@ -66,5 +66,5 @@ Privy's deposit addresses may cover part of what RAVN and Unifold offer, with a 
 ### Unifold (hold until a build slot frees up)
 > hey Unifold team, read Timothy's post on USDG, "the application should simply be able to say: deposit" is exactly our problem
 > we're Zolva, no-code trading agents on Robinhood Chain. users fund a wallet with USDG plus a bit of ETH for gas before an agent can trade
-> cross-chain deposits work today. card and exchange are the gap, and that looks like your thing
+> cross-chain deposits are covered. card and exchange are the gap, and that looks like your thing
 > we're early, real money is by application, so volume is small for now. would it still make sense to try it with you?
