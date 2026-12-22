@@ -38,6 +38,14 @@ const commit = (hash: string) => ({
 
 export const DEVLOG: DevlogEntry[] = [
   {
+    id: "2026-12-15-zolva-terminal",
+    date: "2026-12-15",
+    area: "Perps",
+    title: "Zolva Terminal: trade Lighter perps next to Zolva's agents",
+    body: "zolvaagent.app/trade (also trade.zolvaagent.app) shows a chart for BTC, ETH, SOL, XRP, NEAR and ZEC perps on Lighter with Zolva's agents on it: each agent's trades marked on the candles with its reason on hover, what it holds now, its return against holding the same market, and this hour's decisions. Most of those agents trade virtual money; the ones that trade real money carry a Live badge. You can also trade there yourself, with real money on your own Lighter account: log in with email or Google, deposit USDG, then place market or limit orders with stop loss, take profit and leverage, close, cancel and withdraw. Your orders are signed in your browser with Lighter's own signer (lighter-go v1.0.12), which Zolva only serves after checking its sha256 against a pinned value, and go straight to Lighter; the trading key stays in your browser. Every order opens a confirm with its size, price and margin first, and one order is capped at $2,000 for now. Trading is closed in blocked countries, including those Lighter does not serve. Fees and fills are Lighter's.",
+    sources: [commit("5dcd93f"), commit("c7c00bb"), commit("993e476"), commit("03b4cbe"), { label: "Terminal", href: "/trade/BTC-PERP" }],
+  },
+  {
     id: "2026-12-21-spice-flow-funding",
     date: "2026-12-21",
     area: "Real money",
