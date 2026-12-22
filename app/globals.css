@@ -9552,6 +9552,11 @@ li.stats-ranks__row {
   font-size: 13px;
 }
 
+/* "Have BTC or SOL?" links to RAVN in the Fund your wallet step. */
+.live-ravn {
+  font-size: 13px;
+}
+
 /* Landing hero: the copyable ZOLVA contract address. */
 .token-pill {
   display: inline-flex;

@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 
 import { WalletFunding } from "@/components/app/WalletFunding";
+import { ravnFundingUrl } from "@/lib/live/ravn";
 import { LiveApply } from "@/components/app/LiveApply";
 import { useAuth } from "@/components/ui/Providers";
 import { EXPLORER_URL } from "@/lib/chain";
@@ -163,7 +164,23 @@ export function LiveSetup({ onStatus, fundingOwner, fundingRevision, targetUsd }
             </button>
           </span>
           {status.enabled && !status.hasActiveLiveAgent && fundingOwner === address && fundingAddress === address && (
-            <WalletFunding owner={address} revision={fundingRevision} targetUsd={Math.min(status.maxCapitalUsd, Math.max(10, targetUsd))} onDelivered={updateBalances} />
+            <>
+              <WalletFunding owner={address} revision={fundingRevision} targetUsd={Math.min(status.maxCapitalUsd, Math.max(10, targetUsd))} onDelivered={updateBalances} />
+              {/* Same guards as Spice Flow, so a wallet switch never leaves an old address in these links. */}
+              <span className="live-ravn">
+                Have BTC or SOL?{" "}
+                <a className="text-link" href={ravnFundingUrl("bitcoin", address)} target="_blank" rel="noopener noreferrer">
+                  From BTC
+                </a>
+                {" · "}
+                <a className="text-link" href={ravnFundingUrl("solana", address)} target="_blank" rel="noopener noreferrer">
+                  From SOL
+                </a>
+              </span>
+              <span className="muted">
+                Opens RAVN, a separate swap service. Check that the destination is your Zolva wallet. BTC can take 30 minutes or more, then press Refresh.
+              </span>
+            </>
           )}
         </li>
         <li className="live-step">

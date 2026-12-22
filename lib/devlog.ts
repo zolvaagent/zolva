@@ -38,6 +38,14 @@ const commit = (hash: string) => ({
 
 export const DEVLOG: DevlogEntry[] = [
   {
+    id: "2026-12-22-fund-from-btc-or-sol",
+    date: "2026-12-22",
+    area: "Real money",
+    title: "Fund your real money wallet from BTC or SOL",
+    body: "The Fund your wallet step in Studio now links to RAVN, a separate swap service, for people who hold BTC or SOL: one swap delivers USDG plus a little ETH for gas on Robinhood Chain. The link fills in your own Zolva wallet as the destination and nothing else; you choose the amount on RAVN and should check the destination there. Zolva takes no fee and sends no data besides the link. BTC can take 30 minutes or more.",
+    sources: [{ label: "RAVN", href: "https://app.ravn.exchange/" }],
+  },
+  {
     id: "2026-12-15-zolva-terminal",
     date: "2026-12-15",
     area: "Perps",
