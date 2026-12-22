@@ -125,7 +125,7 @@ TG reply draft (optional, one message):
 > got them, thank you! 🙏 ping us when the link is ready
 - 2026-12-18: the owner sent the thank-you. Waiting for Freddy's final link format.
 
-## Development brief (READY 2026-12-22, waiting for the owner's yes)
+## Development brief (approved by the owner and sent to Development 2026-12-22)
 **Goal:** in the live setup, people who hold BTC or SOL can get USDG plus gas on Robinhood Chain in one swap.
 
 **Where:** `components/app/LiveSetup.tsx`, step "Fund your wallet", below the balance row and next to the Spice Flow button (`WalletFunding`). Spice Flow covers EVM chains, RAVN covers native BTC and SOL. Don't touch Spice Flow, the balance row or the send line.
@@ -170,4 +170,4 @@ Reply draft (owner sends, short messages):
 > love that the card tells people to check the address before they swap
 > we'll wire it into our funding step next, then run a small real deposit ourselves. post draft comes your way after that
 
-Next: owner's yes, then the brief goes to Development. After deploy: owner's small real deposit, then the X session drafts the post and Freddy sees it first.
+Next: Development builds it. After deploy: owner's small real deposit, then the X session drafts the post and Freddy sees it first.
