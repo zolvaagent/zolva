@@ -125,30 +125,28 @@ TG reply draft (optional, one message):
 > got them, thank you! 🙏 ping us when the link is ready
 - 2026-12-18: the owner sent the thank-you. Waiting for Freddy's final link format.
 
-## Development brief (DRAFT, 2026-12-18): fill in the link format, then the owner approves before it goes to Development
-**Goal:** in the live setup, people who hold BTC or SOL can get USDG + gas on Robinhood Chain in one swap, without working out the hops themselves.
+## Development brief (READY 2026-12-22, waiting for the owner's yes)
+**Goal:** in the live setup, people who hold BTC or SOL can get USDG plus gas on Robinhood Chain in one swap.
 
-**Where:** `components/app/LiveSetup.tsx`, step "Fund your wallet" (the `<li>` after "Allow Zolva"). Keep the current "Send USDG and a little ETH for gas…" line and the balance + Refresh row as they are.
+**Where:** `components/app/LiveSetup.tsx`, step "Fund your wallet", below the balance row and next to the Spice Flow button (`WalletFunding`). Spice Flow covers EVM chains, RAVN covers native BTC and SOL. Don't touch Spice Flow, the balance row or the send line.
 
-**What to add:** under that line, a small row "Don't have USDG? Get it from BTC or SOL" with two plain links, "From BTC" and "From SOL".
-- Each link is a normal `<a target="_blank" rel="noopener noreferrer">` to app.ravn.exchange. No embedded widget, no iframe, no RAVN SDK, no API key.
-- Link format (from Freddy, TODO): `app.ravn.exchange/?sellChain=bitcoin&sell=BTC&buyChain=robinhood&buy=USDG&<RECIPIENT_PARAM>=<address>&<GAS_PARAM>`, and the same with `sellChain=solana&sell=SOL`.
-- Recipient = `address` from `useAuth()` (the user's own Privy wallet, the same one the step already shows). Never any other address, never agent wallet 0x235c, nothing taken from a query string or user input. Build the URL with `URLSearchParams`.
-- No integrator fee: send no fee or partner param. The public key isn't needed for a link.
-- One short muted line under the links: "Opens RAVN, a separate swap service. You sign the swap in your own BTC or SOL wallet." Don't claim speed or price.
-- After the swap, people come back and press Refresh. No polling or webhook in v1.
+**What to add:** one row, "Have BTC or SOL?", with two plain links, "From BTC" and "From SOL".
+- `<a target="_blank" rel="noopener noreferrer">`. No widget, iframe, SDK or API key.
+- BTC: `https://app.ravn.exchange/?sellChain=bitcoin&sell=BTC&buyChain=robinhood&buy=USDG&to=<address>&gas=1`
+- SOL: the same with `sellChain=solana&sell=SOL`.
+- Build it with `URLSearchParams` in one small tested helper. Leave out `amount`: prices move, and people should pick their own.
+- `to` is the user's own Zolva wallet, in checksum form (viem `getAddress`). RAVN warns "no typo check" when the address has no mixed capitals. Use the same guards as `WalletFunding` (enabled, no active live agent, `fundingOwner === address && fundingAddress === address`), so a wallet switch can never leave an old address in the link. Never take it from a query string or input.
+- No integrator fee or partner param.
+- Muted copy: "Opens RAVN, a separate swap service. Check that the destination is your Zolva wallet. BTC can take 30 minutes or more, then press Refresh."
 
-**Done when:** both links open RAVN with the right pair, USDG on Robinhood Chain (`0x5fc5…1d168`) and the user's address filled in; nothing else in the step changes; `npm test` passes; checked in the browser without connecting a wallet or swapping.
+**Done when:** both links open the right pair with the user's address and gas filled in, the helper has a test, `npm test` passes, and it's checked in the browser without a swap. A small real deposit by the owner comes after deploy, before any post.
 
-**Open, to settle before sending this brief:**
-- The final recipient and gas param names (Freddy is building them).
-- Whether the ~$1 gas top-up is on by default or needs a param. Our minimum is `MIN_GAS_ETH` = 0.00002 ETH, so $1 is plenty.
-- ~~The smallest BTC and SOL swap RAVN routes.~~ Answered without asking (2026-12-18, keyless read-only `/v1/quote`, placeholder addresses, no wallet, no swap). Small swaps route fine, so we don't need to ask Freddy:
-  - 0.0002 BTC -> 8.80 USDG, NEAR Intents, ETA ~13 min, executable
-  - 0.001 BTC -> 44.32 USDG, NEAR Intents, ETA ~13 min
-  - 0.1 SOL -> 5.53 USDG, Layerswap, ETA ~8 s
-  - So our 10 USDG minimum is about 0.00023 BTC or 0.18 SOL. A BTC deposit can take 30 min or more to settle (their docs), so the line under the links should say BTC is slower and to press Refresh after it lands.
-  - Docs note: a failed BTC swap goes back to the refund address minus a refund fee; one that fails later may pay a stablecoin or the output token, sometimes on another chain, after up to 6 hours. Worth one short line ("if a swap fails, RAVN handles the refund") rather than silence.
+**Link check (2026-12-22, no wallet, no swap, placeholder address):** `to`, `gas=1` and `amount` all work.
+- 0.002 BTC: 89.40 USDG + 0.000169 ETH, about 10 min. 0.0003 BTC: 12.69 USDG + 0.000169 ETH.
+- 0.3 SOL: 16.90 USDG + 0.000169 ETH, about 1 s. 0.2 SOL: 11.17 USDG + 0.000169 ETH.
+- 0.000169 ETH is about 8 times `MIN_GAS_ETH`. If a route can't add gas, RAVN's card says so and the USDG still arrives.
+- Small BTC swaps cost more: 0.0003 BTC showed -6.7% (gas top-up included), 0.002 BTC showed -1.4%.
+- BTC asks the user for a BTC refund address before swapping. RAVN shows the filled-in address and asks the user to check it.
 
 ## 2026-12-20 status: the ball is with RAVN
 - Last messages: Freddy, 2026-12-18 08:17 UTC, "will keep you posted on the build"; our "got them, thank you" at 12:13 UTC.
@@ -160,3 +158,16 @@ Follow-up draft (send 2026-12-23 if still quiet, short messages):
 > btw ran a few quotes, 0.0002 BTC and 0.1 SOL both route fine to USDG on Robinhood Chain. so even small first deposits work for us 🙌
 > also, once the link is live and wired in, would you be ok if we post about it on X? something like "fund your Zolva agent from BTC or SOL with RAVN"
 > happy to send you the draft first, and if you'd rather post from your side too or keep it low key for now, totally fine
+
+## 2026-12-21 07:06 UTC (14:06 WIB): Freddy sent the final link
+- The owner had sent the follow-up, including the post question.
+- Live format: `to=` fills in the wallet, `gas=1` adds about $0.25 of ETH, `amount=` prefills what they pay.
+- Post: "we can do a good announcement from both the sides". He wants to see our draft, and will shout it out once the integration is live and working.
+
+Reply draft (owner sends, short messages):
+> gm Freddy! this is exactly what we needed, thank you 🙌
+> just tested both links. wallet fills in, gas shows up next to the USDG, and it still works at 0.0003 BTC and 0.2 SOL
+> love that the card tells people to check the address before they swap
+> we'll wire it into our funding step next, then run a small real deposit ourselves. post draft comes your way after that
+
+Next: owner's yes, then the brief goes to Development. After deploy: owner's small real deposit, then the X session drafts the post and Freddy sees it first.
