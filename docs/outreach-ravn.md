@@ -175,3 +175,5 @@ Next: Development builds it. After deploy: owner's small real deposit, then the 
 - 2026-12-22: the X session drafted the post (P202 in docs/x/tweets-5.md, on hold). The owner shows it to Freddy on TG. It goes out only after the deploy, the owner's real deposit (fills the three slots) and Freddy's OK, including on the "we asked, they built it" line.
 
 - 2026-12-22 14:39 UTC: the links are live (b8eb25c, on origin/main). Code matches the brief, and the devlog entry naming RAVN is public. Not seen rendered in production yet, because the row only shows for approved live users with Zolva allowed and no active live agent. Next: the owner's small real deposit.
+
+- 2026-12-22: the owner approved a new post, now a thread (main post + 2 replies) without the "we asked" angle or deposit numbers. It went to the X session to replace P202, with a request for a special video. Still on hold until the owner's real deposit works, Freddy has seen the thread and video, and the owner gives the go-ahead.
