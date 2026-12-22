@@ -171,3 +171,5 @@ Reply draft (owner sends, short messages):
 > we'll wire it into our funding step next, then run a small real deposit ourselves. post draft comes your way after that
 
 Next: Development builds it. After deploy: owner's small real deposit, then the X session drafts the post and Freddy sees it first.
+
+- 2026-12-22: the X session drafted the post (P202 in docs/x/tweets-5.md, on hold). The owner shows it to Freddy on TG. It goes out only after the deploy, the owner's real deposit (fills the three slots) and Freddy's OK, including on the "we asked, they built it" line.
