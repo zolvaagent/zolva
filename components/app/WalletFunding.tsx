@@ -1,8 +1,9 @@
 "use client";
 
-import { useEffect, useEffectEvent, useState } from "react";
+import { useEffect, useEffectEvent, useState, type ReactNode } from "react";
 import { isAddress } from "viem";
 
+import { FundingOption, SpiceFlowLogo } from "@/components/app/FundingOption";
 import { sameReview, type FundingReview } from "@/lib/live/funding-review";
 import { fundingBalance } from "@/lib/live/funding-balance";
 import { currentFundingSession } from "@/lib/live/funding-session";
@@ -169,7 +170,7 @@ export function WalletFunding({ owner, revision, targetUsd, onDelivered }: Props
   }, [popup, owner, initialTarget, checkout, revision]);
 
   if (!checkout || !isAddress(owner) || typeof BroadcastChannel === "undefined") return null;
-  if (!currentFundingSession(revision)) return <span role="status">Reload Studio to check your wallet before funding.</span>;
+  if (!currentFundingSession(revision)) return <SpiceFlowCard><span role="status">Reload Studio to check your wallet before funding.</span></SpiceFlowCard>;
   const canCheck = peerReview || openReviews.has(owner.toLowerCase());
   if (!available && !popup && !canCheck) return null;
   const open = () => {
@@ -181,9 +182,18 @@ export function WalletFunding({ owner, revision, targetUsd, onDelivered }: Props
     setNotice(next ? (canCheck ? "Check the original payment in Spice Flow." : "Review the fees and confirm in Spice Flow.") : "Allow pop-ups to open Spice Flow.");
   };
   return (
-    <>
+    <SpiceFlowCard notice={notice}>
       <button type="button" className="button button--ghost" onClick={open}>{popup ? "View funding" : available ? "Fund with Spice Flow" : "Check delivery"}</button>
-      {notice && <span className="muted" role="status">{notice}</span>}
-    </>
+    </SpiceFlowCard>
+  );
+}
+
+/** Spice Flow's card in the funding step. It lives here so that it disappears whenever WalletFunding renders nothing. */
+function SpiceFlowCard({ notice, children }: { notice?: string; children: ReactNode }) {
+  return (
+    <FundingOption logo={<SpiceFlowLogo />} title="From an EVM chain" note="Opens Spice Flow. Pay from a wallet you already use.">
+      {children}
+      {notice && <span className="muted fund-notice" role="status">{notice}</span>}
+    </FundingOption>
   );
 }

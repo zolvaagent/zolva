@@ -2,12 +2,13 @@
 
 import { useEffect, useState } from "react";
 
+import { FundingOption, RavnLogo } from "@/components/app/FundingOption";
 import { WalletFunding } from "@/components/app/WalletFunding";
-import { ravnFundingUrl } from "@/lib/live/ravn";
 import { LiveApply } from "@/components/app/LiveApply";
 import { useAuth } from "@/components/ui/Providers";
 import { EXPLORER_URL } from "@/lib/chain";
 import { shortAddress } from "@/lib/format";
+import { ravnFundingUrl } from "@/lib/live/ravn";
 
 /** What /api/live/setup returns (lib/live/onboard.ts LiveStatus). */
 export type LiveStatusView = {
@@ -164,23 +165,19 @@ export function LiveSetup({ onStatus, fundingOwner, fundingRevision, targetUsd }
             </button>
           </span>
           {status.enabled && !status.hasActiveLiveAgent && fundingOwner === address && fundingAddress === address && (
-            <>
+            // Two equal cards; WalletFunding renders its own card, or nothing when Spice Flow is off, and RAVN then
+            // takes the full width. Same guards for both, so a wallet switch never leaves an old address in a link.
+            <div className="fund-options">
               <WalletFunding owner={address} revision={fundingRevision} targetUsd={Math.min(status.maxCapitalUsd, Math.max(10, targetUsd))} onDelivered={updateBalances} />
-              {/* Same guards as Spice Flow, so a wallet switch never leaves an old address in these links. */}
-              <span className="live-ravn">
-                Have BTC or SOL?{" "}
-                <a className="text-link" href={ravnFundingUrl("bitcoin", address)} target="_blank" rel="noopener noreferrer">
-                  From BTC
+              <FundingOption logo={<RavnLogo />} title="From BTC or SOL" note="Opens RAVN. Check the destination is your wallet. BTC can take 30+ min.">
+                <a className="button button--ghost" href={ravnFundingUrl("bitcoin", address)} target="_blank" rel="noopener noreferrer">
+                  BTC via RAVN
                 </a>
-                {" · "}
-                <a className="text-link" href={ravnFundingUrl("solana", address)} target="_blank" rel="noopener noreferrer">
-                  From SOL
+                <a className="button button--ghost" href={ravnFundingUrl("solana", address)} target="_blank" rel="noopener noreferrer">
+                  SOL via RAVN
                 </a>
-              </span>
-              <span className="muted">
-                Opens RAVN, a separate swap service. Check that the destination is your Zolva wallet. BTC can take 30 minutes or more, then press Refresh.
-              </span>
-            </>
+              </FundingOption>
+            </div>
           )}
         </li>
         <li className="live-step">
