@@ -186,3 +186,4 @@ Next: Development builds it. After deploy: owner's small real deposit, then the 
 - On "links are live": "gm gm ser! so cool, where can i see it?" On the video: "Such a dope video!! love it".
 - That's a yes on the video. No comment on the thread text yet, so his OK on the text is still open.
 - He can't see the row himself: it only shows for approved real-money accounts with Zolva allowed and no active live agent. Reply with a screenshot plus the public devlog entry.
+- 2026-12-22: the owner found the RAVN text row too weak next to the other funding button and approved a design with two equal cards and logos. Sent to Development. Next, once it's live: a new screenshot for Freddy, and the X session updates the funding step in the P202 video, which still shows the old text row.
