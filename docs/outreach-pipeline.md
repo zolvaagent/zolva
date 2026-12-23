@@ -18,7 +18,7 @@ One place for every partner's status. Details stay in each `docs/outreach-<name>
 | Jazz | `get_market_view` live, replay page checked | Wait for their sample output | Jazz |
 | Warns | On Base only | Base x402 idea is open, needs the owner's decision | Owner |
 | Longbow | Rates on our market pages, builder code live | Idle USDG waits for more live capital | Later |
-| XDC AI | Inbound pitch, sender not verified. Low priority | Send the reply, wait for fee, volume and proof of identity | Owner |
+| XDC AI | Inbound pitch. Open to listing our API there, not their MCP | Send the reply, wait for fee and volume | Owner |
 
 Spicenet and RAVN fill both build slots.
 
