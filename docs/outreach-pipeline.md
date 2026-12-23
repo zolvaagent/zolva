@@ -18,7 +18,7 @@ One place for every partner's status. Details stay in each `docs/outreach-<name>
 | Jazz | `get_market_view` live, replay page checked | Wait for their sample output | Jazz |
 | Warns | On Base only | Base x402 idea is open, needs the owner's decision | Owner |
 | Longbow | Rates on our market pages, builder code live | Idle USDG waits for more live capital | Later |
-| Lighter | Accelerate form submitted 2026-12-23. Partner attribution being built | Send the DM; create the "Zolva Terminal" sub-account and share its index | Owner |
+| Lighter | Accelerate form and DM both sent 2026-12-23. Partner attribution being built | Create the "Zolva Terminal" sub-account and share its index. One follow-up around Dec 30 if quiet | Owner |
 | XDC AI | Closed 2026-12-23, the owner chose not to reply | None | None |
 
 Spicenet and RAVN fill both build slots.

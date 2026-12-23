@@ -36,3 +36,4 @@ The owner fills in email, Telegram, team size and funding.
 - 2026-12-23: DM and form answers drafted. Nothing sent.
 - 2026-12-23: the owner approved building zero-fee partner attribution ([plan](lighter-attribution-plan.md)). Development builds it on a branch; deploy and real orders need a separate yes. The owner creates a Lighter account on a new dedicated wallet with a sub-account "Zolva Terminal" and sends the index. After that, ask Lighter to show the index as "Zolva".
 - 2026-12-23: the owner submitted the Accelerate form. The review time is not stated. DM to @Lighter_xyz is next, not sent yet.
+- 2026-12-23: the owner sent the DM to @Lighter_xyz. If there is no reply, one light follow-up around 2026-12-30, ideally with news (attribution live).
