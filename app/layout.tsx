@@ -28,21 +28,21 @@ export const metadata: Metadata = {
     ],
     apple: "/img/brand/apple-touch-icon.png",
   },
-  // Share card: public/og.png, rendered from assets/brand/og-image.html.
+  // Share card: public/og.png, rendered from assets/brand/og-image.html (X banner style). Bump ?v= when it changes, so X and others refetch it.
   openGraph: {
     type: "website",
     siteName: "Zolva",
     url: "/",
     title: "Zolva | Open trading-agent infrastructure on Robinhood Chain",
     description: "Explore tokenized stocks, crypto, and perps. Build strategies, replay them against hourly market history, and inspect every paper-trading decision.",
-    images: [{ url: "/og.png", width: 1200, height: 630, alt: "Zolva: open trading-agent infrastructure on Robinhood Chain" }],
+    images: [{ url: "/og.png?v=2", width: 1200, height: 630, alt: "Zolva: open trading-agent infrastructure" }],
   },
   twitter: {
     card: "summary_large_image",
     site: "@zolva_agent",
     title: "Zolva | Open trading-agent infrastructure on Robinhood Chain",
     description: "Explore tokenized stocks, crypto, and perps. Build strategies, replay them against hourly market history, and inspect every paper-trading decision.",
-    images: ["/og.png"],
+    images: ["/og.png?v=2"],
   },
 };
 
