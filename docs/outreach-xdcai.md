@@ -14,7 +14,7 @@ They pitched adding the XDC AI MCP to Zolva, plus a listing page and co-marketin
 
 > it only takes payment on Robinhood Chain today, so we'd want to understand it better first. what's the platform fee, and roughly how many paid calls go through the marketplace in a month?
 
-> also, which official XDC account can we check with to confirm you're on the team? we ask everyone who reaches out by DM. and the docs link came through empty on our side
+> also, which official XDC account can we check with to confirm you're working with them? and the docs link came through empty on our side
 
 ## Status
 - 2026-12-23: reply drafted, not sent.
