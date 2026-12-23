@@ -101,6 +101,9 @@ export async function submitApplication(db: SupabaseClient, owner: string, input
   await db.from("wallets").update({ terms_accepted_at: now }).eq("address", address).is("terms_accepted_at", null);
 }
 
+/** Where a wallet finishes its setup after the form: trench goes to the new trench agent page, everything else to the Studio's real money steps. */
+export const nextStepPath = (venue: ApplicationVenue): string => (venue === "trench" ? "/trenches/new" : "/studio?mode=live");
+
 /** The Telegram text for the owner about a wallet that turned real money on. Plain text, no links to click blindly. */
 export function applicationMessage(address: string, input: ApplicationInput, ipCountry: string | null): string {
   return [

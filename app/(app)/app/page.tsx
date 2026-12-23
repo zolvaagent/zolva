@@ -1,10 +1,13 @@
 import type { Metadata } from "next";
+import { headers } from "next/headers";
 
 import { Dashboard } from "@/components/app/Dashboard";
 import { LoginPrompt } from "@/components/app/LoginPrompt";
+import { countryFromHeaders, isLiveBlockedCountry } from "@/lib/auth/geo";
 import { getSessionAddress } from "@/lib/auth/session";
 import { equityCurves, listAgents, listAgentsByOwner, STUDIO_MAX_MARKETS, STUDIO_STRATEGIES, tokenSymbols } from "@/lib/data/agents";
 import { getCredits } from "@/lib/data/credits";
+import { realMoneyNextStep } from "@/lib/live/next-step";
 import { storedTier } from "@/lib/membership";
 import { TIERS } from "@/lib/tiers";
 import type { Decision } from "@/lib/engine/engine";
@@ -43,7 +46,13 @@ export default async function DashboardPage() {
     // Extra: the dashboard still loads if Guardian alerts cannot be counted.
     unreadAlertCount(client, address).catch(() => 0),
   ]);
-  const curves = await equityCurves(client, agents.map((agent) => agent.id));
+  // The agents above already say when a real money agent exists, so the sign-up is only read without one.
+  const mayFinishSetup = !agents.some((agent) => agent.live) && !isLiveBlockedCountry(countryFromHeaders(await headers()));
+  const [curves, realMoneyHref] = await Promise.all([
+    equityCurves(client, agents.map((agent) => agent.id)),
+    // Extra: the dashboard still loads if this cannot be read.
+    mayFinishSetup ? realMoneyNextStep(client, address).catch(() => null) : null,
+  ]);
 
   // Latest decisions of the newest running agent that has run at least once.
   const newest = agents.find((agent) => agent.status === "active" && agent.runs > 0);
@@ -68,5 +77,5 @@ export default async function DashboardPage() {
     : (everyone
         .filter((agent) => agent.status === "active" && agent.published && agent.venue === "spot" && agent.runs >= 72 && agent.tokens.length <= STUDIO_MAX_MARKETS && (STUDIO_STRATEGIES as readonly string[]).includes(agent.strategy))
         .sort((a, b) => b.returnPct - a.returnPct)[0] ?? null);
-  return <Dashboard address={address} agents={agents} curves={Object.fromEntries(curves)} latest={latest} top={top} credits={credits} tier={tier} maxActive={TIERS[tier].activeAgents} starter={starter} whatsNew={whatsNewItems(DEVLOG)} guardianUnread={guardianUnread} />;
+  return <Dashboard address={address} agents={agents} curves={Object.fromEntries(curves)} latest={latest} top={top} credits={credits} tier={tier} maxActive={TIERS[tier].activeAgents} starter={starter} whatsNew={whatsNewItems(DEVLOG)} guardianUnread={guardianUnread} realMoneyHref={realMoneyHref} />;
 }

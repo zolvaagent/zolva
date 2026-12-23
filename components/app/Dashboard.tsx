@@ -2,6 +2,7 @@ import Link from "next/link";
 
 import { RealMoneyPill } from "@/components/app/AgentKind";
 import { DecisionRow } from "@/components/app/AgentView";
+import { RealMoneyBanner } from "@/components/app/RealMoneyBanner";
 import { WhatsNew } from "@/components/app/WhatsNew";
 import { TrackedLink } from "@/components/ui/TrackedLink";
 import type { AgentSummary } from "@/lib/data/agents";
@@ -29,6 +30,8 @@ type Props = {
   whatsNew: WhatsNewItem[];
   /** Unread Wallet Guardian alerts (stop loss or take profit hit on the user's own holdings). */
   guardianUnread: number;
+  /** Where to finish real money setup, for a wallet that turned it on but has no real money agent; null otherwise. */
+  realMoneyHref: string | null;
 };
 
 /** Agent cards shown before "Show more": with the Build card that fills three rows of two. */
@@ -39,7 +42,7 @@ function greeting() {
   return hour < 5 ? "Good night" : hour < 12 ? "Good morning" : hour < 18 ? "Good afternoon" : "Good evening";
 }
 
-export function Dashboard({ address, agents, curves, latest, top, credits, tier, maxActive, starter, whatsNew, guardianUnread }: Props) {
+export function Dashboard({ address, agents, curves, latest, top, credits, tier, maxActive, starter, whatsNew, guardianUnread, realMoneyHref }: Props) {
   const active = agents.filter((agent) => agent.status === "active");
   // Paper totals leave real money agents out: their dollars are not virtual.
   const paper = agents.filter((agent) => !agent.live);
@@ -128,6 +131,8 @@ export function Dashboard({ address, agents, curves, latest, top, credits, tier,
           New agent
         </Link>
       </div>
+
+      {realMoneyHref && <RealMoneyBanner address={address} href={realMoneyHref} />}
 
       {/* A new account sees its first launch instead: updates mean little before an agent runs. */}
       {guardianUnread > 0 && (

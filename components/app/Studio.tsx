@@ -154,6 +154,7 @@ export function Studio({
   activeCount,
   initialStrategy,
   initialStock,
+  initialLive = false,
   credits,
   template = null,
 }: {
@@ -163,6 +164,8 @@ export function Studio({
   activeCount: number;
   initialStrategy?: string;
   initialStock?: string;
+  /** Open on the real money steps (/studio?mode=live, from the dashboard banner). */
+  initialLive?: boolean;
   credits: CreditsView;
   template?: StudioTemplate | null;
 }) {
@@ -203,7 +206,7 @@ export function Studio({
   const maxMarkets = maxMarketsFor(strategy);
   const [capital, setCapital] = useState(10_000);
   // Real money: the mode, the wallet status from LiveSetup and the USDG the agent starts with.
-  const [mode, setMode] = useState<"paper" | "live">("paper");
+  const [mode, setMode] = useState<"paper" | "live">(initialLive && !perps && !PAPER_ONLY_STRATEGIES.includes(strategy) ? "live" : "paper");
   const [walletView, setWalletView] = useState<{ address: string | null; status: LiveStatusView | null } | null>(null);
   const setLiveStatus = useCallback((status: LiveStatusView | null) => setWalletView({ address, status }), [address]);
   // Spice Flow funding only: with funding off (the default) these session and
@@ -221,6 +224,10 @@ export function Studio({
   const [sizing, setSizing] = useState<VolTargetSizing | null>(template?.sizing ?? null);
   const [leverage, setLeverage] = useState(template?.leverage ?? 1);
   const agentName = nameTouched ? name : suggestedName(strategy, symbols);
+  // From the dashboard banner: start at the trading mode, not at the presets above it.
+  useEffect(() => {
+    if (initialLive) document.getElementById("mode-label")?.scrollIntoView({ block: "start" });
+  }, [initialLive]);
   // Funnel: one view per visit to the Studio.
   useEffect(() => track("studio_view", template ? "template" : undefined), [template]);
   const applyPreset = (preset: ScoredPreset) => {

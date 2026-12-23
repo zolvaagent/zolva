@@ -12633,6 +12633,40 @@ td .leaderboard__pnl {
   flex: 1;
 }
 
+/* Dashboard: real money is on for the wallet but its setup is not finished (components/app/RealMoneyBanner.tsx). */
+.real-money-banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-200);
+  margin-bottom: var(--space-300);
+}
+
+.real-money-banner > i {
+  flex: none;
+  font-size: 28px;
+  color: var(--color-purple-rich);
+}
+
+.real-money-banner__text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+/* Phones: the close button stays top right and the link gets its own row. */
+@media (max-width: 640px) {
+  .real-money-banner {
+    align-items: flex-start;
+  }
+
+  .real-money-banner .button {
+    flex: 1 1 100%;
+    order: 1;
+  }
+}
+
 .guardian-alerts__list,
 .guardian-holdings {
   margin: 0;

@@ -59,6 +59,7 @@ export default async function StudioPage({ searchParams }: PageProps<"/studio">)
       activeCount={mine.filter((agent) => agent.status === "active").length}
       initialStrategy={first(params.strategy)}
       initialStock={first(params.stock)}
+      initialLive={first(params.mode) === "live"}
       credits={credits}
       template={template}
     />
