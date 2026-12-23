@@ -17,7 +17,7 @@ Two routes, both sent by the owner: the Accelerate form (main route) and a DM to
 
 > everyone trades from their own Lighter account, and orders go straight from the browser to you: https://x.com/zolva_agent/status/2135748513472635364
 
-> we're applying to Accelerate too. if anyone on the team has a minute to try it, we'd love to hear what you'd improve
+> we just applied to Accelerate too. if anyone on the team has a minute to try it, we'd love to hear what you'd improve
 
 ## Accelerate form (forms.gle/No8ZwKZputXU5Cvg8)
 The owner fills in email, Telegram, team size and funding.
@@ -35,3 +35,4 @@ The owner fills in email, Telegram, team size and funding.
 ## Status
 - 2026-12-23: DM and form answers drafted. Nothing sent.
 - 2026-12-23: the owner approved building zero-fee partner attribution ([plan](lighter-attribution-plan.md)). Development builds it on a branch; deploy and real orders need a separate yes. The owner creates a Lighter account on a new dedicated wallet with a sub-account "Zolva Terminal" and sends the index. After that, ask Lighter to show the index as "Zolva".
+- 2026-12-23: the owner submitted the Accelerate form. The review time is not stated. DM to @Lighter_xyz is next, not sent yet.
