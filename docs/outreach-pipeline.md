@@ -6,7 +6,7 @@ One place for every partner's status. Details stay in each `docs/outreach-<name>
 - Go to infrastructure companies that need apps to live in, not only small token projects.
 - At most 2 integrations being built at once (Development reviews and adapts every one).
 - About 5 new contacts a week, one specific idea each, one follow-up after 5 to 7 days.
-- Never overstate users. Real money is by application, with a small cap per agent.
+- Never overstate users. Real money is open since 2026-12-23 (blocked countries aside), with a small cap per agent.
 
 ## Active (2026-12-22)
 | Partner | State | Next step | Owner of the next step |
@@ -59,16 +59,13 @@ At a $100 cap, 3.6% is about $3.60 a year per agent. That does not justify letti
 > we could write a small guide showing both side by side. would that be useful to you, or is there a better way to do it on your side?
 
 ### Lighter
-> hey Lighter team 👋 we're Zolva, no-code trading agents on Robinhood Chain
-> we've had an agent trading real money on your Robinhood Chain instance since Nov 30. our own $500, one decision an hour, and it writes down why each time
-> if you ever collect examples of agents running on Lighter, we'd be glad to share ours, wins and losses included
-> is there someone on the ecosystem side we should say hi to?
+Now about Zolva Terminal, plus the Accelerate form: [outreach-lighter.md](outreach-lighter.md)
 
 ### Global Dollar Network (contact form text)
-> Zolva is a no-code platform for trading agents on Robinhood Chain. Agents trade tokenized stocks and crypto against USDG, and our paid API is priced in USDG over x402. Real-money accounts are open by application and still small. We would like to know whether the network fits an app at our stage, and what joining involves.
+> Zolva is a no-code platform for trading agents on Robinhood Chain. Agents trade tokenized stocks and crypto against USDG, and our paid API is priced in USDG over x402. Real-money accounts are open and still small. We would like to know whether the network fits an app at our stage, and what joining involves.
 
 ### Unifold (hold until a build slot frees up)
 > hey Unifold team, read Timothy's post on USDG, "the application should simply be able to say: deposit" is exactly our problem
 > we're Zolva, no-code trading agents on Robinhood Chain. users fund a wallet with USDG plus a bit of ETH for gas before an agent can trade
 > cross-chain deposits are covered. card and exchange are the gap, and that looks like your thing
-> we're early, real money is by application, so volume is small for now. would it still make sense to try it with you?
+> we're early, real money only just opened up, so volume is small for now. would it still make sense to try it with you?

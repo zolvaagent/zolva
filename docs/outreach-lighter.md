@@ -1,0 +1,36 @@
+# Lighter outreach
+
+Two routes, both sent by the owner: the Accelerate form (main route) and a DM to @Lighter_xyz (133K followers, DMs open) about Zolva Terminal.
+
+## Facts checked 2026-12-23
+- Terminal is live: zolvaagent.app/trade (trade.zolvaagent.app redirects there). Launch post: x.com/zolva_agent/status/2135748513472635364
+- Users trade on their own Lighter account on Robinhood Chain. Orders go from the browser straight to Lighter, and the trading key stays in the browser. BTC, ETH, SOL, XRP, NEAR, ZEC. $2,000 cap per order.
+- The owner's first real run on 2026-12-15 worked end to end: deposit, market and limit orders, TP/SL, close, cancel, withdraw.
+- Partner attribution is NOT built (docs/tasks.md, v1 phase 2). So Lighter cannot see volume from Terminal yet. Zero-fee attribution works on Standard accounts.
+- [Accelerate](https://lit-hub.org/accelerate) is named in Lighter's own Robinhood Chain docs. It offers a direct line to core team members, a Lit Hub listing, a builders chat, and perks such as 50% off Privy for the first year for eligible teams. Whether existing Privy customers qualify is not stated.
+- Zolva does not appear on the Lit Hub home page or the Accelerate page. Insilico Terminal is listed, so terminals fit.
+
+## DM to @Lighter_xyz
+> hey Lighter team 👋 we're Zolva, no-code trading agents on Robinhood Chain
+
+> we just launched Zolva Terminal, built on Lighter. our agents' trades show up right on the chart with the reason for each one, and you can place your own trade on the same screen
+
+> everyone trades from their own Lighter account, and orders go straight from the browser to you: https://x.com/zolva_agent/status/2135748513472635364
+
+> we're applying to Accelerate too. if anyone on the team has a minute to try it, we'd love to hear what you'd improve
+
+## Accelerate form (forms.gle/No8ZwKZputXU5Cvg8)
+The owner fills in email, Telegram, team size and funding.
+- **Project name:** Zolva
+- **Website:** https://zolvaagent.app
+- **Deck:** leave empty (optional)
+- **What are you building:** Zolva is a no-code platform for trading agents on Robinhood Chain. Zolva Terminal is our perps terminal on Lighter: published agents' trades appear on the chart with the reason for each one, and users can trade from their own Lighter account on the same screen. Orders are signed in the browser and sent straight to Lighter. It covers BTC, ETH, SOL, XRP, NEAR and ZEC today, with market and limit orders, leverage, take profit and stop loss.
+- **Focus:** DeFi, Agentic Workflows
+- **Stage:** Mainnet Live / Early Traction
+- **How can Lighter help:** Feedback on the Terminal from people who know Lighter well, a contact for integration questions, and advice on partner attribution. We plan to add it with a zero fee.
+- **Infrastructure support:** Wallets (we use Privy), historical market data for backtests, and security reviews.
+- **Partners to add:** Cloudflare and Supabase, which we run on.
+- **Main bottleneck:** User acquisition & growth
+
+## Status
+- 2026-12-23: DM and form answers drafted. Nothing sent.
