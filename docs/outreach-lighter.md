@@ -38,3 +38,4 @@ The owner fills in email, Telegram, team size and funding.
 - 2026-12-23: the owner submitted the Accelerate form. The review time is not stated. DM to @Lighter_xyz is next, not sent yet.
 - 2026-12-23: the owner sent the DM to @Lighter_xyz. If there is no reply, one light follow-up around 2026-12-30, ideally with news (attribution live).
 - 2026-12-23: attribution built on wip/lighter-attribution (795cd23), switched off until the index exists. Outreach read the diff and sent Development four fixes (removal undone by Enable trading, nonce race, early notice, silent failed removal). Waiting on: the fixes, the owner's index, the owner's OK on the terms and privacy wording.
+- 2026-12-23: the review fixes are done (30bf002) and the owner approved the terms and privacy wording. Only the sub-account index is missing, then the owner's yes for the deploy and the small real-money test.
