@@ -21,3 +21,4 @@ They pitched adding the XDC AI MCP to Zolva, plus a listing page and co-marketin
 ## Status
 - 2026-12-23: reply drafted, not sent.
 - 2026-12-23: reply changed to be open to listing, not sent.
+- 2026-12-23: the owner decided not to send the reply. Closed, no follow-up.
