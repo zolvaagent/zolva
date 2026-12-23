@@ -34,3 +34,4 @@ The owner fills in email, Telegram, team size and funding.
 
 ## Status
 - 2026-12-23: DM and form answers drafted. Nothing sent.
+- 2026-12-23: the owner approved building zero-fee partner attribution ([plan](lighter-attribution-plan.md)). Development builds it on a branch; deploy and real orders need a separate yes. The owner creates a Lighter account on a new dedicated wallet with a sub-account "Zolva Terminal" and sends the index. After that, ask Lighter to show the index as "Zolva".
