@@ -15,13 +15,13 @@ export default function TermsPage() {
       <p>Paper agents trade virtual money at real Robinhood Chain prices. No funds move and nothing you see is a real order. Nothing on Zolva is investment advice, and backtests do not predict future results.</p>
       <h2>Real money trading</h2>
       <p>
-        Real money starts with an application for your wallet. We check each one by hand and may approve or decline it at our discretion, including for the country you live in. Approval is not advice and does not mean an agent will make money.
+        Real money is open to anyone who may use it (see Who may use Zolva). You turn it on once for your wallet: you tell us the country you live in, confirm you are not a US person, and accept these terms and the risks. We do not review wallets first, and we may block a wallet at any time. Turning it on is not advice and does not mean an agent will make money.
       </p>
       <p>
         A real money agent trades USDG from your own wallet, the one Zolva makes when you log in with email or Google. You keep the wallet. To let the agent trade, you add Zolva as a signer under a policy made for your wallet: it may only approve the Uniswap router and swap between USDG and listed markets, with the proceeds paid back into the same wallet, on Robinhood Chain. It cannot send your funds anywhere else. You can remove the signer and stop the agent at any time.
       </p>
       <p>
-        Trading can lose some or all of the money you put in. Prices move between hourly checks, so a stop loss can fill well below its level. Swaps can fill worse than quoted, pools can be thin, and the chain, Uniswap, our servers or our price data can fail or pause, so an agent may miss hours or trades. Gas is paid from your wallet. Each real money agent is capped (currently $100 of capital and $300 of trading a day) and you can run one at a time. You decide whether to use real money, and you are responsible for that choice and for any taxes.
+        Trading can lose some or all of the money you put in. Prices move between hourly checks, so a stop loss can fill well below its level. Swaps can fill worse than quoted, pools can be thin, and the chain, Uniswap, our servers or our price data can fail or pause, so an agent may miss hours or trades. Gas is paid from your wallet. Each real money agent is capped (currently $100 of capital and $2,000 of trading a day per wallet) and you can run one at a time. You decide whether to use real money, and you are responsible for that choice and for any taxes.
       </p>
       <h2>Trench agents (beta)</h2>
       <p>
@@ -52,7 +52,7 @@ export default function TermsPage() {
       <h2>Who may use Zolva</h2>
       <p>
         Zolva is not available to US persons or to residents of sanctioned countries. Robinhood Stock Tokens are not offered to US persons. Real money trading, trench agents included, is also not available in the United
-        Kingdom, Canada, Switzerland or the United Arab Emirates.
+        Kingdom, Canada, Switzerland, the United Arab Emirates, Singapore, China, Russia, Ukraine, Venezuela, Sudan, Belarus or Myanmar.
       </p>
       <h2>Your agents</h2>
       <p>New agents are private: only you can see them. When you publish an agent, its name, settings, rules, decisions, trades and results become public and appear on the leaderboard, until you unpublish it. Agents cannot be edited after launch. You can pause them at any time.</p>

@@ -112,7 +112,7 @@ npm run verify:local -- <agent-id> --prices --hours all`}</code>
       <H2 id="real-money">Real money</H2>
       <p>
         Since October 28, 2026 Zolva agents have traded real money on Robinhood Chain, swapping on Uniswap with the same engine as paper trading. Hard limits: at most $100 per
-        agent and $300 of trading a day.
+        agent and $2,000 of trading a day per wallet.
       </p>
       <ul>
         <li>

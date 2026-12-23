@@ -14,7 +14,7 @@ export const dynamic = "force-dynamic";
 
 export default async function NewTrenchAgentPage() {
   const [settings, owner] = await Promise.all([getTrenchSettings(db()), getSessionAddress()]);
-  // Real money by application (2026-12-10): everyone but the test wallets needs an approved one.
+  // Everyone but the test wallets fills in the real money sign-up first.
   const application = owner ? await applicationStatus(db(), owner) : "none";
   const approved = application === "approved" || isTrenchTestOwner(settings, owner);
   return (

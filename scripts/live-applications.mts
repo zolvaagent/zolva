@@ -1,14 +1,13 @@
 /**
- * Real money applications (lib/live/applications.ts), for the owner.
+ * Real money sign-ups (lib/live/applications.ts), for the owner. Since 2026-12-23 the form switches a
+ * wallet on by itself, so this is mostly for blocking a wallet (reject) and undoing that (approve).
  *
- *   npm run live:applications                      list pending applications (read only)
- *   npm run live:approve -- <wallet> [--note "…"]   approve one wallet
- *   npm run live:reject -- <wallet> [--note "…"]    reject one wallet
+ *   npm run live:applications                      list pending rows (read only; normally none)
+ *   npm run live:approve -- <wallet> [--note "…"]   unblock one wallet
+ *   npm run live:reject -- <wallet> [--note "…"]    block one wallet
  *
- * Approving only lets the wallet go on: the user still adds Zolva's signer and funds the wallet
- * themselves, and every cap in live_settings still applies. A wallet approved by mistake is fixed
- * with live:reject (its signer setup and new live agents are refused from then on; running agents
- * keep running until paused).
+ * A blocked wallet gets no signer setup and no new live agents, and the form cannot undo it. Agents it
+ * already runs keep running until paused. Every cap in live_settings applies to everyone.
  */
 import { readFileSync } from "node:fs";
 

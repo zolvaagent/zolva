@@ -14,7 +14,7 @@ import { sendTelegram } from "@/lib/telegram";
  *
  * GET: the wallet's live status (application, allowlisted, USDG and ETH, limits).
  * POST { step: "apply", residence, notUsPerson, venue, capitalUsd, contact?, note?, termsAccepted, riskAccepted }:
- *   apply for real money; the owner's linked Telegram hears about a new one.
+ *   turn real money on for this wallet; the owner's linked Telegram hears about it.
  * POST { step: "prepare" }: a new policy for this wallet, plus Zolva's signer id.
  * POST { step: "confirm", policyId }: allowlist the wallet once the signer is on it.
  */
@@ -41,9 +41,9 @@ export async function POST(request: NextRequest) {
     if (body?.step === "apply") {
       const parsed = parseApplication(body);
       if (!parsed.ok) return NextResponse.json({ error: parsed.error }, { status: 400 });
-      const isNew = await submitApplication(db(), owner, parsed.value, country);
-      if (isNew) await notifyOwner(applicationMessage(owner.toLowerCase(), parsed.value, country));
-      return NextResponse.json({ ok: true, application: "pending" });
+      await submitApplication(db(), owner, parsed.value, country);
+      await notifyOwner(applicationMessage(owner.toLowerCase(), parsed.value, country));
+      return NextResponse.json({ ok: true, application: "approved" });
     }
     if (body?.step === "prepare") return NextResponse.json(await prepareLiveWallet(db(), owner));
     if (body?.step === "confirm") {
@@ -58,7 +58,7 @@ export async function POST(request: NextRequest) {
   }
 }
 
-/** Best effort: a Telegram failure never fails the application. */
+/** Best effort: a Telegram failure never fails the sign-up. */
 async function notifyOwner(text: string) {
   const token = env.telegramBotToken;
   if (!token) return;

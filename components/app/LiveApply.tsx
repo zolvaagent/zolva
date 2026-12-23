@@ -16,8 +16,8 @@ const VENUES: { value: Venue; label: string }[] = [
 ];
 
 /**
- * The real money application (lib/live/applications.ts). Shown instead of the real money steps
- * until the owner approves the wallet; `application` is the wallet's current status.
+ * The real money sign-up (lib/live/applications.ts). Shown instead of the real money steps until the
+ * wallet has filled it in; sending it switches real money on at once.
  */
 export function LiveApply({ application, defaultVenue = "spot", onApplied }: { application: "none" | "pending" | "approved" | "rejected"; defaultVenue?: Venue; onApplied: () => void }) {
   const countries = useMemo(() => {
@@ -26,19 +26,12 @@ export function LiveApply({ application, defaultVenue = "spot", onApplied }: { a
       .map((code) => ({ code, name: names?.of(code) ?? code }))
       .sort((a, b) => a.name.localeCompare(b.name));
   }, []);
-  const [form, setForm] = useState({ residence: "", venue: defaultVenue, capitalUsd: "100", contact: "", note: "", notUsPerson: false, riskAccepted: false, termsAccepted: false });
+  const [form, setForm] = useState({ residence: "", venue: defaultVenue, capitalUsd: "100", contact: "", notUsPerson: false, riskAccepted: false, termsAccepted: false });
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  if (application === "pending") {
-    return (
-      <p className="live-apply__status">
-        <strong>Application received.</strong> We check every wallet by hand and switch real money on for it, usually within a day. This page shows the next steps once it is on.
-      </p>
-    );
-  }
   if (application === "rejected") {
-    return <p className="live-apply__status">Your application was not approved. Contact us on X (@zolva_agent) if you think that is wrong. Paper trading stays open.</p>;
+    return <p className="live-apply__status">Real money is blocked for this wallet. Contact us on X (@zolva_agent) if you think that is wrong. Paper trading stays open.</p>;
   }
 
   const set = <K extends keyof typeof form>(key: K, value: (typeof form)[K]) => setForm((current) => ({ ...current, [key]: value }));
@@ -53,10 +46,10 @@ export function LiveApply({ application, defaultVenue = "spot", onApplied }: { a
         body: JSON.stringify({ step: "apply", ...form, capitalUsd: Number(form.capitalUsd) }),
       });
       const body = (await response.json().catch(() => ({}))) as { error?: string };
-      if (!response.ok) throw new Error(body.error ?? "Sending the application failed. Please try again.");
+      if (!response.ok) throw new Error(body.error ?? "Turning on real money failed. Please try again.");
       onApplied();
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Sending the application failed. Please try again.");
+      setError(cause instanceof Error ? cause.message : "Turning on real money failed. Please try again.");
     } finally {
       setBusy(false);
     }
@@ -71,7 +64,7 @@ export function LiveApply({ application, defaultVenue = "spot", onApplied }: { a
       }}
     >
       <p>
-        <strong>Real money is open to everyone on Zolva.</strong> Apply once for your wallet and we switch it on, usually within a day.
+        <strong>Real money is open to everyone on Zolva.</strong> Fill this in once and it is on for your wallet right away.
       </p>
       <label className="live-apply__field">
         <span>Country you live in</span>
@@ -104,12 +97,6 @@ export function LiveApply({ application, defaultVenue = "spot", onApplied }: { a
         </span>
         <input className="input" maxLength={100} value={form.contact} onChange={(event) => set("contact", event.target.value)} />
       </label>
-      <label className="live-apply__field">
-        <span>
-          Anything we should know <span className="muted">(optional)</span>
-        </span>
-        <textarea className="input" maxLength={500} rows={2} value={form.note} onChange={(event) => set("note", event.target.value)} />
-      </label>
       <label className="check">
         <input type="checkbox" checked={form.notUsPerson} onChange={(event) => set("notUsPerson", event.target.checked)} />
         <span>I am not a US person, and I do not live in a country where Zolva&apos;s real money trading is not offered.</span>
@@ -126,7 +113,7 @@ export function LiveApply({ application, defaultVenue = "spot", onApplied }: { a
       </label>
       {error && <p className="field-error">{error}</p>}
       <button className="button button--primary" type="submit" disabled={busy || !form.residence || !form.notUsPerson || !form.riskAccepted || !form.termsAccepted}>
-        {busy ? "Sending…" : "Apply for real money"}
+        {busy ? "Turning on…" : "Turn on real money"}
       </button>
     </form>
   );

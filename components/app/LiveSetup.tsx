@@ -13,7 +13,7 @@ import { ravnFundingUrl } from "@/lib/live/ravn";
 /** What /api/live/setup returns (lib/live/onboard.ts LiveStatus). */
 export type LiveStatusView = {
   enabled: boolean;
-  /** The wallet's real money application; the steps below only show once it is approved. */
+  /** The wallet's real money sign-up; the steps below only show once it is approved. */
   application: "none" | "pending" | "approved" | "rejected";
   usdg: number;
   eth: number;

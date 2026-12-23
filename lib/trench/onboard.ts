@@ -74,9 +74,9 @@ async function ethUsd(chain: PublicClient): Promise<number> {
 export async function createAgent(db: SupabaseClient, owner: string, input: { name: unknown; preset: unknown; rules?: unknown; callouts: unknown; riskAccepted: unknown }): Promise<string> {
   const settings = await loadSettings(db);
   if (!mayCreateTrenchAgent(settings, owner)) throw new TrenchError("Trench agents are not open yet.");
-  // Real money by application (2026-12-10): the test wallets skip it, everyone else needs an approved one.
+  // The test wallets skip the real money sign-up, everyone else fills it in first.
   if (!isTrenchTestOwner(settings, owner) && !(await isLiveApproved(db, owner))) {
-    throw new TrenchError("Trench agents trade real money, which needs an approved application first. Apply on this page.");
+    throw new TrenchError("Trench agents trade real money, so turn on real money for your wallet first, on this page.");
   }
   const name = typeof input.name === "string" ? input.name.trim() : "";
   if (name.length < 1 || name.length > 40) throw new TrenchError("Give the agent a name of up to 40 characters.");

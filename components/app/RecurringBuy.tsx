@@ -88,7 +88,7 @@ export function RecurringBuy({ tokens, head }: { tokens: RecurringToken[]; head:
       : !status.open
         ? { label: "Real money is paused right now", disabled: true }
         : status.application !== "approved"
-          ? { label: status.application === "pending" ? "Application received" : "Apply for real money above", disabled: true }
+          ? { label: "Turn on real money above", disabled: true }
           : status.hasActiveLiveAgent
           ? { label: "You already run a real money agent", disabled: true }
           : !status.enabled

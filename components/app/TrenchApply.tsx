@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 
 import { LiveApply } from "@/components/app/LiveApply";
 
-/** The real money application on the new trench agent page; a refresh shows the next step. */
+/** The real money sign-up on the new trench agent page; a refresh shows the next step. */
 export function TrenchApply({ application }: { application: "none" | "pending" | "approved" | "rejected" }) {
   const router = useRouter();
   return (

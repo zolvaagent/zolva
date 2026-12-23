@@ -22,13 +22,13 @@ import { livePolicyRules, USDG } from "@/lib/live/contracts";
  * The database then accepts a live agent for the wallet (live_agent_guard), and the
  * hourly runner trades it under the global limits in live_settings.
  *
- * Since 2026-12-10 the wallet needs an approved real money application first
- * (lib/live/applications.ts): prepare and confirm refuse it until the owner approves.
+ * The wallet has to finish the real money sign-up first (lib/live/applications.ts): prepare and
+ * confirm refuse it until then, and refuse a wallet the owner blocked.
  */
 
 export class LiveOnboardError extends Error {}
 
-const NOT_APPROVED = "Real money needs an approved application first. Apply above; we switch it on for your wallet.";
+const NOT_APPROVED = "Turn on real money for your wallet first, with the form above.";
 
 type Signer = { signerId: string; privy: PrivyClient };
 
@@ -80,7 +80,7 @@ export async function confirmLiveWallet(db: SupabaseClient, owner: string, polic
   if (!granted) throw new LiveOnboardError("Zolva's signer is not on your wallet yet. Approve it in the Privy window, then try again.");
   const { error } = await db
     .from("live_wallets")
-    .upsert({ address: owner, privy_wallet_id: wallet.id, policy_id: policyId, note: "approved application" }, { onConflict: "address" });
+    .upsert({ address: owner, privy_wallet_id: wallet.id, policy_id: policyId, note: "self-serve" }, { onConflict: "address" });
   if (error) throw new Error(`Allowlisting failed: ${error.message}`);
 }
 
@@ -90,7 +90,7 @@ export type LiveStatus = {
   /** USDG in the wallet (token units) and ETH for gas (ether). */
   usdg: number;
   eth: number;
-  /** The wallet's real money application: only "approved" may set up the signer and launch. */
+  /** The wallet's real money sign-up: only "approved" may set up the signer and launch. */
   application: ApplicationStatus;
   /** Limits from live_settings (spot cap: max_spot_capital_usd). */
   maxCapitalUsd: number;
@@ -113,7 +113,7 @@ export async function liveStatus(db: SupabaseClient, chain: PublicClient, owner:
   ]);
   if (settings.error) throw new Error(`Loading live settings failed: ${settings.error.message}`);
   return {
-    // Allowlisted and approved: a wallet allowlisted before applications existed still has to apply.
+    // Allowlisted and approved: a wallet allowlisted before the sign-up form existed still has to fill it in.
     enabled: Boolean(listed.data) && application === "approved",
     application,
     usdg: Number(usdgRaw) / 1e6,

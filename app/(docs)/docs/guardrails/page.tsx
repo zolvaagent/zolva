@@ -53,7 +53,7 @@ export default function Guardrails() {
       </p>
       <ul>
         <li>
-          <strong>Capped.</strong> Currently at most $100 of capital per agent and $300 of trading a day, and one real money agent at a time.
+          <strong>Capped.</strong> Currently at most $100 of capital per agent and $2,000 of trading a day per wallet, and one real money agent at a time.
         </li>
         <li>
           <strong>Narrow permission.</strong> You add Zolva as a signer under a policy made for your wallet: it may only approve the Uniswap router and swap between USDG and listed markets, with the
