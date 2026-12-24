@@ -38,6 +38,14 @@ const commit = (hash: string) => ({
 
 export const DEVLOG: DevlogEntry[] = [
   {
+    id: "2026-12-23-real-money-open",
+    date: "2026-12-23",
+    area: "Real money",
+    title: "Real money is open without an application",
+    body: "Until now we checked each wallet by hand before real money switched on. Now you fill in one form (the country you live in, not a US person, the terms and the risks) and it is on for your wallet right away. Nothing trades yet at that point: you still allow the signer, fund the wallet and launch an agent yourself, and the dashboard shows a Finish setup banner until you do. The limits did not change: one real money agent at a time, $100 of capital per agent and $2,000 of trading a day per wallet. The Terms and docs said $300 a day, which was out of date, and now state the real limit. They also list every country where real money is closed. You can lose some or all of what you put in.",
+    sources: [commit("f475fca"), commit("f38f9a1"), { label: "Studio", href: "https://zolvaagent.app/studio?mode=live" }, { label: "Terms", href: "https://zolvaagent.app/terms" }],
+  },
+  {
     id: "2026-12-22-fund-from-btc-or-sol",
     date: "2026-12-22",
     area: "Real money",
