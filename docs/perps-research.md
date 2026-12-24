@@ -1262,3 +1262,47 @@ with an exit.
   are unseen for this comparison and carry the verdict, but they cover the same years and move together, so they
   test the coins and not the period.
 - Owner's goal, judged apart: at least 2 full or partial closes a week on the 6 markets.
+
+### Result (2026-12-24): NO-GO, keep the 1200 h trend without a take profit
+Vol targets frozen on the 6 markets at a 20% worst drop (2020-10-15 to 2026-12-24). Cells are yearly return / worst drop
+(return per point of drop); closes a week are full + partial, summed over the 6 markets.
+| Variant (vol target) | 6 markets | At 2x costs | 13 unseen coins | Half a | Half b | Closes a week |
+|---|---|---|---|---|---|---|
+| **1200 h, no exit (20.3%), base** | +46.2% / 20% (2.31) | +44.1% | +24.6% / 16.3% (**1.52**) | (**1.87**) | (1.31) | 3.1 |
+| **1200 h, TP half (31.0%), candidate** | **+56.4%** / 20% (2.82) | +53.0% | +31.1% / 21.8% (1.43) | (1.64) | (**1.49**) | 3.1 + 0.5 |
+| 1200 h, trail 20% (27.8%) | +53.6% / 20% (2.68) | +50.7% | +19.7% / 23.5% (0.84) | (1.49) | (1.04) | 3.0 |
+| 600 h, no exit (20.6%) | +44.6% / 20% (2.23) | +41.7% | +20.1% / 26.2% (0.77) | (1.47) | (1.34) | 4.6 |
+| 600 h, TP half (23.4%) | +40.9% / 20% (2.04) | +37.7% | +20.4% / 24.8% (0.82) | (1.39) | (1.33) | 4.6 + 0.6 |
+| 600 h, trail 20% (20.9%) | +42.4% / 20% (2.12) | +39.6% | +13.7% / 28.1% (0.49) | (1.26) | (0.92) | 4.5 |
+| 400 h, no exit (20.5%) | +43.5% / 20% (2.17) | +40.0% | +22.2% / 20.5% (1.08) | (1.54) | (1.36) | 5.7 |
+| 400 h, TP half (21.8%) | +37.0% / 20% (1.85) | +33.5% | +23.1% / 20.0% (1.15) | (1.52) | (1.34) | 5.7 + 0.6 |
+| 400 h, trail 20% (20.5%) | +42.6% / 20% (2.13) | +39.1% | +20.2% / 21.7% (0.93) | (1.53) | (1.23) | 5.6 |
+
+| Variant, 6 markets | Closes in profit | Green weeks | Median hold | Last 2 y: yearly / drop | Last 1 y: yearly / drop |
+|---|---|---|---|---|---|
+| 1200 h, no exit | 29% | 51% | 3.1 d | +47% / 13% | +78% / 12% |
+| 1200 h, TP half | 30% | 52% | 3.1 d | +61% / 16% | +105% / 15% |
+| 1200 h, trail 20% | 29% | 47% | 3.0 d | +51% / 16% | +108% / 14% |
+| 600 h, no exit | 27% | 49% | 2.8 d | +39% / 15% | +85% / 12% |
+| 600 h, TP half | 28% | 51% | 2.8 d | +37% / 15% | +86% / 12% |
+| 600 h, trail 20% | 28% | 48% | 2.7 d | +36% / 15% | +87% / 12% |
+| 400 h, no exit | 28% | 49% | 2.5 d | +36% / 16% | +83% / 13% |
+| 400 h, TP half | 28% | 50% | 2.5 d | +33% / 16% | +76% / 13% |
+| 400 h, trail 20% | 28% | 48% | 2.4 d | +33% / 16% | +83% / 13% |
+- **The equal-drop question was right.** On the 6 markets the 1200 h trend with a half take profit makes 1.22x the base's
+  return at the same drop. The 2026-12-08 table hid that.
+- **It does not hold on other coins.** On the 13 unseen coins and on half a it makes less per point of drop than the base;
+  only half b agrees. That fails rule 2. The lead on the 6 markets also has no support from the other measures: Sharpe
+  1.67 against 1.69, and it beats the base in 59% of bootstrap draws (50% is a coin toss). The likely
+  reason: the take profit softened the one worst drop on these markets, which allowed larger positions (vol target 31%
+  instead of 20%).
+- **The requested mix, 400 h with a half take profit, is the weakest on the 6 markets** (+37.0%). Without an
+  exit, a faster trend returns less in every set (per point of drop it is level with the base only on half b), and a take profit on top of it lowers the return on the 6 markets again.
+- **Faster does not feel better either:** closes go from 3.1 to 5.7 a week, but still about 70% of them lose, green
+  weeks stay at half, and the holding time only goes from 3.1 to 2.5 days.
+- **Owner's goal of 2 or more closes a week:** met by every variant, the base included (3.1 on average, 2.6 in the last
+  year). What the base lacks is closes in profit, and no variant here changes that.
+- Weight: the 13 coins decide, since the variants were picked after seeing the 6 markets. They miss narrowly for the
+  candidate (1.43 against 1.52), so this says "no proof it is better", not "proven worse". The last 1 and 2 years favour
+  the candidate in return, but with a larger vol target and a larger drop in the same window.
+- Funding for December 2026 is not published yet, so the last 3 weeks run without it (all variants alike).
