@@ -41,6 +41,8 @@
     "lighter:deploy": "node scripts/fetch-lighter-signer.mjs && wrangler deploy -c workers/lighter/wrangler.jsonc",
     "lighter:register": "node scripts/lighter-register-key.mjs",
     "telegram:webhook": "node scripts/telegram-webhook.mjs",
+    "wrapped:freeze": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/wrapped-2026.mts",
+    "wrapped:card": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/wrapped-card.mjs",
     "release:notes": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/release-notes.mts"
   },
   "dependencies": {
