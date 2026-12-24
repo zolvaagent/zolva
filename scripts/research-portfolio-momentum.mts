@@ -63,6 +63,34 @@
  * rule (4 of 6 years up, worst drop under 30%, positive test, positive at 2x costs), beats Vol Trend alone at the
  * same vol target on yearly compound / worst drop over all years, and does both again on each half of the 19-coin
  * universe (HALF=a and HALF=b; not used for the choice).
+ *
+ * MODE=equaldrop (2026-12-24, owner via the Lighter session: the live agent is too slow and has no take profit; they
+ * want several trades a week, some of them closed). Fixed before the first run.
+ * The 2026-12-08 study (MODE=exits) compared yearly return and drop one at a time, never at the same drop, and never
+ * combined a faster trend with an exit. This mode does both.
+ * Grid: trend SMA 1200 / 600 / 400 h x exit {none, take profit +25% on half, trailing stop 20%}, all with the "reset"
+ *   re-entry = 9 variants (base = 1200 h, no exit). Five of them were already seen on 2026-12-08 on these 6 markets;
+ *   the four combinations are new. With the 21 variants of that study: 25 different variants tried in total.
+ * Sleeve, costs, funding and stop as in MODE=exits; L+S, equal weight, portfolio 2x (the live hard cap, never raised).
+ * Equal drop: per variant, the vol target is raised in 0.5 point steps from 5% to 100% and the last one before the
+ *   worst drop (hourly, 2020-10-15 to now, on the 6 Lighter markets) first exceeds 20% is used, refined to 0.01 point.
+ *   The sleeve cap (size 1x) stays on; the share of in-position hours at the cap is printed, since scaling stops
+ *   there. A variant that never reaches 20% keeps the 100% target.
+ * Candidate: the one variant with the highest yearly return at that 20% drop on the 6 Lighter markets. Only this one
+ *   can pass; the others are printed for information.
+ * GO for a paper agent only if the candidate is not the base and, with its vol target frozen from the 6 markets:
+ *   1. 6 markets: yearly return at least 1.10x the base's at the same 20% drop (a smaller lead is noise from one
+ *      worst drop), and still above the base's at 2x costs; positive in 4 of 6 years, 2024+ positive.
+ *   2. Holdout, on each of half a, half b and the 13 coins that are not on the 6 markets (NEW=1): worst drop under
+ *      30%, positive at 2x costs, and yearly return per point of worst drop above the base's (base at its own frozen
+ *      target). The halves contain the 6 markets (3 each), so the 13 coins are the only unseen data.
+ *   Everything else is NO-GO.
+ * For information: Sharpe (daily), a paired bootstrap (30 day blocks, 1,000 draws, fixed seed) of how often the variant
+ *   has more return per point of drop than the base, and per variant: closes a week (full and partial apart, over all
+ *   coins of the set; daily resizes counted apart), share of full closes in profit (whole trade, after costs and
+ *   funding), green weeks (Monday to Sunday UTC), median holding time of full closes, and the last 2 and 1 years.
+ * Owner's goal is judged apart from GO: "several trades a week, some closed" = at least 2 full or partial closes a
+ *   week on the 6 markets.
  */
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -74,7 +102,7 @@ import { binanceCloses, HOUR_MS } from "./binance-history.mts";
 const ALL = ["BTC", "ETH", "SOL", "XRP", "NEAR", "ZEC", "ADA", "DOGE", "LINK", "AVAX", "DOT", "LTC", "BCH", "ATOM", "TRX", "UNI", "LUNA", "FTT", "SRM"];
 const HALVES: Record<string, string[]> = { a: ALL.filter((_, i) => i % 2 === 0), b: ALL.filter((_, i) => i % 2 === 1) };
 // Check only (added after the first run): LIST=BTC,ETH,... runs the portfolio on a chosen subset.
-const COINS = process.env.LIST ? process.env.LIST.split(",") : process.env.HALF ? HALVES[process.env.HALF] : ALL;
+const COINS = process.env.NEW ? ALL.slice(6) : process.env.LIST ? process.env.LIST.split(",") : process.env.HALF ? HALVES[process.env.HALF] : ALL;
 const START = Date.UTC(2020, 9, 15);
 const TRAIN_END = Date.UTC(2024, 0, 1);
 const YEARS = [2021, 2022, 2023, 2024, 2025, 2026];
@@ -171,8 +199,12 @@ function volTrendReturns(c: Coin, shorts: boolean, cost: number): Float64Array {
 
 type ExitOpts = { sma: number; tp: { level: number; share: number } | null; trail: number | null; reentry: "reset" | "dip"; target: number };
 
+/** One sleeve's trades: full closes, partial closes (hour index) and daily resizes; hours in position and at the cap. */
+type SleeveLog = { closes: { at: number; held: number; pnl: number }[]; partials: number[]; resizes: number[]; inHours: number; capHours: number; openPnl: number };
+const newLog = (): SleeveLog => ({ closes: [], partials: [], resizes: [], inHours: 0, capHours: 0, openPnl: 0 });
+
 /** The P1 L+S sleeve with an optional take profit / trailing stop / faster trend / re-entry (MODE=exits). */
-function volTrendX(c: Coin, o: ExitOpts, cost: number, entries?: Uint32Array): Float64Array {
+function volTrendX(c: Coin, o: ExitOpts, cost: number, entries?: Uint32Array, log?: SleeveLog): Float64Array {
   const n = c.close.length;
   const out = new Float64Array(n);
   const sma = mean(c.close, o.sma);
@@ -184,14 +216,23 @@ function volTrendX(c: Coin, o: ExitOpts, cost: number, entries?: Uint32Array): F
   let side = 0, size = 0, entry = 0, best = 0, mult = 1, tpDone = false;
   let blocked = 0; // side that may not re-enter until reset or dip
   let extreme = 0; // best close on the blocked side since the exit
+  let opened = 0, pnl = 0; // the open trade, for the log only
   for (let i = 1; i < n; i++) {
     if (!c.live[i] || !c.live[i - 1]) {
-      if (side !== 0 && c.live[i - 1] && !c.live[i]) out[i] = -size * cost;
+      if (side !== 0 && c.live[i - 1] && !c.live[i]) {
+        out[i] = -size * cost;
+        log?.closes.push({ at: i, held: i - opened, pnl: pnl - size * cost });
+        pnl = 0;
+      }
       side = 0; size = 0; blocked = 0;
       continue;
     }
     const price = c.close[i];
     out[i] = side * size * (price / c.close[i - 1] - 1) - (side !== 0 ? side * size * c.fund[i] : 0);
+    if (side !== 0) {
+      pnl += out[i];
+      if (log) { log.inHours++; if (size >= 1) log.capHours++; }
+    }
     const vol = Math.sqrt(Math.max(0, m2[i] - m1[i] * m1[i]) * 8760);
     if (!Number.isFinite(sma[i]) || !(vol > 0)) continue;
     const wanted = Math.min(1, o.target / vol);
@@ -199,6 +240,8 @@ function volTrendX(c: Coin, o: ExitOpts, cost: number, entries?: Uint32Array): F
     const down = price < sma[i] * 0.97;
     const close = (reason: "regime" | "managed") => {
       out[i] -= size * cost;
+      log?.closes.push({ at: i, held: i - opened, pnl: pnl - size * cost });
+      pnl = 0;
       if (reason === "managed") { blocked = side; extreme = price; }
       side = 0; size = 0;
     };
@@ -210,7 +253,7 @@ function volTrendX(c: Coin, o: ExitOpts, cost: number, entries?: Uint32Array): F
       else if (o.trail !== null && side * (price / best - 1) <= -o.trail) close("managed");
       else if (o.tp && !tpDone && gain >= o.tp.level) {
         if (o.tp.share >= 1) close("managed");
-        else { out[i] -= size * o.tp.share * cost; size *= 1 - o.tp.share; mult = 1 - o.tp.share; tpDone = true; }
+        else { out[i] -= size * o.tp.share * cost; pnl -= size * o.tp.share * cost; log?.partials.push(i); size *= 1 - o.tp.share; mult = 1 - o.tp.share; tpDone = true; }
       }
     }
     // A blocked side clears on a reset (price back through the SMA) or, in dip mode, on a 10% pullback.
@@ -221,6 +264,7 @@ function volTrendX(c: Coin, o: ExitOpts, cost: number, entries?: Uint32Array): F
         if (o.reentry === "dip" && blocked * (price / extreme - 1) <= -0.1 && (blocked === 1 ? price > sma[i] : price < sma[i] && f7[i] >= 0)) {
           out[i] -= wanted * cost;
           side = blocked; size = wanted; entry = price; best = price; mult = 1; tpDone = false; blocked = 0;
+          opened = i; pnl = -wanted * cost;
           if (entries) entries[i]++;
           continue;
         }
@@ -233,13 +277,17 @@ function volTrendX(c: Coin, o: ExitOpts, cost: number, entries?: Uint32Array): F
       if (target !== 0) {
         out[i] -= wanted * cost;
         side = target; size = wanted; entry = price; best = price; mult = 1; tpDone = false;
+        opened = i; pnl = -wanted * cost;
         if (entries) entries[i]++;
       }
     } else if (i % 24 === 0 && Math.abs(size - wanted * mult) > 0.25 * wanted * mult) {
       out[i] -= Math.abs(size - wanted * mult) * cost;
+      pnl -= Math.abs(size - wanted * mult) * cost;
+      log?.resizes.push(i);
       size = wanted * mult;
     }
   }
+  if (log) log.openPnl = pnl;
   return out;
 }
 
@@ -548,6 +596,115 @@ async function main() {
       const pick = rows[0];
       const ok = passesRule(pick.s, pick.s2) && ratio(pick.s) > ratio(vt);
       console.log(`  CHOSEN (best training ratio): ${pick.name} -> ${ok ? "passes and beats Vol Trend per point of drop; check both halves" : "NO-GO (fails the rule or does not beat Vol Trend per point of drop)"}`);
+    }
+    return;
+  }
+  if (process.env.MODE === "equaldrop") {
+    const DROP = 0.2;
+    const LIGHTER = ["BTC", "ETH", "SOL", "XRP", "NEAR", "ZEC"].map((name) => allData.get(name)!);
+    const first = hours.findIndex((h) => h >= START);
+    const end = hours.length;
+    const book = (set: Coin[], o: ExitOpts, cost: number, logs?: SleeveLog[]) => {
+      const sleeves = set.map((c, j) => volTrendX(c, o, cost, undefined, logs?.[j]));
+      const out = new Float64Array(end);
+      for (let i = 0; i < end; i++) {
+        let sum = 0, count = 0;
+        for (let j = 0; j < set.length; j++) if (set[j].live[i]) { sum += sleeves[j][i]; count++; }
+        out[i] = count ? sum / count : 0;
+      }
+      // Self-check: the logged trades must add up to the sleeve's own return.
+      logs?.forEach((l, j) => {
+        const gap = Math.abs(l.closes.reduce((a, t) => a + t.pnl, 0) + l.openPnl - sleeves[j].reduce((a, v) => a + v, 0));
+        if (gap > 1e-6) throw new Error(`trade log does not match the sleeve return (${gap})`);
+      });
+      return out;
+    };
+    const dropOf = (hourly: Float64Array) => {
+      let e = 1, peak = 1, worst = 0;
+      for (let i = first; i < end; i++) { e *= 1 + 2 * hourly[i]; if (e > peak) peak = e; else if (1 - e / peak > worst) worst = 1 - e / peak; }
+      return worst;
+    };
+    type V = { name: string; o: Omit<ExitOpts, "target"> };
+    const variants: V[] = [];
+    for (const sma of [1200, 600, 400]) {
+      variants.push({ name: `${sma}h, no exit`, o: { sma, tp: null, trail: null, reentry: "reset" } });
+      variants.push({ name: `${sma}h, TP +25% half`, o: { sma, tp: { level: 0.25, share: 0.5 }, trail: null, reentry: "reset" } });
+      variants.push({ name: `${sma}h, trail 20%`, o: { sma, tp: null, trail: 0.2, reentry: "reset" } });
+    }
+    const targetFor = (set: Coin[], v: V) => {
+      const at = (target: number) => dropOf(book(set, { ...v.o, target }, COST));
+      let ok = 0.05;
+      for (let k = 11; k <= 200; k++) {
+        if (at(k / 200) <= DROP) { ok = k / 200; continue; }
+        let lo = ok, hi = k / 200;
+        while (hi - lo > 0.0001) { const mid = (lo + hi) / 2; if (at(mid) <= DROP) lo = mid; else hi = mid; }
+        return lo;
+      }
+      return ok;
+    };
+    // Daily portfolio returns, for the Sharpe and the bootstrap.
+    const daily = (hourly: Float64Array) => {
+      const days: number[] = [];
+      for (let i = first; i + 24 <= end; i += 24) { let e = 1; for (let k = i; k < i + 24; k++) e *= 1 + 2 * hourly[k]; days.push(e - 1); }
+      return days;
+    };
+    const perDrop = (days: number[], order: Int32Array) => {
+      let e = 1, peak = 1, worst = 0;
+      for (const d of order) { e *= 1 + days[d]; peak = Math.max(peak, e); worst = Math.max(worst, 1 - e / peak); }
+      return (Math.pow(e, 365 / order.length) - 1) / worst;
+    };
+    const winShare = (a: number[], b: number[]) => {
+      let seed = 20261224;
+      const random = () => { seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0; return seed / 4294967296; };
+      let wins = 0;
+      const order = new Int32Array(a.length);
+      for (let draw = 0; draw < 1000; draw++) {
+        for (let k = 0; k < order.length; ) { const from = Math.floor(random() * a.length); for (let j = 0; j < 30 && k < order.length; j++) order[k++] = (from + j) % a.length; }
+        if (perDrop(a, order) > perDrop(b, order)) wins++;
+      }
+      return wins / 1000;
+    };
+    const windowOf = (hourly: Float64Array, logs: SleeveLog[], from: number) => {
+      let e = 1, peak = 1, drop = 0;
+      const weeks = new Map<number, number>();
+      for (let i = from; i < end; i++) {
+        e *= 1 + 2 * hourly[i]; peak = Math.max(peak, e); drop = Math.max(drop, 1 - e / peak);
+        const week = Math.floor((hours[i] - Date.UTC(2020, 0, 6)) / (168 * HOUR_MS)); // 2020-01-06 is a Monday
+        weeks.set(week, (weeks.get(week) ?? 1) * (1 + 2 * hourly[i]));
+      }
+      const span = (end - from) / 168;
+      const closes = logs.flatMap((l) => l.closes.filter((t) => t.at >= from));
+      const held = closes.map((t) => t.held).sort((a, b) => a - b);
+      const count = (pick: (l: SleeveLog) => number[]) => logs.reduce((a, l) => a + pick(l).filter((i) => i >= from).length, 0) / span;
+      return {
+        yearly: Math.pow(e, 8760 / (end - from)) - 1, drop, closes: closes.length / span, partials: count((l) => l.partials), resizes: count((l) => l.resizes),
+        won: closes.filter((t) => t.pnl > 0).length / closes.length, green: [...weeks.values()].filter((v) => v > 1).length / weeks.size, heldDays: held[Math.floor(held.length / 2)] / 24,
+      };
+    };
+    const activity = (w: ReturnType<typeof windowOf>) => `closes/wk ${w.closes.toFixed(2)} + ${w.partials.toFixed(2)} partial (resizes ${w.resizes.toFixed(1)})  won ${pct(w.won)}  green weeks ${pct(w.green)}  median hold ${w.heldDays.toFixed(1)} d`;
+    const isLighter = COINS.join() === "BTC,ETH,SOL,XRP,NEAR,ZEC";
+    console.log("Vol targets frozen on the 6 Lighter markets at a 20% worst drop:");
+    let base: { days: number[]; s: Stats; s2: Stats } | null = null;
+    for (const v of variants) {
+      const target = targetFor(LIGHTER, v);
+      const logs = data.map(() => newLog());
+      const out = book(data, { ...v.o, target }, COST, logs);
+      const s = leveraged(out, 2, hours);
+      const s2 = leveraged(book(data, { ...v.o, target }, COST * 2), 2, hours);
+      const days = daily(out);
+      base ??= { days, s, s2 };
+      const avg = days.reduce((a, d) => a + d, 0) / days.length;
+      const sharpe = (avg / Math.sqrt(days.reduce((a, d) => a + (d - avg) ** 2, 0) / days.length)) * Math.sqrt(365);
+      const cap = logs.reduce((a, l) => a + l.capHours, 0) / logs.reduce((a, l) => a + l.inHours, 0);
+      const four = s.years.filter((y) => y > 0).length >= 4;
+      const checks = isLighter
+        ? { "1.10x base": s.cagr >= 1.1 * base.s.cagr, "2x costs above base": s2.cagr > base.s2.cagr, "4 of 6 years": four, "2024+": s.testRet > 0 }
+        : { "drop < 30%": s.drop < 0.3, "2x costs positive": s2.total > 0, "return/drop above base": s.cagr / s.drop > base.s.cagr / base.s.drop };
+      console.log(`\n${v.name}: vol target ${(target * 100).toFixed(1)}%, at cap ${pct(cap)} of hours`);
+      console.log(`  years ${s.years.map(pct).join("")}  yearly ${(s.cagr * 100).toFixed(1)}%  drop ${(s.drop * 100).toFixed(1)}%  per point ${(s.cagr / s.drop).toFixed(2)}  2024+ ${pct(s.testRet)}  2x costs ${(s2.cagr * 100).toFixed(1)}%  Sharpe ${sharpe.toFixed(2)}  beats base in ${pct(winShare(days, base.days))} of draws`);
+      console.log(`  ${activity(windowOf(out, logs, first))}`);
+      for (const years of [2, 1]) { const w = windowOf(out, logs, end - years * 8760); console.log(`  last ${years} y: yearly ${(w.yearly * 100).toFixed(1)}%  drop ${(w.drop * 100).toFixed(1)}%  ${activity(w)}`); }
+      console.log(`  checks: ${Object.entries(checks).map(([k, ok]) => `${k} ${ok ? "yes" : "NO"}`).join(", ")}`);
     }
     return;
   }

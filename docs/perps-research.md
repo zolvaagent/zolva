@@ -1243,3 +1243,22 @@ Chosen N 3, 2R, with-trend, portfolio 2x (per yr / drop; years 2021-2026; trades
   plain dip long (-84% on 2020-2026, section above).
 - Fragile to N: only N 3 is positive over training; N 6 and 12 lose. A paper agent should be read as a test of
   whether this edge is real, not as a better agent.
+
+## Vol Trend: faster trend with a take profit or trail, at equal drop (pre-registered 2026-12-24, before the first run)
+Owner via the Lighter session: the live agent is too slow and has no take profit; they want several trades a week, some
+of them closed. `MODE=equaldrop` in scripts/research-portfolio-momentum.mts, rules fixed in its header. It closes two
+gaps of the 2026-12-08 study: variants were never compared at the same drop, and a faster trend was never combined
+with an exit.
+- Grid: SMA 1200 / 600 / 400 h x {no exit, TP +25% on half, trail 20%} = 9 (base = 1200 h, no exit). Five were already
+  seen on these markets; with the 21 variants of 2026-12-08 this makes 25 tried in total.
+- L+S, portfolio 2x (never raised), real funding, 0.05% a fill. Each variant's vol target is set so its worst drop on the
+  6 Lighter markets is 20%, with the 1x sleeve cap on, then frozen.
+- Candidate: the highest yearly return at that drop on the 6 markets. Only this one can pass.
+- GO (paper agent only) if the candidate is not the base and: (1) on the 6 markets it makes at least 1.10x the base's
+  yearly return, still beats it at 2x costs, 4 of 6 years up, 2024+ positive; (2) with the frozen target, on half a,
+  half b and the 13 other coins: drop under 30%, positive at 2x costs, more yearly return per point of drop than
+  the base.
+- Weight of the holdout: the halves each contain 3 of the 6 markets, so they are only partly unseen. The 13 other coins
+  are unseen for this comparison and carry the verdict, but they cover the same years and move together, so they
+  test the coins and not the period.
+- Owner's goal, judged apart: at least 2 full or partial closes a week on the 6 markets.
