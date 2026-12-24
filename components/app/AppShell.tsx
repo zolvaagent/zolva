@@ -15,7 +15,7 @@ const NAV = [
   { href: "/settings", label: "Settings", icon: "gear-six", tabbar: false },
   { href: "/markets", label: "Markets", icon: "chart-line-up" },
   // Sidebar only: Zolva Terminal v0, read-only perps charts with the agent layer (docs/trading-terminal-plan.md).
-  { href: "/trade", label: "Trade", icon: "chart-line", tabbar: false, badge: "New" },
+  { href: "/trade", label: "Terminal", icon: "chart-line", tabbar: false, badge: "New" },
   { href: "/agents", label: "Agents", icon: "robot" },
   { href: "/studio", label: "Studio", icon: "sliders-horizontal" },
   // Sidebar only: the phone tab bar holds six; on phones Swap is in Settings.

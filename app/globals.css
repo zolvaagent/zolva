@@ -11416,6 +11416,405 @@ li.stats-ranks__row {
   color: var(--color-purple-5);
 }
 
+/* ---------- Landing: Zolva Terminal (Landing.tsx, TerminalMoment.tsx) ----------
+   One real BTC-PERP hour, replayed. Every moving part starts at its own `--at`. */
+.terminal-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--space-300);
+  margin-bottom: var(--space-500);
+}
+
+.terminal-head .section-heading {
+  margin-bottom: 0;
+}
+
+.moment {
+  overflow: hidden;
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-3xl);
+  background: var(--color-surface);
+}
+
+.moment__bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-75) var(--space-200);
+  padding: var(--space-200);
+  border-bottom: 1px solid var(--color-border);
+  font-size: 14px;
+  line-height: 20px;
+  font-variant-numeric: tabular-nums;
+}
+
+.moment__market {
+  font-size: 18px;
+  line-height: 24px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+
+/* Fixed widths: the bar must not shift while the digits run */
+.moment__price {
+  min-width: 68px;
+  font-size: 16px;
+  font-weight: 500;
+}
+
+.moment__clock {
+  min-width: 124px;
+  color: var(--color-text-faint);
+  font-size: 13px;
+}
+
+.moment__split {
+  display: flex;
+  gap: var(--space-200);
+  font-weight: 500;
+}
+
+/* Phones: market, price and replay on one row, then the clock and the split */
+@media (max-width: 899px) {
+  .moment__replay {
+    order: 1;
+  }
+
+  .moment__clock {
+    order: 2;
+  }
+
+  .moment__split {
+    order: 3;
+    margin-left: auto;
+  }
+
+  .moment__unit {
+    display: none;
+  }
+}
+
+.moment__is-long {
+  color: var(--color-gain);
+}
+
+.moment__is-short {
+  color: var(--color-loss);
+}
+
+.moment__replay {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 32px;
+  margin-left: auto;
+  padding: 0 var(--space-100);
+  border: 0;
+  border-radius: var(--radius-full);
+  background: var(--color-tint);
+  color: var(--color-text-muted);
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+  transition: background-color var(--duration-micro) var(--ease-out-expo), color var(--duration-micro) var(--ease-out-expo);
+}
+
+.moment__replay:hover {
+  background: var(--color-tint-strong);
+  color: var(--color-text);
+}
+
+.moment__stage {
+  height: 300px;
+}
+
+.moment__stage svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.moment__grid {
+  stroke: var(--color-border);
+}
+
+.moment__axis {
+  fill: var(--color-text-faint);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+.moment__line {
+  stroke: var(--color-text-ghost);
+  stroke-dasharray: 3 4;
+}
+
+.moment__line-label {
+  fill: var(--color-text-muted);
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.moment__candle line {
+  stroke: currentColor;
+}
+
+.moment__candle rect {
+  fill: currentColor;
+}
+
+.moment__candle--up {
+  color: var(--color-gain);
+}
+
+.moment__candle--down {
+  color: var(--color-loss);
+}
+
+.moment__lead {
+  fill: none;
+  stroke-width: 1.5;
+  stroke-dasharray: 1;
+}
+
+.moment__lead--short {
+  stroke: var(--color-loss);
+}
+
+.moment__lead--long {
+  stroke: var(--color-gain);
+}
+
+.moment__marker,
+.moment__ring {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.moment__marker--short {
+  color: var(--color-loss);
+}
+
+.moment__marker--long {
+  color: var(--color-gain);
+}
+
+.moment__dot {
+  fill: currentColor;
+  stroke: var(--color-surface);
+  stroke-width: 3;
+}
+
+.moment__ring {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  opacity: 0;
+}
+
+.moment__marker text {
+  fill: #ffffff;
+  font-size: 12px;
+  font-weight: 600;
+  text-anchor: middle;
+}
+
+:root[data-theme="dark"] .moment__marker text {
+  fill: var(--color-dark);
+}
+
+/* The agents' own words. Phones: stacked under the chart, so no candle is covered. */
+.moment__notes {
+  border-top: 1px solid var(--color-border);
+}
+
+.moment__note {
+  padding: var(--space-200);
+}
+
+.moment__note + .moment__note {
+  border-top: 1px solid var(--color-border);
+}
+
+.moment__note-top {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-100);
+  font-size: 13px;
+  line-height: 18px;
+}
+
+.moment__note-top b {
+  font-weight: 600;
+}
+
+.moment__note-top span {
+  color: var(--color-text-faint);
+}
+
+.moment__note p {
+  margin-top: var(--space-75);
+  font-size: 15px;
+  line-height: 21px;
+  letter-spacing: -0.01em;
+}
+
+@media (min-width: 900px) {
+  .moment__bar {
+    padding: var(--space-200) var(--space-300);
+  }
+
+  .moment__split {
+    margin-left: auto;
+  }
+
+  .moment__replay {
+    margin-left: 0;
+  }
+
+  /* The notes sit on the chart: the wrapper overlays the stage and lets the pointer through */
+  .moment {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .moment__stage {
+    grid-area: 2 / 1;
+    height: 460px;
+  }
+
+  .moment__notes {
+    position: relative;
+    grid-area: 2 / 1;
+    border-top: 0;
+    pointer-events: none;
+  }
+
+  .moment__note {
+    position: absolute;
+    width: 292px;
+    border: 1px solid var(--color-border-strong);
+    border-radius: var(--radius-2xl);
+    background: var(--color-surface);
+    box-shadow: 0 12px 32px -16px rgba(0, 0, 0, 0.28);
+    pointer-events: auto;
+  }
+
+  .moment__note + .moment__note {
+    border-top: 1px solid var(--color-border-strong);
+  }
+}
+
+/* The replay itself. Without motion the finished chart is simply there. */
+@media (prefers-reduced-motion: no-preference) {
+  .moment__fade,
+  .moment__word {
+    animation: moment-fade 260ms ease-out var(--at) both;
+  }
+
+  .moment__candle {
+    animation: moment-grow 220ms var(--ease-out-expo) var(--at) both;
+  }
+
+  .moment__candle--jump {
+    animation-duration: 700ms;
+    animation-timing-function: cubic-bezier(0.33, 1, 0.68, 1);
+  }
+
+  .moment__marker {
+    animation: moment-pop 420ms var(--ease-spring) var(--at) both;
+  }
+
+  .moment__ring {
+    animation: moment-ring 2.6s ease-out var(--at) infinite;
+  }
+
+  .moment__lead {
+    animation: moment-draw 260ms ease-out var(--at) both;
+  }
+
+  .moment__note {
+    animation: moment-note 420ms var(--ease-out-expo) var(--at) both;
+  }
+
+  /* Waiting below the fold: nothing plays before it can be seen */
+  .moment[data-run="idle"] * {
+    animation-play-state: paused;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .moment__replay {
+    display: none;
+  }
+}
+
+@keyframes moment-fade {
+  from { opacity: 0; }
+}
+
+@keyframes moment-grow {
+  from { opacity: 0; transform: scaleY(0); }
+}
+
+@keyframes moment-pop {
+  from { opacity: 0; transform: scale(0); }
+}
+
+@keyframes moment-ring {
+  from { opacity: 0.7; transform: scale(1); }
+  to { opacity: 0; transform: scale(2.1); }
+}
+
+@keyframes moment-draw {
+  from { stroke-dashoffset: 1; }
+  to { stroke-dashoffset: 0; }
+}
+
+@keyframes moment-note {
+  from { opacity: 0; transform: translateY(10px); }
+}
+
+.terminal-points {
+  display: grid;
+  gap: var(--space-300);
+  margin: var(--space-400) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.terminal-points h3 {
+  font-size: 18px;
+  line-height: 24px;
+  font-weight: 500;
+  letter-spacing: -0.02em;
+}
+
+.terminal-points p {
+  margin-top: var(--space-50);
+  color: var(--color-text-muted);
+  font-size: 15px;
+  line-height: 22px;
+}
+
+.terminal-note {
+  max-width: 52rem;
+  margin-top: var(--space-400);
+  color: var(--color-text-faint);
+  font-size: 13px;
+  line-height: 19px;
+}
+
+@media (min-width: 768px) {
+  .terminal-points {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--space-400);
+  }
+}
+
 /* Trenches landing (Zolva x Rushr, beta): hero card, sections, steps, presets, listed agents. */
 .trench-hero {
   position: relative;

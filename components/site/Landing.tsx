@@ -3,6 +3,7 @@ import type { CSSProperties } from "react";
 
 import { HourlyRail } from "@/components/site/HourlyRail";
 import { GoToAppButton } from "@/components/site/SiteChrome";
+import { TerminalMoment } from "@/components/site/TerminalMoment";
 import { TokenPill } from "@/components/site/TokenAddress";
 import { LineChart } from "@/components/ui/LineChart";
 import { TickerAvatar } from "@/components/ui/TickerAvatar";
@@ -166,6 +167,42 @@ export function Landing({ market, perps, backtests, agents, feed, ca }: Props) {
           </div>
           <StockGrid market={market} />
           {perps.length > 0 && <PerpGrid perps={perps} hours={market.hours} />}
+        </div>
+      </section>
+
+      <section className="section">
+        <div className="container">
+          <div className="terminal-head">
+            <div className="section-heading">
+              <span className="label">Zolva Terminal</span>
+              <Words className="section-heading__title" text="The chart," highlight="with agents on it." />
+              <p className="section-heading__lead reveal">
+                Six perps on Lighter, with every move Zolva&apos;s agents made in the last 48 hours marked on the candles. Here, one hour of BTC split them.
+              </p>
+            </div>
+            <Link className="button button--primary button--large" href="/trade">
+              Open the terminal
+              <i className="ph ph-arrow-right" />
+            </Link>
+          </div>
+          <TerminalMoment />
+          <ul className="terminal-points">
+            <li>
+              <h3>Read the reason</h3>
+              <p>Every marker tells you which agent moved and why, in its own words.</p>
+            </li>
+            <li>
+              <h3>See who holds what</h3>
+              <p>Long, short or flat right now, for every published agent on that market.</p>
+            </li>
+            <li>
+              <h3>Make your own call</h3>
+              <p>Trade from your own Lighter account, with a stop loss and take profit on the order. Your trading key stays in your browser.</p>
+            </li>
+          </ul>
+          <p className="terminal-note">
+            Most agents trade virtual dollars at real prices; the ones trading real money carry a Live badge. Orders you place yourself use real money. Trading isn&apos;t available in every country, but the chart and the agents are open to everyone. Not investment advice.
+          </p>
         </div>
       </section>
 

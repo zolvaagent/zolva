@@ -11,6 +11,7 @@ import { GITHUB_REPO_URL, SOCIAL_LINKS } from "@/lib/social";
 
 const LINKS = [
   { href: "/markets", label: "Markets" },
+  { href: "/trade", label: "Terminal" },
   { href: "/leaderboard", label: "Leaderboard" },
   { href: "/swap", label: "Swap" },
   { href: "/docs", label: "Docs" },

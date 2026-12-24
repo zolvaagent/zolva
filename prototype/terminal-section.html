@@ -1,0 +1,348 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Terminal section · Zolva</title>
+    <meta name="description" content="Prototype: a Zolva Terminal section for the landing page, and Terminal in the navbar." />
+    <meta name="robots" content="noindex" />
+    <!-- Set the theme before paint, same idea as the inline script in app/layout.tsx -->
+    <script>
+      (function () {
+        var saved = null;
+        try { saved = localStorage.getItem("zolva-theme"); } catch (error) {}
+        var dark = saved ? saved === "dark" : window.matchMedia("(prefers-color-scheme: dark)").matches;
+        document.documentElement.setAttribute("data-theme", dark ? "dark" : "light");
+      })();
+    </script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400..600&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@phosphor-icons/web@2.1.1/src/regular/style.css" />
+    <!-- The site's own stylesheet: header, headings, buttons and tokens below are the real ones. -->
+    <link rel="stylesheet" href="../app/globals.css" />
+    <style>
+      /* ---------- Landing: Zolva Terminal section (the only new CSS; moves to globals.css) ---------- */
+
+      .terminal-head {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: flex-end;
+        justify-content: space-between;
+        gap: var(--space-300);
+        margin-bottom: var(--space-500);
+      }
+
+      .terminal-head .section-heading {
+        margin-bottom: 0;
+      }
+
+      .terminal-shot {
+        position: relative;
+        overflow: hidden;
+        border: 1px solid var(--color-border-strong);
+        border-radius: var(--radius-3xl);
+        background: var(--color-surface);
+      }
+
+      .terminal-shot__bar {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: var(--space-75) var(--space-300);
+        padding: var(--space-200) var(--space-300);
+        border-bottom: 1px solid var(--color-border);
+        font-size: 14px;
+        line-height: 20px;
+      }
+
+      .terminal-shot__market {
+        font-size: 18px;
+        line-height: 24px;
+        font-weight: 600;
+        letter-spacing: -0.02em;
+      }
+
+      .terminal-shot__market small {
+        margin-left: var(--space-75);
+        color: var(--color-text-faint);
+        font-size: 13px;
+        font-weight: 400;
+        letter-spacing: 0;
+      }
+
+      /* What agents hold now: three counts and a bar split in the same proportions */
+      .terminal-shot__held {
+        display: flex;
+        align-items: center;
+        gap: var(--space-200);
+        margin-left: auto;
+        color: var(--color-text-muted);
+        font-variant-numeric: tabular-nums;
+      }
+
+      .terminal-shot__held b {
+        font-weight: 500;
+      }
+
+      .is-long { color: var(--color-gain); }
+      .is-short { color: var(--color-loss); }
+
+      .terminal-shot__stage {
+        position: relative;
+        height: 460px;
+      }
+
+      .terminal-shot__stage svg {
+        position: absolute;
+        inset: 0;
+        display: block;
+        width: 100%;
+        height: 100%;
+      }
+
+      .chart-grid { stroke: var(--color-border); }
+      .chart-up { fill: var(--color-gain); stroke: var(--color-gain); }
+      .chart-down { fill: var(--color-loss); stroke: var(--color-loss); }
+      .chart-axis { fill: var(--color-text-faint); font-size: 12px; font-variant-numeric: tabular-nums; }
+      .chart-moment { stroke: var(--color-text-ghost); stroke-dasharray: 3 4; }
+      .chart-moment-label { fill: var(--color-text-muted); font-size: 12px; font-weight: 500; }
+      .chart-lead { fill: none; stroke-width: 1.5; }
+      .chart-lead--long { stroke: var(--color-gain); }
+      .chart-lead--short { stroke: var(--color-loss); }
+      .chart-marker { stroke: var(--color-surface); stroke-width: 3; }
+      .chart-marker--long { fill: var(--color-gain); }
+      .chart-marker--short { fill: var(--color-loss); }
+      .chart-count { fill: #ffffff; font-size: 12px; font-weight: 600; text-anchor: middle; }
+      :root[data-theme="dark"] .chart-count { fill: var(--color-dark); }
+
+      /* The reasons, in the agents' own words */
+      .agent-note {
+        position: absolute;
+        width: 292px;
+        padding: var(--space-200);
+        border: 1px solid var(--color-border-strong);
+        border-radius: var(--radius-2xl);
+        background: var(--color-surface);
+        box-shadow: 0 12px 32px -16px rgba(0, 0, 0, 0.28);
+      }
+
+      .agent-note__top {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: var(--space-100);
+        font-size: 13px;
+        line-height: 18px;
+      }
+
+      .agent-note__top b { font-weight: 600; }
+      .agent-note__top span { color: var(--color-text-faint); }
+
+      .agent-note p {
+        margin-top: var(--space-75);
+        font-size: 15px;
+        line-height: 21px;
+        letter-spacing: -0.01em;
+      }
+
+      .terminal-points {
+        display: grid;
+        gap: var(--space-300);
+        margin: var(--space-400) 0 0;
+        padding: 0;
+        list-style: none;
+      }
+
+      .terminal-points h3 {
+        font-size: 18px;
+        line-height: 24px;
+        font-weight: 500;
+        letter-spacing: -0.02em;
+      }
+
+      .terminal-points p {
+        margin-top: var(--space-50);
+        color: var(--color-text-muted);
+        font-size: 15px;
+        line-height: 22px;
+      }
+
+      .terminal-note {
+        max-width: 52rem;
+        margin-top: var(--space-400);
+        color: var(--color-text-faint);
+        font-size: 13px;
+        line-height: 19px;
+      }
+
+      @media (min-width: 768px) {
+        .terminal-points {
+          grid-template-columns: repeat(3, minmax(0, 1fr));
+          gap: var(--space-400);
+        }
+      }
+
+      /* Phones and small tablets: the notes leave the chart and stack under it */
+      @media (max-width: 899px) {
+        .terminal-shot__stage { height: 300px; }
+        .terminal-shot__bar { padding: var(--space-200); }
+        .terminal-shot__held { margin-left: 0; }
+        .agent-notes { display: grid; border-top: 1px solid var(--color-border); }
+        .agent-note { position: static; width: auto; border: 0; border-radius: 0; box-shadow: none; }
+        .agent-note + .agent-note { border-top: 1px solid var(--color-border); }
+      }
+
+      /* ---------- Prototype only: the font variable next/font sets, neighbours, review bar ---------- */
+      :root { --font-inter: "Inter"; }
+      .neighbour { opacity: 0.35; }
+      .neighbour .section-heading { margin-bottom: 0; }
+      .neighbour.section { padding-block: 72px; }
+      .prototype-banner button { margin-left: 12px; border: 0; background: none; color: inherit; font: inherit; text-decoration: underline; cursor: pointer; }
+    </style>
+  </head>
+  <body>
+    <div class="prototype-banner">
+      Prototype: Terminal in the navbar and on the landing. BTC candles and agent trades are real, read 24 Dec 2026.
+      <button type="button" id="theme-toggle">Switch theme</button>
+    </div>
+
+    <header class="nav is-scrolled">
+      <nav class="container nav__bar" aria-label="Main">
+        <a class="brand" href="#"><img class="brand__mark" src="../public/img/brand/zolva-mark-small.png" alt="" width="28" height="28" />Zolva</a>
+        <ul class="nav__links">
+          <li><a class="nav__link" href="#">Markets</a></li>
+          <li><a class="nav__link" href="https://zolvaagent.app/trade">Terminal</a></li>
+          <li><a class="nav__link" href="#">Leaderboard</a></li>
+          <li><a class="nav__link" href="#">Swap</a></li>
+          <li><a class="nav__link" href="#">Docs</a></li>
+          <li><a class="nav__link" href="#">Stats</a></li>
+        </ul>
+        <div class="nav__actions"><button class="button button--primary button--small" type="button">Go to app<i class="ph ph-arrow-right"></i></button></div>
+      </nav>
+    </header>
+
+    <main>
+      <section class="section neighbour" aria-hidden="true">
+        <div class="container"><div class="section-heading"><span class="label">Markets</span><h2 class="section-heading__title">Every big name, <span class="highlight">around the clock.</span></h2></div></div>
+      </section>
+
+      <!-- ===================== The new section ===================== -->
+      <section class="section" id="terminal" aria-labelledby="terminal-title">
+        <div class="container">
+          <div class="terminal-head">
+            <div class="section-heading">
+              <span class="label">Zolva Terminal</span>
+              <h2 class="section-heading__title" id="terminal-title">The chart, <span class="highlight">with agents on it.</span></h2>
+              <p class="section-heading__lead">Six perps on Lighter, with every move Zolva's agents made in the last 48 hours marked on the candles. Here, one hour of BTC split them.</p>
+            </div>
+            <a class="button button--primary button--large" href="https://zolvaagent.app/trade">Open the terminal<i class="ph ph-arrow-right"></i></a>
+          </div>
+
+          <div class="terminal-shot">
+            <div class="terminal-shot__bar">
+              <span class="terminal-shot__market">BTC-PERP<small>1h candles, Lighter</small></span>
+              <span class="terminal-shot__held">Agents now <b class="is-long">4 long</b><b class="is-short">4 short</b><b>5 flat</b></span>
+            </div>
+            <div class="terminal-shot__stage" id="stage"><svg id="chart" role="img" aria-label="BTC-PERP hourly candles. On 22 December at 20:00 UTC, four agents went long and two went short on the same candle."></svg></div>
+            <div class="agent-notes">
+              <article class="agent-note" id="note-short">
+                <div class="agent-note__top"><b class="is-short">Short</b><span>Lab · Perps Spike Fade</span></div>
+                <p>Price is unusually far above its 48h average (z 3.46). Shorting the spike.</p>
+              </article>
+              <article class="agent-note" id="note-long">
+                <div class="agent-note__top"><b class="is-long">Long</b><span>BTC-PERP ZEC-PERP Momentum</span></div>
+                <p>Up +5.2% in 24h and +3.6% above the 48h average. Strong trend, buying.</p>
+              </article>
+            </div>
+          </div>
+
+          <ul class="terminal-points">
+            <li><h3>Read the reason</h3><p>Every marker tells you which agent moved and why, in its own words.</p></li>
+            <li><h3>See who holds what</h3><p>Long, short or flat right now, for every published agent on that market.</p></li>
+            <li><h3>Make your own call</h3><p>Trade from your own Lighter account, with a stop loss and take profit on the order. Your trading key stays in your browser.</p></li>
+          </ul>
+
+          <p class="terminal-note">Most agents trade virtual dollars at real prices; the ones trading real money carry a Live badge. Orders you place yourself use real money. Trading isn't available in every country, but the chart and the agents are open to everyone. Not investment advice.</p>
+        </div>
+      </section>
+
+      <section class="section section--subtle neighbour" aria-hidden="true">
+        <div class="container"><div class="section-heading"><span class="label">How it works</span><h2 class="section-heading__title">From idea to <span class="highlight">running agent.</span></h2></div></div>
+      </section>
+    </main>
+
+    <script>
+      // Real hourly BTC-PERP candles from Lighter: [open time in seconds, open, high, low, close]
+      const CANDLES = [[1797858000,45055,45167.2,44908.1,45159.7],[1797861600,45148.4,45346,44649.1,45052.7],[1797865200,45049.1,45278.2,44921.7,45161.5],[1797868800,45160.1,45450.7,44940.2,45219.4],[1797872400,45231.1,45254.4,44803.8,44856.8],[1797876000,44855.5,44904.1,44741.6,44809.2],[1797879600,44804.4,44884.8,44704,44794.3],[1797883200,44794.2,44826.2,44448.5,44688.8],[1797886800,44683.1,44937.7,44644.8,44902.5],[1797890400,44891.4,45196.2,44890.3,45105.3],[1797894000,45092.5,45092.5,44834.4,45019.2],[1797897600,45016,45153.1,44930.1,45004.8],[1797901200,45002.2,45142.3,44786.9,45072],[1797904800,45051.9,45591.9,45001.4,45459],[1797908400,45454.8,45873.1,45417.6,45828.9],[1797912000,45828.4,45897.7,45553.1,45594.5],[1797915600,45599.5,45636.9,44707.6,44787.1],[1797919200,44780.7,44989.6,44623.7,44835.3],[1797922800,44834.3,44978.2,44711.9,44945.3],[1797926400,44936.1,45610.1,44812.6,45514.8],[1797930000,45527.8,45665.9,45287.4,45361.1],[1797933600,45359.1,45731.7,45272.1,45595.4],[1797937200,45595.4,45643.1,45216.9,45257.8],[1797940800,45264.1,45541,45184.9,45203],[1797944400,45207.3,45272.1,45064.7,45134.4],[1797948000,45126.1,45514.3,45124.7,45468.6],[1797951600,45473.4,45646.5,45270.8,45549.9],[1797955200,45552.9,45642.2,45236.6,45352.2],[1797958800,45346.8,45358.3,44927.9,45037.7],[1797962400,45042.9,45305.5,44979,45286.4],[1797966000,45295.9,45553.7,45160.2,45437.8],[1797969600,45437.6,47072.9,45406.5,47034.1],[1797973200,47000,48210.5,46858.9,48014.2],[1797976800,48023.8,49563.5,47941,48750.9],[1797980400,48760.4,48788,47920.4,48020.1],[1797984000,48041.1,48132.9,47323.4,47493.4],[1797987600,47495.3,47595.5,47068.6,47214.4],[1797991200,47219.4,47491.4,46707.8,47449.8],[1797994800,47447.1,47494.8,46931.2,47035.4],[1797998400,47033.7,47383.9,46925.1,47215.4],[1798002000,47220.9,47246.9,46967.3,47088.5],[1798005600,47089.1,47287,47052,47268.9],[1798009200,47254.6,47475.5,47219.7,47419],[1798012800,47425.4,47455.8,47198.3,47275.1],[1798016400,47284.5,47414.1,47127,47164.5],[1798020000,47163,47362.5,47018.2,47196.4],[1798023600,47196.4,47278.9,47087.7,47219.1],[1798027200,47215.5,47401.7,47172,47226.8],[1798030800,47235.6,47328.1,46773.9,46871.1],[1798034400,46863.7,47054.7,46240.8,46577],[1798038000,46582.6,46915.5,46112.1,46662.2],[1798041600,46655.4,46930.4,46627,46741.9],[1798045200,46747.6,47113.4,46712.6,46938],[1798048800,46940.4,47018.2,46816.1,46901.5],[1798052400,46900.2,47146.4,46873.7,47064.8],[1798056000,47087.9,47348.9,47031.4,47181.1],[1798059600,47148.9,47168.3,46832.6,46961.3],[1798063200,46946.4,47263.2,46906.9,47047.9],[1798066800,47045.8,47136.1,46915.5,47049],[1798070400,47041.7,47153.2,46914.5,47003.4],[1798074000,47000.3,47220.1,46896.2,47095.9],[1798077600,47091,47259.6,47086.5,47155.5],[1798081200,47165.5,47188.2,46981.5,47153.5],[1798084800,47154.7,47273.1,47111.2,47181.2],[1798088400,47175.9,47881.2,47158.9,47728.5],[1798092000,47728.5,47961.4,47529.9,47620.6],[1798095600,47612.5,47873.4,47605.2,47800.8],[1798099200,47811,48270,47786.2,48089.7],[1798102800,48072.5,48340,48035.6,48245.8],[1798106400,48230.7,48386.8,48094.7,48212.1],[1798110000,48225.5,48459.1,48065.8,48307.9],[1798113600,48299.8,48499.7,48203.5,48413.7]];
+      // The 20:00 UTC candle, whose close (47,034.1) is the price the agents acted on
+      const MOMENT = Date.UTC(2026, 11, 22, 20) / 1000;
+
+      const chart = document.getElementById("chart");
+      const stage = document.getElementById("stage");
+      const noteLong = document.getElementById("note-long");
+      const noteShort = document.getElementById("note-short");
+
+      function draw() {
+        const width = stage.clientWidth;
+        const height = stage.clientHeight;
+        const wide = window.matchMedia("(min-width: 900px)").matches;
+        // Phones get fewer candles, so each one stays readable
+        const at = CANDLES.findIndex((candle) => candle[0] === MOMENT);
+        const candles = wide ? CANDLES : CANDLES.slice(Math.max(0, at - 18), at + 24);
+        const axis = 64;
+        const pad = { top: 44, bottom: 34 };
+        const high = Math.max(...candles.map((c) => c[2]));
+        const low = Math.min(...candles.map((c) => c[3]));
+        // Room under the candles for the long note on wide screens
+        const floor = wide ? low - (high - low) * 0.22 : low - (high - low) * 0.06;
+        const y = (price) => pad.top + ((high - price) / (high - floor)) * (height - pad.top - pad.bottom);
+        const step = (width - axis - 16) / candles.length;
+        const x = (index) => 16 + step * (index + 0.5);
+        const body = Math.max(3, step * 0.62);
+        let svg = "";
+
+        for (let price = Math.ceil(floor / 1000) * 1000; price <= high; price += 1000) {
+          svg += `<line class="chart-grid" x1="0" x2="${width - axis}" y1="${y(price)}" y2="${y(price)}"/><text class="chart-axis" x="${width - axis + 10}" y="${y(price) + 4}">${price.toLocaleString("en-US")}</text>`;
+        }
+        candles.forEach((c, i) => {
+          const date = new Date(c[0] * 1000);
+          if (date.getUTCHours() === 0) svg += `<text class="chart-axis" x="${x(i)}" y="${height - 12}" text-anchor="middle">${date.getUTCDate()} Dec</text>`;
+          const top = y(Math.max(c[1], c[4]));
+          const size = Math.max(1, Math.abs(y(c[1]) - y(c[4])));
+          svg += `<g class="${c[4] >= c[1] ? "chart-up" : "chart-down"}"><line x1="${x(i)}" x2="${x(i)}" y1="${y(c[2])}" y2="${y(c[3])}"/><rect x="${x(i) - body / 2}" y="${top}" width="${body}" height="${size}" stroke="none" rx="1"/></g>`;
+        });
+
+        const moment = candles.findIndex((candle) => candle[0] === MOMENT);
+        const mx = x(moment);
+        const shortY = y(candles[moment][2]) - 26;
+        const longY = y(candles[moment][3]) + 26;
+        // Behind the candles, so it never strikes through one
+        svg = `<line class="chart-moment" x1="${mx}" x2="${mx}" y1="${pad.top - 14}" y2="${height - pad.bottom}"/><text class="chart-moment-label" x="${mx}" y="22" text-anchor="middle">22 Dec, 20:00 UTC</text>${svg}`;
+
+        if (wide) {
+          // Short note sits in the empty sky on the left, long note under the candles on the right
+          const shortBox = { left: Math.max(24, mx - 292 - 72), top: shortY - 40 };
+          const longBox = { left: mx + 72, top: longY - 40 };
+          const offset = stage.offsetTop;
+          Object.assign(noteShort.style, { left: `${shortBox.left}px`, top: `${offset + shortBox.top}px` });
+          Object.assign(noteLong.style, { left: `${longBox.left}px`, top: `${offset + longBox.top}px` });
+          svg += `<path class="chart-lead chart-lead--short" d="M${mx} ${shortY}H${shortBox.left + 292}"/>`;
+          svg += `<path class="chart-lead chart-lead--long" d="M${mx} ${longY}H${longBox.left}"/>`;
+        }
+        svg += `<circle class="chart-marker chart-marker--short" cx="${mx}" cy="${shortY}" r="13"/><text class="chart-count" x="${mx}" y="${shortY + 4}">2</text>`;
+        svg += `<circle class="chart-marker chart-marker--long" cx="${mx}" cy="${longY}" r="13"/><text class="chart-count" x="${mx}" y="${longY + 4}">4</text>`;
+
+        chart.setAttribute("viewBox", `0 0 ${width} ${height}`);
+        chart.innerHTML = svg;
+      }
+
+      new ResizeObserver(draw).observe(stage);
+
+      // Review only: flip the theme and remember it (same key as the app)
+      document.getElementById("theme-toggle").addEventListener("click", () => {
+        const next = document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark";
+        document.documentElement.setAttribute("data-theme", next);
+        try { localStorage.setItem("zolva-theme", next); } catch (error) {}
+      });
+    </script>
+  </body>
+</html>
