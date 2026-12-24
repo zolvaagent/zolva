@@ -38,6 +38,14 @@ const commit = (hash: string) => ({
 
 export const DEVLOG: DevlogEntry[] = [
   {
+    id: "2026-12-24-wrapped",
+    date: "2026-12-24",
+    area: "Site",
+    title: "Zolva 2026, wrapped",
+    body: "zolvaagent.app/2026 tells our agents' year in eight scenes: the hours they watched, the trade of the year, the one to forget, and the agent that never traded at all. One dot is one hour the engine ran, and the same dots move from scene to scene. The best and worst trades come from Zolva's own agents only. The numbers cover 15 October to 24 December and are frozen in the code, so they do not change between visits. Everything on the page is virtual dollars at real prices.",
+    sources: [commit("8016291"), { label: "Wrapped", href: "/2026" }],
+  },
+  {
     id: "2026-12-23-real-money-open",
     date: "2026-12-23",
     area: "Real money",
