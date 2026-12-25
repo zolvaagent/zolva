@@ -1323,3 +1323,52 @@ in its header. The test ends on 2026-12-01, because the fixes were proposed afte
   same margins, and both again on the 13 coins and both halves. A 12 month window is information only. 20 tried in total.
 - Weight: the 13 coins decide. The base was already run on them on 2026-12-08 (inside the 19), the fixes were not. They
   cover the same years, so they test the coins and not the period.
+
+### Result (2026-12-25): Part A NO-GO, Part B NO-GO
+Data to 2026-12-01, real funding for the whole period. Yearly return / worst drop (return per point of drop).
+
+**Part A, sizes frozen at a 20% worst drop on the 6 markets.** No fix beats the base there, so there is no candidate and
+rule 1 already fails.
+| Setting | 6 markets | At 2x costs | 13 other coins | Half a | Half b | Win, avg R (6 markets) | Longs / shorts avg R | Closes a week | Green weeks |
+|---|---|---|---|---|---|---|---|---|---|
+| **base** | **+11.8%** / 20% (**0.59**) | +8.2% | +5.4% / 22.9% (0.23) | (0.55) | (0.25) | 39%, 0.076 | 0.021 / 0.137 | 6.8 | 49% |
+| risk sizing | +8.0% / 20% (0.40) | +4.5% | +2.8% / 21.6% (0.13) | (0.38) | (0.14) | 39%, 0.076 | 0.021 / 0.137 | 6.8 | 52% |
+| minimum stop 1% | +11.1% / 20% (0.55) | +7.6% | +5.0% / 22.8% (0.22) | (0.50) | (0.26) | 39%, 0.074 | 0.019 / 0.135 | 6.7 | 49% |
+| minimum stop 1.5% | +9.4% / 20% (0.47) | +6.6% | +4.1% / 20.0% (0.20) | (0.45) | (0.22) | 39%, 0.075 | 0.038 / 0.116 | 6.5 | 50% |
+| strong trend filter | +6.8% / 20% (0.34) | +4.5% | +7.1% / 13.7% (**0.52**) | (**0.79**) | (**0.31**) | 38%, 0.070 | 0.043 / 0.107 | 5.4 | 49% |
+| all three, stop 1% | +5.7% / 20% (0.28) | +3.0% | +4.9% / 14.4% (0.34) | (0.74) | (0.17) | 38%, 0.068 | 0.040 / 0.107 | 5.3 | 51% |
+| all three, stop 1.5% | +6.0% / 20% (0.30) | +3.6% | +4.6% / 15.8% (0.29) | (0.64) | (0.17) | 38%, 0.073 | 0.057 / 0.095 | 5.1 | 51% |
+| *Vol Trend, for reference* | *+45.3% / 20% (2.27)* | *+43.2%* | *+24.4% / 16.3% (1.50)* | | | *29%* | | *3.2* | *51%* |
+
+| Setting, 6 markets | Last 2 y: yearly / drop | Last 1 y: yearly / drop |
+|---|---|---|
+| base | +10.5% / 17% | +29.4% / 9% |
+| risk sizing | +8.2% / 11% | +15.5% / 6% |
+| minimum stop 1% / 1.5% | +8.7% / 18%, +7.7% / 16% | +26.3% / 9%, +22.7% / 8% |
+| strong trend filter | +5.6% / 15% | +12.6% / 8% |
+| all three, stop 1% / 1.5% | +3.6% / 10%, +4.0% / 9% | +3.6% / 7%, +3.5% / 7% |
+| *Vol Trend* | *+40.4% / 13%* | *+71.1% / 12%* |
+- **The cost argument for a wider minimum stop is right in arithmetic and does not matter in practice.** Costs are 0.13 R at
+  stops of 0.5-1%, but only 36 of 2,199 trades (1.6%) have such a stop. 81% have a stop of 2.5-10%, where costs are 0.02 R.
+  The few tight-stop trades also did best after costs (0.20 R, 36 trades, too few to build on; 0.30 R on the 13 coins).
+- **Risk sizing** takes the same trades and earns less at the same drop, in every set.
+- **The strong trend filter splits:** the worst single fix on the 6 markets, the best one on the 13 coins and both halves. It
+  cannot pass, because the 6 markets are what the agent trades and the rule picked the candidate there. Picking it now
+  because the holdout likes it would turn the holdout into the training set.
+
+**Part B, judged on 2024-01 to 2026-11, 20% worst drop on the 6 markets in that period.** Best fixed setting on the years to
+2023: risk sizing (+11.4% against +10.1% for the base).
+| | 6 markets | At 2x costs | 13 other coins | Half a | Half b | Win, avg R |
+|---|---|---|---|---|---|---|
+| (a) base | +16.4% (0.82) | +11.6% | +7.4% / 15.8% (0.46) | (0.68) | (0.49) | 38%, 0.062 |
+| (b) best fixed: risk sizing | +10.0% (0.50) | +4.3% | +4.1% / 19.0% (0.22) | (0.36) | (0.28) | 38%, 0.062 |
+| **tuner, 24 months** | **+16.4%** (0.82), **no switch** | +11.6% | +8.4% / 15.2% (0.55), 2 switches | (0.62), 2 | (0.49), none | 38%, 0.062 |
+| tuner, 12 months (information) | +5.8% (0.29), 2 switches | +2.0% | +9.1% / 16.5% (0.55), 1 | (0.67), 3 | (0.47), 3 | 37%, 0.030 |
+- **The tuner never found a clear lead on the 6 markets in 4 years, so it is the current agent.** It cannot beat (a) by being
+  (a). With a 12 month memory it did switch, twice, and made about a third of the base's return.
+- (b) shows why: the setting that led to 2023 earned 6 points a year less than the base after it. Past leads between
+  these settings do not carry forward.
+- On the 13 coins the tuner beats both, by moving to the strong filter. Half a disagrees and half b has no switch.
+- **The base itself is thin on other coins:** +5.4% a year with a 23% drop on the 13, 0.030 R a trade, +2.1% at 2x costs. At
+  the same drop on its own 6 markets it makes about a quarter of Vol Trend.
+- Tried in total: 20 (12 on 2026-12-08, 6 new fixed settings, 2 tuners).
