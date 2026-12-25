@@ -1306,3 +1306,20 @@ Vol targets frozen on the 6 markets at a 20% worst drop (2020-10-15 to 2026-12-2
   candidate (1.43 against 1.52), so this says "no proof it is better", not "proven worse". The last 1 and 2 years favour
   the candidate in return, but with a larger vol target and a larger drop in the same window.
 - Funding for December 2026 is not published yet, so the last 3 weeks run without it (all variants alike).
+
+## SMC sweep + CHoCH: three fixes and monthly self-tuning (pre-registered 2026-12-25, before the first run)
+Owner via the Lighter session: improve SMC and make it "self improve". `MODE=tune` in scripts/research-smc.mts, rules fixed
+in its header. The test ends on 2026-12-01, because the fixes were proposed after looking at the December paper trades.
+- **Part A, 7 settings:** base (N 3, 2R, with trend); risk sizing; minimum stop 1%; minimum stop 1.5%; the Vol Trend entry
+  filter (3% from the SMA, shorts only with 7 day funding >= 0); all three combined with a 1% and with a 1.5% stop.
+  With the 12 of 2026-12-08: 18 fixed variants.
+- Equal 20% worst drop on the 6 Lighter markets, sizes then frozen. The highest yearly return there is the one candidate.
+- GO (second paper agent only) if it makes at least 1.10x and 3 points a year more than the base on the 6 markets and more
+  at 2x costs, 4 of 6 years up, 2024+ positive with a positive average R; and on the 13 other coins and both halves: drop
+  under 30%, positive at 2x costs, more return per point of drop than the base.
+- **Part B, self-tuning:** each month pick one of the 7 settings by the Sharpe of the past 24 months, and switch only when
+  the paired t value of the lead is 1.5 or more. A switch applies to new entries, so it forces no trade. Judged on 2024+
+  only, against the base and against the best fixed setting chosen on the years to 2023. GO only if it beats both by the
+  same margins, and both again on the 13 coins and both halves. A 12 month window is information only. 20 tried in total.
+- Weight: the 13 coins decide. The base was already run on them on 2026-12-08 (inside the 19), the fixes were not. They
+  cover the same years, so they test the coins and not the period.

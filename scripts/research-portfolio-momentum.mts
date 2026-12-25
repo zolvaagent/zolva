@@ -447,7 +447,8 @@ const line = (name: string, s: Stats, s2: Stats) =>
 const passes = (s: Stats, s2: Stats) => s.years.filter((v) => v > 0).length >= 4 && s.drop < 0.3 && s.testRet > 0 && s2.total > 0;
 
 async function main() {
-  const now = Math.floor(Date.now() / HOUR_MS) * HOUR_MS;
+  // END=2026-12-01 stops the test there (used as the Vol Trend reference for MODE=tune in research-smc.mts).
+  const now = process.env.END ? Date.parse(process.env.END) : Math.floor(Date.now() / HOUR_MS) * HOUR_MS;
   const hours: number[] = [];
   for (let h = START - (SMA_H + 200) * HOUR_MS; h < now; h += HOUR_MS) hours.push(h);
   const data: Coin[] = [];
