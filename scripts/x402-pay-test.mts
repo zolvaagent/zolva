@@ -1,7 +1,8 @@
 /**
  * Premium API (x402) end to end check, owner only. Pays for GET calls (default /scan) with real USDG:
  *
- *   npm run x402:pay -- [base url] [--count=N] [--path=/signals/vol-trend]   (default https://zolvaagent.app, /scan, 1 call)
+ *   npm run x402:pay -- [base url] [--count=N] [--path=/signals/vol-trend] [--v2]   (default https://zolvaagent.app, /scan, 1 call, x402 v1)
+ *   --v2 pays as an x402 v2 buyer: reads PAYMENT-REQUIRED, answers with PAYMENT-SIGNATURE, reads PAYMENT-RESPONSE.
  *
  * Uses a test payer key from .dev.vars (X402_TEST_PAYER_KEY; created on the first run and
  * never printed). Fund that address with USDG first (price × count); it needs no ETH, since
@@ -43,30 +44,42 @@ if (!path.startsWith("/")) {
   process.exit(1);
 }
 const url = `${base}/api/x402/v1${path}`;
+const v2 = args.includes("--v2");
+
+type OfferV2 = { x402Version: 2; resource: unknown; accepts: { network: string; amount: string; payTo: `0x${string}`; maxTimeoutSeconds: number }[] };
 
 /** One paid call. Returns the settlement transaction hash. */
 async function payOnce(): Promise<string> {
   const first = await fetch(url);
   if (first.status !== 402) throw new Error(`Expected 402, got ${first.status}: ${(await first.text()).slice(0, 200)}`);
-  const { accepts } = (await first.json()) as { accepts: PaymentRequirements[] };
-  const requirements = accepts[0];
+  const offerHeader = first.headers.get("payment-required");
+  if (v2 && !offerHeader) throw new Error("--v2: the 402 has no PAYMENT-REQUIRED header");
+  const offer = v2 ? (JSON.parse(Buffer.from(offerHeader as string, "base64").toString()) as OfferV2) : null;
+  const requirements = offer ? null : ((await first.json()) as { accepts: PaymentRequirements[] }).accepts[0];
+  const option = offer ? offer.accepts[0] : null;
+  const payTo = option ? option.payTo : (requirements as PaymentRequirements).payTo;
+  const amount = option ? option.amount : (requirements as PaymentRequirements).maxAmountRequired;
+  const timeout = option ? option.maxTimeoutSeconds : (requirements as PaymentRequirements).maxTimeoutSeconds;
 
   const now = Math.floor(Date.now() / 1000);
   const authorization = {
     from: payer.address,
-    to: requirements.payTo,
-    value: requirements.maxAmountRequired,
+    to: payTo,
+    value: amount,
     validAfter: String(now - 60),
-    validBefore: String(now + requirements.maxTimeoutSeconds),
+    validBefore: String(now + timeout),
     nonce: `0x${randomBytes(32).toString("hex")}` as `0x${string}`,
   };
   const signature = await payer.signTypedData(authorizationTypedData(authorization));
-  const header = Buffer.from(JSON.stringify({ x402Version: 1, scheme: "exact", network: requirements.network, payload: { signature, authorization } })).toString("base64");
+  const payload = offer
+    ? { x402Version: 2, resource: offer.resource, accepted: option, payload: { signature, authorization } }
+    : { x402Version: 1, scheme: "exact", network: (requirements as PaymentRequirements).network, payload: { signature, authorization } };
+  const header = Buffer.from(JSON.stringify(payload)).toString("base64");
 
-  const paid = await fetch(url, { headers: { "X-PAYMENT": header } });
+  const paid = await fetch(url, { headers: { [v2 ? "PAYMENT-SIGNATURE" : "X-PAYMENT"]: header } });
   const body = await paid.text();
   if (!paid.ok) throw new Error(`Paid call failed with ${paid.status}: ${body.slice(0, 300)}`);
-  const settlement = JSON.parse(Buffer.from(paid.headers.get("x-payment-response") ?? "", "base64").toString());
+  const settlement = JSON.parse(Buffer.from(paid.headers.get(v2 ? "payment-response" : "x-payment-response") ?? "", "base64").toString());
   // For demo videos: X402_SAVE_BODY=<path> keeps the full paid response.
   if (process.env.X402_SAVE_BODY) writeFileSync(process.env.X402_SAVE_BODY, body);
   if (path !== "/scan") {

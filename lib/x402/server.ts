@@ -12,7 +12,17 @@ import { db } from "@/lib/supabase";
 import { microToUsd, runWithCredits } from "@/lib/x402/credits";
 import { supabaseCreditsLedger } from "@/lib/x402/credits-ledger";
 import { claimPayment, createChainClient, findRetry, markRetryExpired, markRetrySettled, relayerFromEnv, releasePayment, settlePayment } from "@/lib/x402/facilitator";
-import { buildRequirements, checkPayment, checkPaymentTerms, decodePaymentHeader, paymentRequiredBody, settlementHeader } from "@/lib/x402/protocol";
+import {
+  buildRequirements,
+  checkPayment,
+  checkPaymentTerms,
+  decodePaymentHeader,
+  decodePaymentSignature,
+  paymentRequiredBody,
+  paymentRequiredHeader,
+  pickPaymentHeader,
+  settlementHeader,
+} from "@/lib/x402/protocol";
 import { pendingMessage } from "@/lib/x402/settlement";
 
 /**
@@ -22,7 +32,12 @@ import { pendingMessage } from "@/lib/x402/settlement";
  *   on-chain settle; the input is checked first and a failed call is refunded.
  * - Without a key: x402, below.
  *
- * x402:
+ * x402, v1 and v2 side by side (lib/x402/protocol.ts):
+ * - Every 402 carries the v1 JSON body, unchanged, and the v2 PAYMENT-REQUIRED header.
+ * - X-PAYMENT is paid as v1 and answered with X-PAYMENT-RESPONSE; PAYMENT-SIGNATURE is paid as v2
+ *   and answered with PAYMENT-RESPONSE. Both in one request: 400.
+ * - Both versions claim the same nonce, so one authorization pays for one call in total.
+ *
  * 1. Off (no X402_ENABLED, receiving address or relayer): 503, nothing charged.
  * 2. The caller's input is checked first (`prepare`), so a bad request is never charged.
  * 3. No X-PAYMENT header: 402 with the price. A bad one: 402 with the reason.
@@ -37,8 +52,8 @@ import { pendingMessage } from "@/lib/x402/settlement";
 const HEADERS = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
-  "Access-Control-Allow-Headers": "Content-Type, X-PAYMENT, Authorization",
-  "Access-Control-Expose-Headers": "X-PAYMENT-RESPONSE, X-Zolva-Credits-Charged, X-Zolva-Credits-Left",
+  "Access-Control-Allow-Headers": "Content-Type, X-PAYMENT, PAYMENT-SIGNATURE, Authorization",
+  "Access-Control-Expose-Headers": "X-PAYMENT-RESPONSE, PAYMENT-REQUIRED, PAYMENT-RESPONSE, X-Zolva-Credits-Charged, X-Zolva-Credits-Left",
   "Cache-Control": "no-store",
 };
 
@@ -68,7 +83,9 @@ export async function paidCall<Input>(request: NextRequest, endpoint: PaidEndpoi
   const url = new URL(request.url);
   const resource = `${url.origin}${url.pathname}`;
   const requirements = buildRequirements({ price: endpoint.price, resource, description: endpoint.description, payTo: config.payTo });
-  const paymentRequired = (reason?: string) => NextResponse.json(paymentRequiredBody(requirements, reason), { status: 402, headers: HEADERS });
+  // The v1 body is what v1 clients read; the v2 header carries the same price for v2 clients.
+  const paymentRequired = (reason?: string, status = 402, extra: Record<string, string> = {}) =>
+    NextResponse.json(paymentRequiredBody(requirements, reason), { status, headers: { ...HEADERS, "PAYMENT-REQUIRED": paymentRequiredHeader(requirements, reason), ...extra } });
 
   let prepared: Awaited<ReturnType<PaidEndpoint<Input>["prepare"]>>;
   try {
@@ -79,11 +96,16 @@ export async function paidCall<Input>(request: NextRequest, endpoint: PaidEndpoi
   }
   if ("errors" in prepared) return NextResponse.json({ error: { code: "bad_request", message: "The request is not valid. Nothing was charged.", details: prepared.errors } }, { status: 400, headers: HEADERS });
 
-  const header = request.headers.get("x-payment");
-  if (!header) return paymentRequired();
-  const payment = decodePaymentHeader(header);
-  if (!payment) return paymentRequired("X-PAYMENT is not a valid x402 exact payment");
-  const terms = checkPaymentTerms(payment, requirements);
+  const picked = pickPaymentHeader((name) => request.headers.get(name));
+  if ("error" in picked) return paymentRequired(picked.error, 400);
+  if (picked.version === null) return paymentRequired();
+  const version = picked.version;
+  const headerName = version === 1 ? "X-PAYMENT" : "PAYMENT-SIGNATURE";
+  const responseHeader = version === 1 ? "X-PAYMENT-RESPONSE" : "PAYMENT-RESPONSE";
+  const payment = version === 1 ? decodePaymentHeader(picked.header) : decodePaymentSignature(picked.header);
+  // v1 keeps its 402 for a malformed payment; v2's HTTP transport answers 400.
+  if (!payment) return paymentRequired(`${headerName} is not a valid x402 exact payment`, version === 1 ? 402 : 400);
+  const terms = checkPaymentTerms(payment, requirements, version);
   if (terms) return paymentRequired(terms);
 
   const client = db();
@@ -91,10 +113,9 @@ export async function paidCall<Input>(request: NextRequest, endpoint: PaidEndpoi
   const nowSeconds = Math.floor(Date.now() / 1000);
   const payer = payment.payload.authorization.from.toLowerCase() as Hex;
   const pending = (txHash: string) =>
-    NextResponse.json(paymentRequiredBody(requirements, pendingMessage(txHash, "X-PAYMENT")), {
-      status: 402,
-      headers: { ...HEADERS, "X-PAYMENT-RESPONSE": settlementHeader({ success: false, errorReason: "settlement_pending", transaction: txHash as Hex, payer }) },
-    });
+    paymentRequired(pendingMessage(txHash, headerName), 402, { [responseHeader]: settlementHeader({ success: false, errorReason: "settlement_pending", transaction: txHash as Hex, payer }, version) });
+  const paid = (body: unknown, txHash: string, payerAddress: Hex) =>
+    NextResponse.json(body, { headers: { ...HEADERS, [responseHeader]: settlementHeader({ success: true, transaction: txHash as Hex, payer: payerAddress }, version) } });
 
   let retry: Awaited<ReturnType<typeof findRetry>>;
   try {
@@ -119,10 +140,10 @@ export async function paidCall<Input>(request: NextRequest, endpoint: PaidEndpoi
       return error(500, "internal_error", `Your payment went through (transaction ${retry.txHash}) but the call failed. Send the same request with the same payment again to get the result.`);
     }
     if (!(await markRetrySettled(client, retry.id))) return paymentRequired("This payment was already used");
-    return NextResponse.json(body, { headers: { ...HEADERS, "X-PAYMENT-RESPONSE": settlementHeader({ success: true, transaction: retry.txHash as Hex, payer }) } });
+    return paid(body, retry.txHash, payer);
   }
 
-  const problem = checkPayment(payment, requirements, nowSeconds);
+  const problem = checkPayment(payment, requirements, nowSeconds, version);
   if (problem) return paymentRequired(problem);
   const claim = await claimPayment(client, chain, payment, requirements, url.pathname);
   if (!claim.ok) return paymentRequired(claim.reason);
@@ -142,7 +163,7 @@ export async function paidCall<Input>(request: NextRequest, endpoint: PaidEndpoi
     if (settlement.pending) return pending(settlement.txHash);
     return paymentRequired(`The payment could not be settled: ${settlement.reason}`);
   }
-  return NextResponse.json(body, { headers: { ...HEADERS, "X-PAYMENT-RESPONSE": settlementHeader({ success: true, transaction: settlement.txHash, payer: claim.payer }) } });
+  return paid(body, settlement.txHash, claim.payer);
 }
 
 /** The prepaid rail: an API key pays from its account's paid credits. */

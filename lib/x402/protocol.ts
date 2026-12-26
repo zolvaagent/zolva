@@ -1,5 +1,6 @@
 /**
- * x402 (v1, "exact" scheme) for Zolva's premium API, paid in USDG on Robinhood Chain.
+ * x402 ("exact" scheme) for Zolva's premium API, paid in USDG on Robinhood Chain. v1 and v2 side by
+ * side on the same endpoints (v2 is described at the end of this file).
  *
  * Flow: a call without payment gets 402 and the PaymentRequirements below. The caller
  * signs an EIP-3009 transferWithAuthorization for USDG (no gas), base64-encodes it as the
@@ -16,6 +17,8 @@ import type { Hex } from "viem";
 
 export const X402_VERSION = 1;
 export const X402_NETWORK = "robinhood";
+/** x402 v2 names networks in CAIP-2 form only. */
+export const X402_NETWORK_V2 = "eip155:4663";
 const ACCEPTED_NETWORKS = new Set([X402_NETWORK, "eip155:4663"]);
 
 export const X402_CHAIN_ID = 4663;
@@ -47,6 +50,19 @@ export type PaymentPayload = {
   scheme: string;
   network: string;
   payload: { signature: Hex; authorization: Authorization };
+  /** v2 only: the option the buyer chose, echoed from our PAYMENT-REQUIRED header. */
+  accepted?: AcceptedV2;
+};
+
+/** A v2 PaymentRequirements entry (`accepts[]` in PAYMENT-REQUIRED, `accepted` in PAYMENT-SIGNATURE). */
+export type AcceptedV2 = {
+  scheme: string;
+  network: string;
+  amount: string;
+  asset: string;
+  payTo: string;
+  maxTimeoutSeconds: number;
+  extra?: { name?: string; version?: string; assetTransferMethod?: string; [key: string]: unknown };
 };
 
 /** "0.005" USDG to base units ("5000"). */
@@ -79,6 +95,19 @@ export function paymentRequiredBody(requirements: PaymentRequirements, error = "
 const isAddress = (value: unknown): value is Hex => typeof value === "string" && /^0x[0-9a-fA-F]{40}$/.test(value);
 const isUint = (value: unknown): value is string => typeof value === "string" && /^\d{1,78}$/.test(value);
 
+/** The EIP-3009 part of a payment, the same in v1 and v2; null when a field is missing or malformed. */
+function readExactPayload(payload: unknown): PaymentPayload["payload"] | null {
+  const value = payload as Partial<PaymentPayload["payload"]> | null | undefined;
+  const auth = value?.authorization as Partial<Authorization> | undefined;
+  const signature = value?.signature;
+  if (!auth) return null;
+  if (typeof signature !== "string" || !/^0x[0-9a-fA-F]+$/.test(signature)) return null;
+  if (!isAddress(auth.from) || !isAddress(auth.to)) return null;
+  if (!isUint(auth.value) || !isUint(auth.validAfter) || !isUint(auth.validBefore)) return null;
+  if (typeof auth.nonce !== "string" || !/^0x[0-9a-fA-F]{64}$/.test(auth.nonce)) return null;
+  return value as PaymentPayload["payload"];
+}
+
 /** Decodes the X-PAYMENT header (base64 JSON); null when it is not a well formed exact payment. */
 export function decodePaymentHeader(header: string): PaymentPayload | null {
   let parsed: unknown;
@@ -88,13 +117,8 @@ export function decodePaymentHeader(header: string): PaymentPayload | null {
     return null;
   }
   const value = parsed as Partial<PaymentPayload> | null;
-  const auth = value?.payload?.authorization as Partial<Authorization> | undefined;
-  const signature = value?.payload?.signature;
-  if (!value || typeof value.scheme !== "string" || typeof value.network !== "string" || !auth) return null;
-  if (typeof signature !== "string" || !/^0x[0-9a-fA-F]+$/.test(signature)) return null;
-  if (!isAddress(auth.from) || !isAddress(auth.to)) return null;
-  if (!isUint(auth.value) || !isUint(auth.validAfter) || !isUint(auth.validBefore)) return null;
-  if (typeof auth.nonce !== "string" || !/^0x[0-9a-fA-F]{64}$/.test(auth.nonce)) return null;
+  if (!value || typeof value.scheme !== "string" || typeof value.network !== "string") return null;
+  if (!readExactPayload(value.payload)) return null;
   return value as PaymentPayload;
 }
 
@@ -103,11 +127,15 @@ export function decodePaymentHeader(header: string): PaymentPayload | null {
  * amount. A retry of a payment that was sent but not confirmed is checked with these only, since it
  * may arrive after its validBefore.
  */
-export function checkPaymentTerms(payment: PaymentPayload, requirements: PaymentRequirements): string | null {
+export function checkPaymentTerms(payment: PaymentPayload, requirements: PaymentRequirements, version: 1 | 2 = 1): string | null {
   const auth = payment.payload.authorization;
-  if (payment.x402Version !== X402_VERSION) return `x402Version must be ${X402_VERSION}`;
+  if (payment.x402Version !== version) return `x402Version must be ${version}`;
+  if (version === 2) {
+    const problem = checkAcceptedV2(payment.accepted, requirements);
+    if (problem) return problem;
+  }
   if (payment.scheme !== "exact") return "Only the exact scheme is accepted";
-  if (!ACCEPTED_NETWORKS.has(payment.network)) return `Network must be ${X402_NETWORK}`;
+  if (version === 1 ? !ACCEPTED_NETWORKS.has(payment.network) : payment.network !== X402_NETWORK_V2) return `Network must be ${version === 1 ? X402_NETWORK : X402_NETWORK_V2}`;
   if (auth.to.toLowerCase() !== requirements.payTo.toLowerCase()) return "Payment is not to Zolva's address";
   if (BigInt(auth.value) < BigInt(requirements.maxAmountRequired)) return "Payment is below the price";
   // Overpaying is refused too, so a mistyped amount never costs the caller more than the price.
@@ -120,9 +148,9 @@ export function checkPaymentTerms(payment: PaymentPayload, requirements: Payment
  * window. Returns a reason, or null when it passes. The signature, the nonce and the balance are
  * checked by the facilitator.
  */
-export function checkPayment(payment: PaymentPayload, requirements: PaymentRequirements, nowSeconds: number): string | null {
+export function checkPayment(payment: PaymentPayload, requirements: PaymentRequirements, nowSeconds: number, version: 1 | 2 = 1): string | null {
   const auth = payment.payload.authorization;
-  const terms = checkPaymentTerms(payment, requirements);
+  const terms = checkPaymentTerms(payment, requirements, version);
   if (terms) return terms;
   if (Number(auth.validAfter) > nowSeconds) return "Payment is not valid yet";
   // Leave a few seconds to settle on chain before it expires.
@@ -161,14 +189,110 @@ export function authorizationTypedData(auth: Authorization) {
  * The X-PAYMENT-RESPONSE header: base64 JSON with the settlement transaction. A transfer that was
  * sent but not confirmed carries success false, errorReason "settlement_pending" and its transaction.
  */
-export function settlementHeader(result: { success: boolean; transaction: Hex | null; payer: Hex; errorReason?: string }): string {
-  return btoa(
-    JSON.stringify({
-      success: result.success,
-      ...(result.errorReason ? { errorReason: result.errorReason } : {}),
-      transaction: result.transaction ?? "",
-      network: X402_NETWORK,
-      payer: result.payer,
-    }),
-  );
+export function settlementHeader(result: { success: boolean; transaction: Hex | null; payer: Hex; errorReason?: string }, version: 1 | 2 = 1): string {
+  return encodeBase64Json({
+    success: result.success,
+    ...(result.errorReason ? { errorReason: result.errorReason } : {}),
+    transaction: result.transaction ?? "",
+    network: version === 1 ? X402_NETWORK : X402_NETWORK_V2,
+    payer: result.payer,
+  });
+}
+
+/* ------------------------------------------------------------------------------------------------
+ * x402 v2 (specs/x402-specification-v2.md and transports-v2/http.md in coinbase/x402).
+ *
+ * Same endpoints, same price, same USDG and the same EIP-3009 authorization as v1: only the wrapping
+ * differs. The 402 keeps the v1 JSON body unchanged and adds a PAYMENT-REQUIRED header; the buyer
+ * answers with PAYMENT-SIGNATURE instead of X-PAYMENT; the result carries PAYMENT-RESPONSE instead of
+ * X-PAYMENT-RESPONSE. Both versions claim the same nonce in x402_payments, so one signed
+ * authorization pays for one call whichever header carries it.
+ * ---------------------------------------------------------------------------------------------- */
+
+/** Base64 of JSON, safe for any UTF-8 text (btoa alone throws outside Latin-1). */
+export function encodeBase64Json(value: unknown): string {
+  const bytes = new TextEncoder().encode(JSON.stringify(value));
+  let binary = "";
+  for (const byte of bytes) binary += String.fromCharCode(byte);
+  return btoa(binary);
+}
+
+function decodeBase64Json(text: string): unknown {
+  const binary = atob(text.trim());
+  return JSON.parse(new TextDecoder().decode(Uint8Array.from(binary, (char) => char.charCodeAt(0))));
+}
+
+/** Our one v2 option: the v1 requirement in v2 field names. */
+export function requirementsV2(requirements: PaymentRequirements): AcceptedV2 {
+  return {
+    scheme: "exact",
+    network: X402_NETWORK_V2,
+    amount: requirements.maxAmountRequired,
+    asset: requirements.asset,
+    payTo: requirements.payTo,
+    maxTimeoutSeconds: requirements.maxTimeoutSeconds,
+    extra: { ...requirements.extra },
+  };
+}
+
+/** The PAYMENT-REQUIRED header (base64 JSON PaymentRequired, x402Version 2). */
+export function paymentRequiredHeader(requirements: PaymentRequirements, error = "PAYMENT-SIGNATURE header is required"): string {
+  return encodeBase64Json({
+    x402Version: 2,
+    error,
+    resource: { url: requirements.resource, description: requirements.description, mimeType: requirements.mimeType },
+    accepts: [requirementsV2(requirements)],
+  });
+}
+
+/**
+ * Decodes PAYMENT-SIGNATURE into the shape v1 uses (scheme and network taken from `accepted`), keeping
+ * `accepted` for the check. Null when it is not a well formed exact payment.
+ */
+export function decodePaymentSignature(header: string): PaymentPayload | null {
+  let parsed: unknown;
+  try {
+    parsed = decodeBase64Json(header);
+  } catch {
+    return null;
+  }
+  const value = parsed as { x402Version?: unknown; accepted?: Partial<AcceptedV2>; payload?: unknown } | null;
+  const accepted = value?.accepted;
+  if (!value || typeof value.x402Version !== "number" || !accepted || typeof accepted !== "object") return null;
+  if (typeof accepted.scheme !== "string" || typeof accepted.network !== "string" || typeof accepted.amount !== "string") return null;
+  if (typeof accepted.asset !== "string" || typeof accepted.payTo !== "string") return null;
+  const payload = readExactPayload(value.payload);
+  if (!payload) return null;
+  return { x402Version: value.x402Version, scheme: accepted.scheme, network: accepted.network, payload, accepted: accepted as AcceptedV2 };
+}
+
+/**
+ * The option a v2 buyer says it chose must be ours. The signed authorization is still checked against
+ * our own requirement (checkPaymentTerms), never against what the buyer wrote here.
+ */
+export function checkAcceptedV2(accepted: AcceptedV2 | undefined, requirements: PaymentRequirements): string | null {
+  if (!accepted) return "accepted is required";
+  const method = accepted.extra?.assetTransferMethod;
+  if (method !== undefined && method !== "eip3009") return "Only the eip3009 transfer method is accepted";
+  if (accepted.scheme !== "exact") return "Only the exact scheme is accepted";
+  if (accepted.network !== X402_NETWORK_V2) return `Network must be ${X402_NETWORK_V2}`;
+  if (accepted.asset.toLowerCase() !== requirements.asset.toLowerCase()) return "accepted is not USDG";
+  if (accepted.payTo.toLowerCase() !== requirements.payTo.toLowerCase()) return "accepted is not to Zolva's address";
+  if (accepted.amount !== requirements.maxAmountRequired) return "accepted is not the price";
+  return null;
+}
+
+/** The key a payment is claimed under in x402_payments: the EIP-3009 nonce alone, never with the version. */
+export function claimNonce(payment: PaymentPayload): string {
+  return payment.payload.authorization.nonce.toLowerCase();
+}
+
+/** Which payment a request carries. Both headers at once is refused: we never pick one silently. */
+export function pickPaymentHeader(get: (name: string) => string | null): { version: 1 | 2; header: string } | { version: null } | { error: string } {
+  const v1 = get("x-payment");
+  const v2 = get("payment-signature");
+  if (v1 && v2) return { error: "Send either X-PAYMENT (x402 v1) or PAYMENT-SIGNATURE (x402 v2), not both" };
+  if (v2) return { version: 2, header: v2 };
+  if (v1) return { version: 1, header: v1 };
+  return { version: null };
 }

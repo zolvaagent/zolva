@@ -7,7 +7,7 @@ import { encodeFunctionData, erc20Abi, parseSignature, recoverTypedDataAddress, 
 import { env } from "@/lib/env";
 import { message } from "@/lib/live/executor";
 import { createChainClient } from "@/lib/prices/onchain";
-import { authorizationTypedData, X402_ASSET, X402_CHAIN_ID, type PaymentPayload, type PaymentRequirements } from "@/lib/x402/protocol";
+import { authorizationTypedData, claimNonce, X402_ASSET, X402_CHAIN_ID, type PaymentPayload, type PaymentRequirements } from "@/lib/x402/protocol";
 import { afterSettleError, retryDecision, type PaymentRow, type RetryDecision } from "@/lib/x402/settlement";
 
 /**
@@ -96,7 +96,7 @@ export async function claimPayment(db: SupabaseClient, chain: PublicClient, paym
 
   const { data, error } = await db
     .from("x402_payments")
-    .insert({ nonce: auth.nonce.toLowerCase(), payer: auth.from.toLowerCase(), pay_to: requirements.payTo.toLowerCase(), amount: auth.value, endpoint })
+    .insert({ nonce: claimNonce(payment), payer: auth.from.toLowerCase(), pay_to: requirements.payTo.toLowerCase(), amount: auth.value, endpoint })
     .select("id")
     .single();
   if (error) {
@@ -195,7 +195,7 @@ export async function settlePayment(db: SupabaseClient, chain: PublicClient, rel
  */
 export async function findRetry(db: SupabaseClient, chain: PublicClient, payment: PaymentPayload, requirements: PaymentRequirements, endpoint: string, nowSeconds: number): Promise<RetryDecision> {
   const auth = payment.payload.authorization;
-  const { data, error } = await db.from("x402_payments").select("id, status, tx_hash, payer, pay_to, amount, endpoint").eq("nonce", auth.nonce.toLowerCase()).maybeSingle();
+  const { data, error } = await db.from("x402_payments").select("id, status, tx_hash, payer, pay_to, amount, endpoint").eq("nonce", claimNonce(payment)).maybeSingle();
   if (error) throw new Error(`Reading the payment failed: ${error.message}`);
   const row = (data as PaymentRow | null) ?? null;
   if (!row) return { kind: "new" };

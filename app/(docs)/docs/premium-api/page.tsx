@@ -116,7 +116,32 @@ export default function PremiumApi() {
           <strong>You only pay for an answer.</strong> A bad request is refused with <code>400</code> before any payment is asked for. If the work fails on our side, the payment is not sent.
         </li>
         <li>
-          Each signed payment works once. Reusing it returns <code>402</code> with &ldquo;already used&rdquo;.
+          Each signed payment works once, whichever x402 version carries it. Reusing it returns <code>402</code> with &ldquo;already used&rdquo;.
+        </li>
+        <li>
+          <strong>Sent but not confirmed yet:</strong> if your transfer was sent but its confirmation is late, the answer is <code>402</code> with <code>settlement_pending</code> and the
+          transaction hash. Do not sign a new payment: send the same request with the same payment header again a minute later. You get the result once the transfer lands, or a note
+          that nothing was taken if it never does.
+        </li>
+      </ul>
+
+      <H2 id="x402-v2">x402 v2</H2>
+      <p>
+        The same endpoints also speak x402 v2, with the same price, USDG and EIP-3009 signature. Only the wrapping differs:
+      </p>
+      <ul>
+        <li>
+          Every <code>402</code> also carries a <code>PAYMENT-REQUIRED</code> header: base64 JSON with <code>x402Version: 2</code>, the resource, and one <code>accepts</code> entry with{" "}
+          <code>amount</code> (USDG base units), <code>payTo</code>, the asset and network <code>eip155:4663</code>.
+        </li>
+        <li>
+          Send the payment in a <code>PAYMENT-SIGNATURE</code> header, with that entry echoed unchanged as <code>accepted</code>. Only the <code>eip3009</code> transfer method is accepted.
+        </li>
+        <li>
+          The result carries a <code>PAYMENT-RESPONSE</code> header with the transaction hash.
+        </li>
+        <li>
+          Send either <code>X-PAYMENT</code> or <code>PAYMENT-SIGNATURE</code>, not both: a request with both is refused with <code>400</code>.
         </li>
       </ul>
 

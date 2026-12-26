@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 
 import { env } from "@/lib/env";
 import { PREMIUM_ENDPOINTS } from "@/lib/x402/catalog";
-import { X402_ASSET, X402_NETWORK } from "@/lib/x402/protocol";
+import { X402_ASSET, X402_NETWORK, X402_NETWORK_V2 } from "@/lib/x402/protocol";
 
 export const dynamic = "force-dynamic";
 
@@ -12,8 +12,9 @@ export async function GET() {
   return NextResponse.json(
     {
       open: config !== null && env.x402Relayer !== null,
-      protocol: "x402 v1, exact scheme",
+      protocol: "x402 v1 and v2, exact scheme (v1: X-PAYMENT; v2: PAYMENT-SIGNATURE)",
       network: X402_NETWORK,
+      networkV2: X402_NETWORK_V2,
       chainId: 4663,
       asset: { symbol: "USDG", address: X402_ASSET, decimals: 6 },
       payTo: config?.payTo ?? null,
