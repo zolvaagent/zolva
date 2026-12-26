@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { afterSettleError, pendingMessage, retryDecision, type PaymentRow } from "./settlement";
+import { afterSettleError, EXPIRY_MARGIN_SECONDS, pendingMessage, retryDecision, type PaymentRow } from "./settlement";
 
 const PAYER = "0x00000000000000000000000000000000000000b1";
 const PAY_TO = "0x00000000000000000000000000000000000000aa";
@@ -12,18 +12,23 @@ const retry = (overrides: Partial<Parameters<typeof retryDecision>[0]> = {}) =>
   retryDecision({ row: row(), payer: PAYER, payTo: PAY_TO, amount: "20000", endpoint: "/api/x402/v1/scan", validBefore: NOW + 60, nowSeconds: NOW, authorizationUsed: false, ...overrides });
 
 describe("a settle that does not end cleanly", () => {
-  it("takes nothing when no transaction was sent, or when it reverted", () => {
-    expect(afterSettleError({ broadcast: false, reverted: false, authorizationUsed: null })).toBe("failed");
-    expect(afterSettleError({ broadcast: true, reverted: true, authorizationUsed: null })).toBe("failed");
+  it("takes nothing when the send was never attempted", () => {
+    expect(afterSettleError({ sendAttempted: false, reverted: false, authorizationUsed: null })).toBe("failed");
   });
 
-  it("counts a timeout after broadcast as settled when the token spent the authorization", () => {
-    expect(afterSettleError({ broadcast: true, reverted: false, authorizationUsed: true })).toBe("settled");
+  it("lets the token decide when the send threw or its answer was lost", () => {
+    expect(afterSettleError({ sendAttempted: true, reverted: false, authorizationUsed: true })).toBe("settled");
+    expect(afterSettleError({ sendAttempted: true, reverted: false, authorizationUsed: false })).toBe("pending");
+    expect(afterSettleError({ sendAttempted: true, reverted: false, authorizationUsed: null })).toBe("pending");
   });
 
-  it("keeps a timeout after broadcast pending, never failed, when the token has not spent it yet or cannot be read", () => {
-    expect(afterSettleError({ broadcast: true, reverted: false, authorizationUsed: false })).toBe("pending");
-    expect(afterSettleError({ broadcast: true, reverted: false, authorizationUsed: null })).toBe("pending");
+  it("counts a revert as settled when someone else landed the same authorization first", () => {
+    expect(afterSettleError({ sendAttempted: true, reverted: true, authorizationUsed: true })).toBe("settled");
+  });
+
+  it("fails a revert only on a definitely unused authorization; unreadable stays pending", () => {
+    expect(afterSettleError({ sendAttempted: true, reverted: true, authorizationUsed: false })).toBe("failed");
+    expect(afterSettleError({ sendAttempted: true, reverted: true, authorizationUsed: null })).toBe("pending");
   });
 });
 
@@ -40,8 +45,17 @@ describe("the same payment sent again", () => {
     expect(retry()).toEqual({ kind: "pending", id: 7, txHash: TX });
   });
 
-  it("is void once unused past validBefore, so nothing was taken", () => {
-    expect(retry({ nowSeconds: NOW + 61 })).toEqual({ kind: "expired", id: 7 });
+  it("is void only once definitely unused well past validBefore", () => {
+    expect(retry({ nowSeconds: NOW + 60 + EXPIRY_MARGIN_SECONDS + 1 })).toEqual({ kind: "expired", id: 7 });
+  });
+
+  it("stays pending just after validBefore, since a lagging node may not show a transfer that landed", () => {
+    expect(retry({ nowSeconds: NOW + 61 })).toEqual({ kind: "pending", id: 7, txHash: TX });
+    expect(retry({ nowSeconds: NOW + 60 + EXPIRY_MARGIN_SECONDS })).toEqual({ kind: "pending", id: 7, txHash: TX });
+  });
+
+  it("stays pending when the token cannot be read, however late", () => {
+    expect(retry({ authorizationUsed: null, nowSeconds: NOW + 86_400 })).toEqual({ kind: "pending", id: 7, txHash: TX });
   });
 
   it("is refused once settled, failed, or claimed by a call that has not sent anything yet", () => {

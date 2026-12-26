@@ -161,6 +161,7 @@ export async function paidCall<Input>(request: NextRequest, endpoint: PaidEndpoi
   if (!settlement.ok) {
     console.error("x402 settle", url.pathname, settlement.reason);
     if (settlement.pending) return pending(settlement.txHash);
+    if ("delivered" in settlement) return paymentRequired(settlement.reason);
     return paymentRequired(`The payment could not be settled: ${settlement.reason}`);
   }
   return paid(body, settlement.txHash, claim.payer);

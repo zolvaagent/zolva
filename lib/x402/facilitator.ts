@@ -2,7 +2,7 @@ import "server-only";
 
 import { PrivyClient } from "@privy-io/node";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { encodeFunctionData, erc20Abi, parseSignature, recoverTypedDataAddress, size, type Hex, type PublicClient } from "viem";
+import { encodeFunctionData, erc20Abi, keccak256, parseSignature, recoverTypedDataAddress, size, type Hex, type PublicClient } from "viem";
 
 import { env } from "@/lib/env";
 import { message } from "@/lib/live/executor";
@@ -112,7 +112,12 @@ export async function releasePayment(db: SupabaseClient, id: number, reason: str
   await db.from("x402_payments").update({ status: "failed", error: reason.slice(0, 300) }).eq("id", id).eq("status", "pending");
 }
 
-export type Settlement = { ok: true; txHash: Hex } | { ok: false; pending: false; reason: string } | { ok: false; pending: true; reason: string; txHash: Hex };
+export type Settlement =
+  | { ok: true; txHash: Hex }
+  | { ok: false; pending: false; reason: string }
+  | { ok: false; pending: true; reason: string; txHash: Hex }
+  /** The transfer landed, but a retry of the same payment already delivered the call. */
+  | { ok: false; pending: false; delivered: true; reason: string };
 
 /** Whether the token has spent this authorization (the transfer landed); null when the read failed. */
 async function authorizationUsed(chain: PublicClient, from: Hex, nonce: Hex): Promise<boolean | null> {
@@ -123,7 +128,21 @@ async function authorizationUsed(chain: PublicClient, from: Hex, nonce: Hex): Pr
   }
 }
 
-/** Sends the payer's signed transfer from the relayer and waits for it. */
+/** Marks a pending payment settled; false when another request (a retry) already did. */
+async function markSettled(db: SupabaseClient, id: number, txHash: Hex): Promise<boolean> {
+  const { data, error } = await db.from("x402_payments").update({ status: "settled", tx_hash: txHash, settled_at: new Date().toISOString() }).eq("id", id).eq("status", "pending").select("id");
+  if (error) throw new Error(`Settling the payment failed: ${error.message}`);
+  return (data ?? []).length > 0;
+}
+
+/**
+ * Sends the payer's signed transfer from the relayer and waits for it.
+ *
+ * The transaction hash is computed from the signed transaction and saved before it is sent, so a
+ * send whose answer is lost (a timeout, "already known") still leaves a pending payment with its
+ * hash. From the send onward, any error is settled by the token's state (afterSettleError), never
+ * by assuming nothing went out.
+ */
 export async function settlePayment(db: SupabaseClient, chain: PublicClient, relayer: Relayer, id: number, payment: PaymentPayload): Promise<Settlement> {
   const auth = payment.payload.authorization;
   const { v, r, s, yParity } = parseSignature(payment.payload.signature);
@@ -134,6 +153,7 @@ export async function settlePayment(db: SupabaseClient, chain: PublicClient, rel
   });
 
   let txHash: Hex | undefined;
+  let sendAttempted = false;
   let reverted = false;
   try {
     // Estimating first turns a transfer the token would refuse into a clear error, before any gas is spent.
@@ -158,7 +178,13 @@ export async function settlePayment(db: SupabaseClient, chain: PublicClient, rel
         },
         authorization_context: { authorization_private_keys: [relayer.authorizationKey] },
       });
-    txHash = await chain.sendRawTransaction({ serializedTransaction: signed.signed_transaction as Hex });
+    const serialized = signed.signed_transaction as Hex;
+    txHash = keccak256(serialized);
+    // Saved before sending: if this write fails, nothing is sent and nothing can move.
+    const saved = await db.from("x402_payments").update({ tx_hash: txHash }).eq("id", id).eq("status", "pending");
+    if (saved.error) throw new Error(`Saving the transaction failed: ${saved.error.message}`);
+    sendAttempted = true;
+    await chain.sendRawTransaction({ serializedTransaction: serialized });
     const receipt = await chain.waitForTransactionReceipt({ hash: txHash, timeout: 30_000 });
     if (receipt.status !== "success") {
       reverted = true;
@@ -166,24 +192,22 @@ export async function settlePayment(db: SupabaseClient, chain: PublicClient, rel
     }
   } catch (cause) {
     const reason = message(cause);
-    const outcome = afterSettleError({ broadcast: txHash !== undefined, reverted, authorizationUsed: txHash && !reverted ? await authorizationUsed(chain, auth.from, auth.nonce) : null });
+    const outcome = afterSettleError({ sendAttempted, reverted, authorizationUsed: sendAttempted ? await authorizationUsed(chain, auth.from, auth.nonce) : null });
     if (outcome === "settled" && txHash) {
-      await db.from("x402_payments").update({ status: "settled", tx_hash: txHash, settled_at: new Date().toISOString() }).eq("id", id);
+      if (!(await markSettled(db, id, txHash))) return { ok: false, pending: false, delivered: true, reason: "This payment was already used" };
       return { ok: true, txHash };
     }
     if (outcome === "pending" && txHash) {
-      // Sent but not confirmed: it may still land. The buyer is told so and retries with the same payment.
-      await db.from("x402_payments").update({ tx_hash: txHash, error: reason.slice(0, 300) }).eq("id", id);
+      // It may still land (or may have, unseen). The buyer is told so and retries with the same payment.
+      await db.from("x402_payments").update({ error: reason.slice(0, 300) }).eq("id", id).eq("status", "pending");
       return { ok: false, pending: true, reason, txHash };
     }
-    await db
-      .from("x402_payments")
-      .update({ status: "failed", ...(txHash ? { tx_hash: txHash } : {}), error: reason.slice(0, 300) })
-      .eq("id", id);
+    await db.from("x402_payments").update({ status: "failed", error: reason.slice(0, 300) }).eq("id", id).eq("status", "pending");
     return { ok: false, pending: false, reason };
   }
 
-  await db.from("x402_payments").update({ status: "settled", tx_hash: txHash, settled_at: new Date().toISOString() }).eq("id", id);
+  // Conditional: a retry of the same payment may have seen it land and delivered the call first.
+  if (!(await markSettled(db, id, txHash))) return { ok: false, pending: false, delivered: true, reason: "This payment was already used" };
   return { ok: true, txHash };
 }
 
@@ -207,9 +231,9 @@ export async function findRetry(db: SupabaseClient, chain: PublicClient, payment
     signer = null;
   }
   if (!signer || signer.toLowerCase() !== auth.from.toLowerCase()) return { kind: "used" };
+  // null (unreadable) is passed through: it keeps the payment pending, never "expired".
   const used = await authorizationUsed(chain, auth.from, auth.nonce);
-  // An unreadable token state is treated as not landed yet: the buyer is told to try again.
-  return retryDecision({ row, payer: auth.from, payTo: requirements.payTo, amount: auth.value, endpoint, validBefore: Number(auth.validBefore), nowSeconds, authorizationUsed: used === true });
+  return retryDecision({ row, payer: auth.from, payTo: requirements.payTo, amount: auth.value, endpoint, validBefore: Number(auth.validBefore), nowSeconds, authorizationUsed: used });
 }
 
 /** Marks a pending payment settled; false when another request already did (only one delivers the call). */

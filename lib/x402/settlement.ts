@@ -11,20 +11,28 @@
  * move. Zolva then answers "settlement_pending" with the transaction, and the buyer gets the result
  * by sending the same request with the same payment again (never a new one). On that retry:
  * - the token says the authorization was used: the transfer landed, the call is delivered once;
- * - not used and its validBefore has passed: it can never land any more, nothing was taken;
- * - not used yet and still valid: still pending.
+ * - definitely not used, and validBefore passed more than EXPIRY_MARGIN_SECONDS ago: it can never
+ *   land any more, nothing was taken;
+ * - anything else (not used yet, or the token could not be read): still pending. "Nothing was
+ *   taken" is only ever said on a definite answer from the token.
  */
+
+/** How long after validBefore an unused authorization still counts as pending (a lagging node may not show a transfer that landed just before it). */
+export const EXPIRY_MARGIN_SECONDS = 120;
 
 export type AfterSettleError = "failed" | "settled" | "pending";
 
 /**
- * A settle threw. Without a broadcast transaction, or when the transaction reverted, nothing was
- * taken. With one that we could not confirm, the token decides: a used authorization means the
- * transfer landed (the signature fixes the recipient, so whoever sent it, the money reached Zolva).
+ * A settle threw. Before the send was attempted nothing can have moved. From the send onward the
+ * transaction may be out even if its answer was lost, so the token decides: a used authorization
+ * means the transfer landed (the signature fixes the recipient, so whoever sent it, even someone
+ * who beat our own transaction and made it revert, the money reached Zolva). Only a revert with a
+ * definitely unused authorization is a failure; everything else stays pending.
  */
-export function afterSettleError(options: { broadcast: boolean; reverted: boolean; authorizationUsed: boolean | null }): AfterSettleError {
-  if (!options.broadcast || options.reverted) return "failed";
+export function afterSettleError(options: { sendAttempted: boolean; reverted: boolean; authorizationUsed: boolean | null }): AfterSettleError {
+  if (!options.sendAttempted) return "failed";
   if (options.authorizationUsed === true) return "settled";
+  if (options.reverted && options.authorizationUsed === false) return "failed";
   return "pending";
 }
 
@@ -53,7 +61,8 @@ export function retryDecision(options: {
   endpoint: string;
   validBefore: number;
   nowSeconds: number;
-  authorizationUsed: boolean;
+  /** null when the token could not be read. */
+  authorizationUsed: boolean | null;
 }): RetryDecision {
   const { row } = options;
   if (!row) return { kind: "new" };
@@ -64,9 +73,9 @@ export function retryDecision(options: {
     String(row.amount) === options.amount &&
     row.endpoint === options.endpoint;
   if (!same) return { kind: "used" };
-  if (options.authorizationUsed) return { kind: "landed", id: row.id, txHash: row.tx_hash };
-  // The token refuses the transfer after validBefore, so an unused authorization past it is void.
-  if (options.nowSeconds > options.validBefore) return { kind: "expired", id: row.id };
+  if (options.authorizationUsed === true) return { kind: "landed", id: row.id, txHash: row.tx_hash };
+  // The token refuses the transfer after validBefore, so a definitely unused authorization well past it is void.
+  if (options.authorizationUsed === false && options.nowSeconds > options.validBefore + EXPIRY_MARGIN_SECONDS) return { kind: "expired", id: row.id };
   return { kind: "pending", id: row.id, txHash: row.tx_hash };
 }
 
