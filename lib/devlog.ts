@@ -37,14 +37,13 @@ const commit = (hash: string) => ({
 });
 
 export const DEVLOG: DevlogEntry[] = [
-  // Set the date and add the commit sources when this ships (branch wip/x402-v2; hashes change on rebase).
   {
     id: "2026-12-26-premium-api-x402-v2",
     date: "2026-12-26",
     area: "API & MCP",
     title: "Premium API speaks x402 v2 too",
     body: "The paid endpoints now take x402 v2 (PAYMENT-SIGNATURE, network eip155:4663) next to v1, with the same price, USDG and signature. One signed payment still pays for one call, whichever version carries it. A transfer that was sent but confirmed late is now answered as settlement_pending with its transaction instead of as unpaid; sending the same payment again returns the result once it lands.",
-    sources: [{ label: "Premium API docs", href: "https://zolvaagent.app/docs/premium-api#x402-v2" }],
+    sources: [commit("e1c36af"), commit("578741e"), commit("39758f6"), { label: "Premium API docs", href: "/docs/premium-api#x402-v2" }],
   },
   {
     id: "2026-12-24-wrapped",
