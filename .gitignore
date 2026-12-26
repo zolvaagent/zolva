@@ -70,3 +70,6 @@ CLAUDE.md
 
 # Lighter's signer for the browser (npm run lighter:signer copies it here, hash checked)
 /public/lighter/
+
+# Internal outreach notes: kept on disk, never in the public repo (2026-12-26).
+/docs/outreach-*
