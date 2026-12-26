@@ -99,11 +99,11 @@ export function decodePaymentHeader(header: string): PaymentPayload | null {
 }
 
 /**
- * Everything about a payment that can be checked without the chain: version, scheme,
- * network, recipient, amount and time window. Returns a reason, or null when it passes.
- * The signature, the nonce and the balance are checked by the facilitator.
+ * The terms of a payment, which do not change with time: version, scheme, network, recipient and
+ * amount. A retry of a payment that was sent but not confirmed is checked with these only, since it
+ * may arrive after its validBefore.
  */
-export function checkPayment(payment: PaymentPayload, requirements: PaymentRequirements, nowSeconds: number): string | null {
+export function checkPaymentTerms(payment: PaymentPayload, requirements: PaymentRequirements): string | null {
   const auth = payment.payload.authorization;
   if (payment.x402Version !== X402_VERSION) return `x402Version must be ${X402_VERSION}`;
   if (payment.scheme !== "exact") return "Only the exact scheme is accepted";
@@ -112,6 +112,18 @@ export function checkPayment(payment: PaymentPayload, requirements: PaymentRequi
   if (BigInt(auth.value) < BigInt(requirements.maxAmountRequired)) return "Payment is below the price";
   // Overpaying is refused too, so a mistyped amount never costs the caller more than the price.
   if (BigInt(auth.value) > BigInt(requirements.maxAmountRequired)) return "Payment is above the price";
+  return null;
+}
+
+/**
+ * Everything about a payment that can be checked without the chain: the terms above and the time
+ * window. Returns a reason, or null when it passes. The signature, the nonce and the balance are
+ * checked by the facilitator.
+ */
+export function checkPayment(payment: PaymentPayload, requirements: PaymentRequirements, nowSeconds: number): string | null {
+  const auth = payment.payload.authorization;
+  const terms = checkPaymentTerms(payment, requirements);
+  if (terms) return terms;
   if (Number(auth.validAfter) > nowSeconds) return "Payment is not valid yet";
   // Leave a few seconds to settle on chain before it expires.
   if (Number(auth.validBefore) < nowSeconds + 6) return "Payment has expired";
@@ -145,7 +157,18 @@ export function authorizationTypedData(auth: Authorization) {
   };
 }
 
-/** The X-PAYMENT-RESPONSE header: base64 JSON with the settlement transaction. */
-export function settlementHeader(result: { success: boolean; transaction: Hex | null; payer: Hex }): string {
-  return btoa(JSON.stringify({ success: result.success, transaction: result.transaction ?? "", network: X402_NETWORK, payer: result.payer }));
+/**
+ * The X-PAYMENT-RESPONSE header: base64 JSON with the settlement transaction. A transfer that was
+ * sent but not confirmed carries success false, errorReason "settlement_pending" and its transaction.
+ */
+export function settlementHeader(result: { success: boolean; transaction: Hex | null; payer: Hex; errorReason?: string }): string {
+  return btoa(
+    JSON.stringify({
+      success: result.success,
+      ...(result.errorReason ? { errorReason: result.errorReason } : {}),
+      transaction: result.transaction ?? "",
+      network: X402_NETWORK,
+      payer: result.payer,
+    }),
+  );
 }

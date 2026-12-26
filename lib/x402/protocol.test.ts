@@ -2,7 +2,7 @@ import { recoverTypedDataAddress, type Hex } from "viem";
 import { privateKeyToAccount } from "viem/accounts";
 import { describe, expect, it } from "vitest";
 
-import { authorizationTypedData, buildRequirements, checkPayment, decodePaymentHeader, settlementHeader, usdgUnits, type Authorization, type PaymentPayload } from "./protocol";
+import { authorizationTypedData, buildRequirements, checkPayment, checkPaymentTerms, decodePaymentHeader, settlementHeader, usdgUnits, type Authorization, type PaymentPayload } from "./protocol";
 
 const PAY_TO = "0x00000000000000000000000000000000000000aa" as Hex;
 const payer = privateKeyToAccount("0x59c6995e998f97a5a0044966f0945389dc9e86dae88c7a8412f4603b6b78690d");
@@ -82,6 +82,11 @@ describe("checkPayment", () => {
     expect(checkPayment(await payment({ validBefore: String(NOW + 3) }), requirements, NOW)).toMatch(/expired/);
     expect(checkPayment(await payment({ validBefore: String(NOW + 3600) }), requirements, NOW)).toMatch(/expire within/);
   });
+
+  it("checks the terms without the time window, for a retry of a pending transfer", async () => {
+    expect(checkPaymentTerms(await payment({ validBefore: String(NOW - 600) }), requirements)).toBeNull();
+    expect(checkPaymentTerms(await payment({ value: "5001" }), requirements)).toMatch(/above the price/);
+  });
 });
 
 describe("authorizationTypedData", () => {
@@ -98,5 +103,16 @@ describe("settlementHeader", () => {
   it("is base64 JSON with the transaction", () => {
     const hash = `0x${"ab".repeat(32)}` as Hex;
     expect(JSON.parse(atob(settlementHeader({ success: true, transaction: hash, payer: payer.address })))).toEqual({ success: true, transaction: hash, network: "robinhood", payer: payer.address });
+  });
+
+  it("says settlement_pending with the transaction when the transfer was sent but not confirmed", () => {
+    const hash = `0x${"ab".repeat(32)}` as Hex;
+    expect(JSON.parse(atob(settlementHeader({ success: false, errorReason: "settlement_pending", transaction: hash, payer: payer.address })))).toEqual({
+      success: false,
+      errorReason: "settlement_pending",
+      transaction: hash,
+      network: "robinhood",
+      payer: payer.address,
+    });
   });
 });
