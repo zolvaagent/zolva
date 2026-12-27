@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { FundingOption, RavnLogo } from "@/components/app/FundingOption";
 import { WalletFunding } from "@/components/app/WalletFunding";
 import { LiveApply } from "@/components/app/LiveApply";
+import { RealMoneyLogin } from "@/components/app/RealMoneyLogin";
 import { useAuth } from "@/components/ui/Providers";
 import { EXPLORER_URL } from "@/lib/chain";
 import { shortAddress } from "@/lib/format";
@@ -21,6 +22,8 @@ export type LiveStatusView = {
   dailyVolumeUsd: number;
   open: boolean;
   hasActiveLiveAgent: boolean;
+  /** Logged in with a browser wallet, which cannot run real money: ask for an email or Google login. */
+  externalWallet: boolean;
 };
 
 /** Least ETH for gas, the same floor the launch route checks. */
@@ -107,14 +110,11 @@ export function useLiveWallet(onStatus?: (status: LiveStatusView | null) => void
 
 export function LiveSetup({ onStatus, fundingOwner, fundingRevision, targetUsd }: { fundingOwner?: string | null; fundingRevision?: string; targetUsd: number; onStatus: (status: LiveStatusView | null) => void }) {
   const { fundingAddress } = useAuth();
-  const { address, openLogin, status, busy, error, allow, refresh, readFailed, updateBalances } = useLiveWallet(onStatus);
+  const { address, status, busy, error, allow, refresh, readFailed, updateBalances } = useLiveWallet(onStatus);
   if (!address) {
     return (
       <div className="live-setup">
-        <p>Real money trades from a wallet Zolva makes for you. Log in with email or Google to get one.</p>
-        <button className="button button--primary" type="button" onClick={() => openLogin()}>
-          Log in
-        </button>
+        <RealMoneyLogin />
       </div>
     );
   }
@@ -126,6 +126,13 @@ export function LiveSetup({ onStatus, fundingOwner, fundingRevision, targetUsd }
   );
   if (!status) return <div className="live-setup muted">Checking your wallet…</div>;
   if (!status.open) return <div className="live-setup">Real money trading is paused right now. Paper trading stays open.</div>;
+  if (status.externalWallet) {
+    return (
+      <div className="live-setup">
+        <RealMoneyLogin />
+      </div>
+    );
+  }
   if (status.application !== "approved") {
     return (
       <div className="live-setup">

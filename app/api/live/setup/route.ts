@@ -1,7 +1,8 @@
+import { cookies } from "next/headers";
 import { NextResponse, type NextRequest } from "next/server";
 
 import { BLOCKED_MESSAGE, countryFromHeaders, isBlockedCountry, isLiveBlockedCountry, LIVE_BLOCKED_MESSAGE } from "@/lib/auth/geo";
-import { getSessionAddress } from "@/lib/auth/session";
+import { getSessionAddress, LOGIN_METHOD_COOKIE } from "@/lib/auth/session";
 import { env } from "@/lib/env";
 import { adminChats, ApplicationError, applicationMessage, parseApplication, submitApplication } from "@/lib/live/applications";
 import { confirmLiveWallet, liveStatus, LiveOnboardError, prepareLiveWallet } from "@/lib/live/onboard";
@@ -12,7 +13,8 @@ import { sendTelegram } from "@/lib/telegram";
 /**
  * Self-serve real money setup for the logged-in wallet (lib/live/onboard.ts).
  *
- * GET: the wallet's live status (application, allowlisted, USDG and ETH, limits).
+ * GET: the wallet's live status (application, allowlisted, USDG and ETH, limits), plus externalWallet when
+ *   the login was a browser wallet. That only picks what the page shows; prepare and confirm check with Privy.
  * POST { step: "apply", notUsPerson, venue, capitalUsd, contact?, note?, termsAccepted, riskAccepted }:
  *   turn real money on for this wallet; the owner's linked Telegram hears about it.
  * POST { step: "prepare" }: a new policy for this wallet, plus Zolva's signer id.
@@ -22,7 +24,10 @@ export async function GET() {
   const owner = await getSessionAddress();
   if (!owner) return NextResponse.json({ error: "Please log in first." }, { status: 401 });
   try {
-    return NextResponse.json(await liveStatus(db(), createChainClient(env.robinhoodRpcUrl), owner));
+    const status = await liveStatus(db(), createChainClient(env.robinhoodRpcUrl), owner);
+    // A wallet that finished the setup is Zolva's own, whatever the login cookie says.
+    const externalWallet = !status.enabled && (await cookies()).get(LOGIN_METHOD_COOKIE)?.value === "wallet";
+    return NextResponse.json({ ...status, externalWallet });
   } catch (cause) {
     console.error(cause);
     return NextResponse.json({ error: "Loading your wallet failed. Please try again." }, { status: 500 });

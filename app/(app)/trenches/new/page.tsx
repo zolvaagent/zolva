@@ -1,10 +1,11 @@
 import type { Metadata } from "next";
+import { cookies } from "next/headers";
 import Link from "next/link";
 
 import { TrenchApply } from "@/components/app/TrenchApply";
 import { TrenchCreate } from "@/components/app/TrenchCreate";
 import { db } from "@/lib/supabase";
-import { getSessionAddress } from "@/lib/auth/session";
+import { getSessionAddress, LOGIN_METHOD_COOKIE } from "@/lib/auth/session";
 import { applicationStatus } from "@/lib/live/applications";
 import { getTrenchSettings, isTrenchTestOwner, mayCreateTrenchAgent } from "@/lib/trench/data";
 import { MIN_BUDGET_USD } from "@/lib/trench/onboard";
@@ -17,6 +18,7 @@ export default async function NewTrenchAgentPage() {
   // Everyone but the test wallets fills in the real money sign-up first.
   const application = owner ? await applicationStatus(db(), owner) : "none";
   const approved = application === "approved" || isTrenchTestOwner(settings, owner);
+  const externalWallet = (await cookies()).get(LOGIN_METHOD_COOKIE)?.value === "wallet";
   return (
     <div className="container page trenches-page">
       <div className="page__head">
@@ -26,7 +28,7 @@ export default async function NewTrenchAgentPage() {
         </div>
       </div>
       {settings && mayCreateTrenchAgent(settings, owner) && owner && !approved ? (
-        <TrenchApply application={application} />
+        <TrenchApply application={application} externalWallet={externalWallet} />
       ) : settings && mayCreateTrenchAgent(settings, owner) ? (
         <TrenchCreate maxBudgetUsd={Number(settings.max_agent_budget_usd)} minBudgetUsd={MIN_BUDGET_USD} />
       ) : (
