@@ -3,6 +3,7 @@ import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 import { planAgentHours, type AgentRow, type PositionRow } from "../agents/plan.ts";
+import type { AgentHourAlert, AlertTrade } from "../agents/telegram-alerts.ts";
 import { getMarket, RUNNER_MARKET_HOURS, type Market } from "../data/market.ts";
 import { LIGHTER_API } from "../prices/lighter.ts";
 import {
@@ -56,7 +57,8 @@ export type PerpsLiveResult = {
  * market: the tick's one shared load (loadRunnerMarket); alone the runner reads the prices directly.
  * readTrades: Lighter's public trade list for an account (tests fake it).
  */
-export type RunnerOptions = { sleep?: (ms: number) => Promise<void>; now?: () => number; market?: () => Promise<Market>; readTrades?: ReadTrades };
+/** onAlert hears each agent's fills recorded this hour (Telegram alerts); it never changes what trades. */
+export type RunnerOptions = { sleep?: (ms: number) => Promise<void>; now?: () => number; market?: () => Promise<Market>; readTrades?: ReadTrades; onAlert?: (alert: AgentHourAlert) => void };
 type ReadTrades = (accountIndex: number) => Promise<unknown>;
 
 type Settings = { enabled: boolean; daily_volume_usd: number; max_slippage_bps: number };
@@ -83,7 +85,7 @@ export async function runLighterAgents(db: SupabaseClient, lighter: LighterBindi
   const now = options.now ?? Date.now;
   const started = now();
   const loadMarket = options.market ?? (() => getMarket(db, { perps: true, hours: RUNNER_MARKET_HOURS, fresh: true }));
-  const result = await runAll(db, lighter, internalToken, options.sleep ?? ((ms) => new Promise((resolve) => setTimeout(resolve, ms))), loadMarket, options.readTrades ?? readLighterTrades);
+  const result = await runAll(db, lighter, internalToken, options.sleep ?? ((ms) => new Promise((resolve) => setTimeout(resolve, ms))), loadMarket, options.readTrades ?? readLighterTrades, options.onAlert);
   return { ...result, durationMs: now() - started };
 }
 
@@ -94,6 +96,7 @@ async function runAll(
   sleep: (ms: number) => Promise<void>,
   loadMarket: () => Promise<Market>,
   readTrades: ReadTrades,
+  onAlert?: (alert: AgentHourAlert) => void,
 ): Promise<PerpsLiveResult> {
   const result: PerpsLiveResult = { enabled: false, note: null, agents: 0, orders: [], paused: [], failed: [] };
   const { data: settings, error: settingsError } = await db.from("live_settings").select("enabled, daily_volume_usd, max_slippage_bps").eq("id", 1).single<Settings>();
@@ -269,6 +272,7 @@ async function runAll(
       if (fills.length) {
         let after: LighterAccount | null = null;
         let settled: FillCheck[] = sentOrders.map(() => ({ status: "none", filledBase: 0 }));
+        const recorded: AlertTrade[] = [];
         if (sentOrders.length) {
           for (let attempt = 0; attempt < SETTLE_TRIES; attempt++) {
             await sleep(SETTLE_WAIT_MS);
@@ -303,7 +307,16 @@ async function runAll(
               continue;
             }
             Object.assign(line, { status: fill.status, detail: `${fill.filledBase} of ${order.plannedBase}` });
+            recorded.push({
+              symbol: symbolOf.get(order.fill.token_address) ?? order.fill.token_address,
+              side: order.fill.side,
+              quantity: fill.filledBase,
+              price: (order.txHash && fillPrices.get(order.txHash)) || order.fill.price,
+              reason: order.fill.reason as AlertTrade["reason"],
+              reasoning: hour.decisions.find((decision) => decision.token === order.fill.token_address)?.reasoning ?? null,
+            });
           }
+          if (onAlert && recorded.length) onAlert({ agentId: agent.id, venue: "lighter", trades: recorded, vetoes: [] });
         } else {
           after = await readAccount(accountIndex);
         }

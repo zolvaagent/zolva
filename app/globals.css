@@ -13225,6 +13225,25 @@ td .leaderboard__pnl {
   gap: var(--space-75);
 }
 
+/* The same card on an agent page (components/app/AgentTelegramAlerts.tsx). */
+.agent-telegram {
+  margin-top: var(--space-300);
+}
+
+.agent-telegram__switches {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-100) var(--space-200);
+}
+
+.agent-telegram__switch {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-75);
+  font-size: 14px;
+  cursor: pointer;
+}
+
 /* ==========================================================================
    Roadmap (/roadmap, app/(site)/roadmap/page.tsx)
    Approved design: prototype/roadmap.html. Reuses .label, .highlight, .pill and

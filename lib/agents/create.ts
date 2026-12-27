@@ -279,6 +279,26 @@ export async function setAgentPalisecAccount(db: SupabaseClient, owner: string, 
 }
 
 /**
+ * Telegram alerts for one of the owner's agents: trades and/or AI co-pilot vetoes. Each field is optional;
+ * only booleans are accepted. Sending needs a linked Telegram chat (telegram_links); this only stores the choice.
+ */
+export async function setAgentTelegramAlerts(db: SupabaseClient, owner: string, id: string, trades: unknown, vetoes: unknown): Promise<void> {
+  const changes: { telegram_alerts?: boolean; telegram_vetoes?: boolean } = {};
+  if (trades !== undefined) {
+    if (typeof trades !== "boolean") throw new AgentInputError("telegramAlerts must be true or false.");
+    changes.telegram_alerts = trades;
+  }
+  if (vetoes !== undefined) {
+    if (typeof vetoes !== "boolean") throw new AgentInputError("telegramVetoes must be true or false.");
+    changes.telegram_vetoes = vetoes;
+  }
+  if (!Object.keys(changes).length) throw new AgentInputError("Nothing to change.");
+  const { data, error } = await db.from("agents").update(changes).eq("id", id).eq("owner", owner).select("id");
+  if (error) throw new Error(`Updating the agent failed: ${error.message}`);
+  if (!data.length) throw new AgentInputError("Agent not found.");
+}
+
+/**
  * Pause or resume one of the owner's agents. Resuming continues from the
  * newest hour: a paused agent never trades the hours it was paused.
  */

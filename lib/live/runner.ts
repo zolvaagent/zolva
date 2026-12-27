@@ -5,6 +5,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { erc20Abi, formatUnits, parseUnits, type Hex } from "viem";
 
 import { liveEquity, planAgentHours, type AgentRow, type PositionRow } from "@/lib/agents/plan";
+import { alertTrade, type AgentHourAlert } from "@/lib/agents/telegram-alerts";
 import { getMarket, RUNNER_MARKET_HOURS, type Market } from "@/lib/data/market";
 import { blocksTrading, fetchSession } from "@/lib/harmonic";
 import { env } from "@/lib/env";
@@ -45,11 +46,13 @@ const usdOf = (side: string, amountIn: number, amountOut: number) => (side === "
  * Live agents never replay missed hours: acting on an old price with real
  * money is worse than waiting. Each decision becomes an execution row first
  * (unique per agent, hour, token and side), so two ticks cannot double-trade.
+ * onAlert hears each agent's confirmed swaps of the hour (Telegram alerts); it never changes what trades.
  */
 export async function runLiveAgents(
   db: SupabaseClient,
   // The tick passes its one shared load without perps; alone it reads the prices directly.
   loadMarket: () => Promise<Market> = () => getMarket(db, { hours: RUNNER_MARKET_HOURS, fresh: true }),
+  onAlert?: (alert: AgentHourAlert) => void,
 ): Promise<LiveResult> {
   const result: LiveResult = { enabled: false, note: null, agents: 0, skippedHours: 0, orders: [], recovered: 0, failed: [] };
   const { data: settings, error: settingsError } = await db.from("live_settings").select("enabled, daily_volume_usd, max_slippage_bps, max_deviation_bps").eq("id", 1).single<Settings>();
@@ -150,10 +153,14 @@ export async function runLiveAgents(
       const fills = [...hour.trades]
         .filter((fill): fill is typeof fill & { side: "buy" | "sell" } => fill.side === "buy" || fill.side === "sell")
         .sort((a, b) => (a.side === b.side ? 0 : a.side === "sell" ? -1 : 1));
+      const confirmed: AgentHourAlert["trades"] = [];
       for (const fill of fills) {
         const outcome = await executeFill(db, agent, wallet, contextFor(wallet), tokenOf, settings, hour.ts, fill, own);
         result.orders.push({ agentId: agent.id, token: tokenOf.get(fill.token_address)?.symbol ?? fill.token_address, side: fill.side, ...outcome });
+        // A confirmed swap's detail is its transaction hash.
+        if (outcome.status === "confirmed") confirmed.push(alertTrade(hour, fill, { [fill.token_address]: tokenOf.get(fill.token_address)?.symbol ?? fill.token_address }, outcome.detail));
       }
+      if (onAlert && confirmed.length) onAlert({ agentId: agent.id, venue: "chain", trades: confirmed, vetoes: [] });
     } catch (cause) {
       result.failed.push({ agentId: agent.id, error: cause instanceof Error ? cause.message : String(cause) });
     }

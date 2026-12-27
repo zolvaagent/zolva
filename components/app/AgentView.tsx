@@ -34,6 +34,7 @@ import { RulesFingerprint } from "@/components/app/RulesFingerprint";
 import { RulesSummary } from "@/components/app/RulesSummary";
 import type { Fingerprint } from "@/lib/agents/fingerprint";
 import { VerifyAgent } from "@/components/app/VerifyAgent";
+import { AgentTelegramAlerts, type TelegramAlerts } from "@/components/app/AgentTelegramAlerts";
 import { PalisecAccount } from "@/components/app/PalisecAccount";
 import { AskAgent, openAskAgent } from "@/components/app/AskAgent";
 import type { PalisecLinkStatus } from "@/lib/data/palisec";
@@ -86,6 +87,8 @@ type Props = {
   fingerprint?: Fingerprint | null;
   /** Real money agents: the Verified live check (lib/agents/live-check.ts); null for paper agents. */
   verifiedLive?: VerifiedLive | null;
+  /** The owner's Telegram alerts for this agent; null for visitors or when Telegram is not available. */
+  telegram?: TelegramAlerts | null;
 };
 
 const RANGES = { "7d": 7 * 24, "30d": 30 * 24, all: Infinity } as const;
@@ -120,6 +123,7 @@ export function AgentView({
   palisecLink = null,
   fingerprint = null,
   verifiedLive = null,
+  telegram = null,
 }: Props) {
   const router = useRouter();
   const toast = useToast();
@@ -181,6 +185,7 @@ export function AgentView({
   // Published once: the page stays public even when the agent is off the leaderboard.
   const wasPublished = agent.first_published_at !== null;
   const isLive = agent.mode === "live";
+  const telegramCard = isOwner && telegram ? <AgentTelegramAlerts agentId={agent.id} live={isLive} hasCopilot={!isLive && Boolean(agent.ai_model)} telegram={telegram} /> : null;
   // "Copy to Studio" when the Studio can rebuild this agent, otherwise the reason it can't.
   const copyReason = copyBlock({ ...summary, live: isLive, published: agent.published_at !== null }, agent.params);
   const isActive = agent.status === "active";
@@ -833,6 +838,7 @@ export function AgentView({
     return (
       <div className="container page">
         {header}
+        {telegramCard}
         {isOwner && pauseDialog}
         {confirmDialog}
         {isOwner && liveDialog}
@@ -943,6 +949,7 @@ export function AgentView({
   return (
     <div className="container page">
       {header}
+      {telegramCard}
       {isOwner && pauseDialog}
       {confirmDialog}
       {isOwner && liveDialog}

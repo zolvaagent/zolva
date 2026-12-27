@@ -131,9 +131,12 @@ describe("perps live runner (Lighter)", () => {
     const { db, calls } = fakeDb();
     const { binding, requests } = fakeLighter();
     const { waits, options } = noSleep();
-    const result = await runLighterAgents(db, binding, "t", options);
+    const alerts: unknown[] = [];
+    const result = await runLighterAgents(db, binding, "t", { ...options, onAlert: (alert) => alerts.push(alert) });
     expect(result).toMatchObject({ enabled: true, agents: 1, failed: [], paused: [], durationMs: expect.any(Number) });
     expect(result.orders).toEqual([{ agentId: "agent-1", token: "SOL-PERP", side: "buy", status: "filled", detail: expect.any(String) }]);
+    // The recorded fill, at Lighter's fill price, is reported once for Telegram.
+    expect(alerts).toEqual([{ agentId: "agent-1", venue: "lighter", vetoes: [], trades: [expect.objectContaining({ symbol: "SOL-PERP", side: "buy", price: 110, reasoning: expect.any(String) })] }]);
 
     // Lighter first, the order, then Lighter again (once: the fill is there on the first look).
     expect(requests.map((r) => r.path)).toEqual(["/account", "/order", "/account"]);
@@ -183,8 +186,11 @@ describe("perps live runner (Lighter)", () => {
     const { db, calls } = fakeDb();
     const { binding, requests } = fakeLighter(null, { fills: false });
     const { waits, options } = noSleep();
-    const result = await runLighterAgents(db, binding, "t", options);
+    const alerts: unknown[] = [];
+    const result = await runLighterAgents(db, binding, "t", { ...options, onAlert: (alert) => alerts.push(alert) });
     expect(result.orders).toEqual([{ agentId: "agent-1", token: "SOL-PERP", side: "buy", status: "unconfirmed", detail: "accepted, fill not seen yet" }]);
+    // No fill seen: nothing is reported to Telegram.
+    expect(alerts).toEqual([]);
     expect(requests.map((r) => r.path)).toEqual(["/account", "/order", "/account", "/account", "/account", "/account"]);
     expect(waits).toEqual([1500, 1500, 1500, 1500]);
     expect(calls.filter((c) => c.op === "rpc").map((c) => c.rpc)).toEqual(["sync_lighter_agent", "apply_agent_hour", "sync_lighter_agent"]);

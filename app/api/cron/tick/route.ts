@@ -3,6 +3,8 @@ import { NextResponse, type NextRequest } from "next/server";
 import { env } from "@/lib/env";
 import { secretsMatch } from "@/lib/secrets";
 import { runActiveAgents } from "@/lib/agents/runner";
+import type { AgentHourAlert } from "@/lib/agents/telegram-alerts";
+import { sendAgentAlerts } from "@/lib/agents/telegram-send";
 import { clearMarketCache, latestCandleTime, loadRunnerMarket, RUNNER_MARKET_HOURS, writeMarketSnapshots, type Market, type RunnerMarket, type RunnerMarketSource } from "@/lib/data/market";
 import { anchorMissing } from "@/lib/data/anchor";
 import { answerValidations } from "@/lib/data/erc8004-validation";
@@ -70,12 +72,15 @@ export async function POST(request: NextRequest) {
   };
   const skipped = { skipped: "hour already run" };
   // Agents still run if the prices failed: they simply see no new hour.
-  const agents = hourDone ? { agents: 0, hoursWritten: 0, hoursSkipped: 0, failed: [], copilot: [] } : await runActiveAgents(client, runnerMarket);
+  // Each runner reports the hour it just wrote, for Telegram alerts (sent after the agents, below).
+  const hourAlerts: AgentHourAlert[] = [];
+  const onAlert = (alert: AgentHourAlert) => void hourAlerts.push(alert);
+  const agents = hourDone ? { agents: 0, hoursWritten: 0, hoursSkipped: 0, failed: [], copilot: [] } : await runActiveAgents(client, runnerMarket, onAlert);
   // Real money agents, after the paper ones. Off unless live_settings.enabled; a failure here
   // never stops the paper agents or the prices.
   let live: LiveResult | { error: string } | typeof skipped = skipped;
   try {
-    if (!hourDone) live = await runLiveAgents(client, spotMarket);
+    if (!hourDone) live = await runLiveAgents(client, spotMarket, onAlert);
   } catch (cause) {
     live = { error: cause instanceof Error ? cause.message : String(cause) };
   }
@@ -84,10 +89,13 @@ export async function POST(request: NextRequest) {
   let perps: PerpsLiveResult | { error: string } | typeof skipped = skipped;
   try {
     const binding = (getCloudflareContext().env as unknown as { LIGHTER?: LighterBinding }).LIGHTER ?? null;
-    if (!hourDone) perps = await runLighterAgents(client, binding, env.lighterInternalToken, { market: runnerMarket });
+    if (!hourDone) perps = await runLighterAgents(client, binding, env.lighterInternalToken, { market: runnerMarket, onAlert });
   } catch (cause) {
     perps = { error: cause instanceof Error ? cause.message : String(cause) };
   }
+  // Telegram alerts for the agents' trades and vetoes this hour. Only the run that wrote an hour reports it,
+  // so the backup tick never sends the same alert twice. Best effort, never throws.
+  const agentAlerts = await sendAgentAlerts(client, hourAlerts);
   // Page price snapshots in KV, cut from the rows the runners just read: no extra database read. Best effort.
   const snapshots = loaded.value
     ? await writeMarketSnapshots(loaded.value.rows, loaded.value.latest).catch((cause: unknown) => ({ error: cause instanceof Error ? cause.message.slice(0, 200) : String(cause) }))
@@ -114,7 +122,7 @@ export async function POST(request: NextRequest) {
   const liveOk = "skipped" in live || (!("error" in live) && live.failed.length === 0);
   const perpsOk = "skipped" in perps || (!("error" in perps) && perps.failed.length === 0);
   const ok = ingest.failed.length === 0 && agents.failed.length === 0 && liveOk && perpsOk;
-  return NextResponse.json({ ok, durationMs: Date.now() - startedAt, ingest, hourDone, marketSource, snapshots, agents, live, perps, membership, guardian, verify, liveChecks, anchors, validations }, { status: ok ? 200 : 502 });
+  return NextResponse.json({ ok, durationMs: Date.now() - startedAt, ingest, hourDone, marketSource, snapshots, agents, live, perps, agentAlerts, membership, guardian, verify, liveChecks, anchors, validations }, { status: ok ? 200 : 502 });
 }
 
 

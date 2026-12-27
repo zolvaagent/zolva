@@ -4,6 +4,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 
 import { withCopilot, type CopilotAgent } from "@/lib/agents/copilot-runner";
 import { agentParams, planAgentHours, type AgentRow, type PositionRow } from "@/lib/agents/plan";
+import { hourAlert, type AgentHourAlert } from "@/lib/agents/telegram-alerts";
 import { getMarket, RUNNER_MARKET_HOURS, type Market } from "@/lib/data/market";
 import { loadRanges, needsRanges, RANGE_HOURS, type Ranges } from "@/lib/data/ranges";
 
@@ -21,11 +22,15 @@ export type RunnerResult = {
  * Runs every active paper agent on the hours since it last ran, up to the
  * newest stored price. Each hour is written atomically and at most once, so
  * running this twice (or two ticks at once) cannot double-trade.
+ *
+ * onAlert hears each agent's newest hour when this run wrote it (Telegram alerts, lib/agents/telegram-send.ts).
+ * Catch-up hours after a missed tick are not reported, so an outage never turns into a burst of messages.
  */
 export async function runActiveAgents(
   db: SupabaseClient,
   // The tick passes its one shared load (loadRunnerMarket); alone it reads the prices directly.
   loadMarket: () => Promise<Market> = () => getMarket(db, { perps: true, hours: RUNNER_MARKET_HOURS, fresh: true }),
+  onAlert?: (alert: AgentHourAlert) => void,
 ): Promise<RunnerResult> {
   // Perps included: Lab agents trade them on paper. The longer window covers the longest rule.
   const market = await loadMarket();
@@ -97,6 +102,7 @@ export async function runActiveAgents(
           break;
         }
         result.hoursWritten += 1;
+        if (onAlert && Date.parse(hour.ts) / 1000 === latestTs) onAlert(hourAlert(agent.id, hour, symbols));
       }
     } catch (cause) {
       result.failed.push({ agentId: agent.id, error: cause instanceof Error ? cause.message : String(cause) });

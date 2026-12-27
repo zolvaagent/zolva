@@ -3,9 +3,11 @@ import { cookies } from "next/headers";
 import { notFound } from "next/navigation";
 
 import { AgentView, type Preview } from "@/components/app/AgentView";
+import type { TelegramAlerts } from "@/components/app/AgentTelegramAlerts";
 import { readFingerprint } from "@/lib/agents/fingerprint";
 import { symbolFor } from "@/lib/agents/settings-versions";
 import { agentParams } from "@/lib/agents/plan";
+import { tradeAlertsOn } from "@/lib/agents/telegram-alerts";
 import { canViewAgent } from "@/lib/agents/visibility";
 import { getSessionAddress, LOGIN_METHOD_COOKIE } from "@/lib/auth/session";
 import { loadAgentDetail } from "@/lib/data/agents";
@@ -16,6 +18,7 @@ import { getCredits } from "@/lib/data/credits";
 import { getMarket } from "@/lib/data/market";
 import { dayAt, percent, signedUsd } from "@/lib/format";
 import { getAgentShare } from "@/lib/share/agent-share";
+import { env } from "@/lib/env";
 import { buyAndHold, costRateFor, paramsLookback, simulate } from "@/lib/engine/engine";
 import { describeAgent } from "@/lib/engine/summary";
 import { db } from "@/lib/supabase";
@@ -76,12 +79,13 @@ export default async function AgentPage({ params }: PageProps<"/agents/[id]">) {
 
   const isOwner = address === detail.agent.owner;
   const palisec = detail.agent.mode === "paper" ? detail.agent.palisec_account : null;
-  const [credits, ledger, palisecLink, liveCheck] = await Promise.all([
+  const [credits, ledger, palisecLink, liveCheck, telegram] = await Promise.all([
     isOwner && address ? getCredits(client, address) : Promise.resolve(null),
     loadLedger(client, detail, prices, market),
     palisec ? palisecLinkStatus(palisec, detail.agent.id) : Promise.resolve(null),
     // Real money agents: the replay check behind the Verified live badge (the proof page shares the cache).
     detail.agent.mode === "live" ? storedLiveCheck(client, detail.agent.id) : Promise.resolve(null),
+    isOwner && address ? telegramAlertsFor(detail.agent.id, address) : Promise.resolve(null),
   ]);
   // Display only: how to sign a manual sale on a live agent (Privy window or browser wallet).
   const method = (await cookies()).get(LOGIN_METHOD_COOKIE)?.value;
@@ -93,5 +97,24 @@ export default async function AgentPage({ params }: PageProps<"/agents/[id]">) {
   });
   // The creator's prompt reaches the browser only for the owner, or while the agent is published.
   const shown = isOwner || detail.agent.published_at ? detail : { ...detail, agent: { ...detail.agent, strategy_prompt: null } };
-  return <AgentView detail={shown} isOwner={isOwner} ledger={ledger} credits={credits} prices={prices} preview={preview} symbols={symbols} howItTrades={howItTrades} loginMethod={loginMethod} palisecLink={palisecLink} fingerprint={readFingerprint(detail.agent, detail.settingsVersions, symbolFor(detail))} verifiedLive={liveCheck?.verified ?? null} />;
+  return <AgentView detail={shown} isOwner={isOwner} ledger={ledger} credits={credits} prices={prices} preview={preview} symbols={symbols} howItTrades={howItTrades} loginMethod={loginMethod} palisecLink={palisecLink} fingerprint={readFingerprint(detail.agent, detail.settingsVersions, symbolFor(detail))} verifiedLive={liveCheck?.verified ?? null} telegram={telegram} />;
+}
+
+/**
+ * The owner's Telegram alert settings for this agent, and whether their account has a linked chat. Two
+ * one-row reads, owner only. null hides the card (no bot set, or the columns are not migrated yet).
+ */
+async function telegramAlertsFor(agentId: string, owner: string): Promise<TelegramAlerts | null> {
+  if (!env.telegramBotToken || !env.telegramBotUsername) return null;
+  const client = db();
+  const [settings, link] = await Promise.all([
+    client.from("agents").select("mode, telegram_alerts, telegram_vetoes").eq("id", agentId).maybeSingle(),
+    client.from("telegram_links").select("chat_id").eq("owner", owner).maybeSingle(),
+  ]);
+  if (settings.error || !settings.data) return null;
+  return {
+    connected: !link.error && link.data?.chat_id != null,
+    trades: tradeAlertsOn(settings.data),
+    vetoes: Boolean(settings.data.telegram_vetoes),
+  };
 }

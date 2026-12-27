@@ -49,15 +49,15 @@ export async function POST(request: NextRequest) {
       chat.id,
       error
         ? "Connecting failed. Please try again from zolvaagent.app/guardian."
-        : `Connected to Zolva Guardian for wallet ${link.owner.slice(0, 6)}…${link.owner.slice(-4)}. You'll get a message here when one of your guards fires. Send /stop to disconnect.`,
+        : `Connected to Zolva Guardian for wallet ${link.owner.slice(0, 6)}…${link.owner.slice(-4)}. You'll get a message here when one of your guards fires, and when an agent you turned alerts on for trades. Send /stop to disconnect.`,
     );
     return NextResponse.json({ ok: true });
   }
   if (command.kind === "stop") {
     const { data } = await client.from("telegram_links").update({ chat_id: null, updated_at: new Date().toISOString() }).eq("chat_id", chat.id).select("owner");
-    await sendTelegram(token, chat.id, data?.length ? "Disconnected. Guardian alerts stay in the app at zolvaagent.app/guardian." : "This chat is not connected.");
+    await sendTelegram(token, chat.id, data?.length ? "Disconnected. Guardian alerts stay in the app at zolvaagent.app/guardian, and your agents' trades on their pages." : "This chat is not connected.");
     return NextResponse.json({ ok: true });
   }
-  await sendTelegram(token, chat.id, "I only send Wallet Guardian alerts. Manage your guards at zolvaagent.app/guardian. /stop disconnects this chat.");
+  await sendTelegram(token, chat.id, "I only send Wallet Guardian and agent alerts. Manage guards at zolvaagent.app/guardian and agent alerts on each agent's page. /stop disconnects this chat.");
   return NextResponse.json({ ok: true });
 }
