@@ -6,7 +6,7 @@ export const metadata: Metadata = { title: "Terms" };
 
 export default function TermsPage() {
   return (
-    <LegalPage title="Terms" updated="November 18, 2026">
+    <LegalPage title="Terms" updated="December 27, 2026">
       <h2>Who runs Zolva</h2>
       <p>
         Zolva (zolvaagent.app) is operated by Zolva. Contact: <a href="mailto:zolvaagent@gmail.com">zolvaagent@gmail.com</a>, <a href="https://x.com/zolva_agent">x.com/zolva_agent</a>.
@@ -15,7 +15,7 @@ export default function TermsPage() {
       <p>Paper agents trade virtual money at real Robinhood Chain prices. No funds move and nothing you see is a real order. Nothing on Zolva is investment advice, and backtests do not predict future results.</p>
       <h2>Real money trading</h2>
       <p>
-        Real money is open to anyone who may use it (see Who may use Zolva). You turn it on once for your wallet: you tell us the country you live in, confirm you are not a US person, and accept these terms and the risks. We do not review wallets first, and we may block a wallet at any time. Turning it on is not advice and does not mean an agent will make money.
+        Real money is open to anyone who may use it (see Who may use Zolva). You turn it on once for your wallet: you confirm you are not a US person and do not live in a country where real money is not available, and accept these terms and the risks. We do not review wallets first, and we may block a wallet at any time. Turning it on is not advice and does not mean an agent will make money.
       </p>
       <p>
         A real money agent trades USDG from your own wallet, the one Zolva makes when you log in with email or Google. You keep the wallet. To let the agent trade, you add Zolva as a signer under a policy made for your wallet: it may only approve the Uniswap router and swap between USDG and listed markets, with the proceeds paid back into the same wallet, on Robinhood Chain. It cannot send your funds anywhere else. You can remove the signer and stop the agent at any time.

@@ -1,10 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, useState } from "react";
-
-import { LIVE_BLOCKED_COUNTRIES } from "@/lib/auth/geo";
-import { COUNTRY_CODES } from "@/lib/countries";
+import { useState } from "react";
 
 type Venue = "spot" | "perps" | "trench" | "any";
 
@@ -20,13 +17,7 @@ const VENUES: { value: Venue; label: string }[] = [
  * wallet has filled it in; sending it switches real money on at once.
  */
 export function LiveApply({ application, defaultVenue = "spot", onApplied }: { application: "none" | "pending" | "approved" | "rejected"; defaultVenue?: Venue; onApplied: () => void }) {
-  const countries = useMemo(() => {
-    const names = typeof Intl.DisplayNames === "function" ? new Intl.DisplayNames(["en"], { type: "region" }) : null;
-    return COUNTRY_CODES.filter((code) => !LIVE_BLOCKED_COUNTRIES.has(code))
-      .map((code) => ({ code, name: names?.of(code) ?? code }))
-      .sort((a, b) => a.name.localeCompare(b.name));
-  }, []);
-  const [form, setForm] = useState({ residence: "", venue: defaultVenue, capitalUsd: "100", contact: "", notUsPerson: false, riskAccepted: false, termsAccepted: false });
+  const [form, setForm] = useState({ venue: defaultVenue, capitalUsd: "100", contact: "", notUsPerson: false, riskAccepted: false, termsAccepted: false });
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -67,17 +58,6 @@ export function LiveApply({ application, defaultVenue = "spot", onApplied }: { a
         <strong>Real money is open to everyone on Zolva.</strong> Fill this in once and it is on for your wallet right away.
       </p>
       <label className="live-apply__field">
-        <span>Country you live in</span>
-        <select className="input" required value={form.residence} onChange={(event) => set("residence", event.target.value)}>
-          <option value="">Pick a country</option>
-          {countries.map((country) => (
-            <option key={country.code} value={country.code}>
-              {country.name}
-            </option>
-          ))}
-        </select>
-      </label>
-      <label className="live-apply__field">
         <span>What you want to trade</span>
         <select className="input" value={form.venue} onChange={(event) => set("venue", event.target.value as Venue)}>
           {VENUES.map((venue) => (
@@ -112,7 +92,7 @@ export function LiveApply({ application, defaultVenue = "spot", onApplied }: { a
         </span>
       </label>
       {error && <p className="field-error">{error}</p>}
-      <button className="button button--primary" type="submit" disabled={busy || !form.residence || !form.notUsPerson || !form.riskAccepted || !form.termsAccepted}>
+      <button className="button button--primary" type="submit" disabled={busy || !form.notUsPerson || !form.riskAccepted || !form.termsAccepted}>
         {busy ? "Turning on…" : "Turn on real money"}
       </button>
     </form>

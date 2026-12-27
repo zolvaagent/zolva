@@ -1,6 +1,7 @@
 /**
- * Real money sign-up. Open to everyone since 2026-12-23 (owner decision): a wallet that declares its
- * country, is not a US person and accepts the terms and risks is switched on at once. Before that
+ * Real money sign-up. Open to everyone since 2026-12-23 (owner decision): a wallet that confirms it
+ * is not a US person or in a blocked country and accepts the terms and risks is switched on at once.
+ * The country itself is not asked (owner decision 2026-12-27); the route still refuses blocked IP countries. Before that
  * (from 2026-12-10) the owner approved each wallet by hand.
  *
  * Without an approved row the wallet can add no Zolva signer, launch no live or DCA agent
@@ -10,15 +11,12 @@
  */
 import type { SupabaseClient } from "@supabase/supabase-js";
 
-import { isLiveBlockedCountry } from "../auth/geo.ts";
-
 export type ApplicationStatus = "none" | "pending" | "approved" | "rejected";
 export type ApplicationVenue = "spot" | "perps" | "trench" | "any";
 
 export const APPLICATION_VENUES: readonly ApplicationVenue[] = ["spot", "perps", "trench", "any"];
 
 export type ApplicationInput = {
-  residence: string;
   notUsPerson: boolean;
   venue: ApplicationVenue;
   capitalUsd: number;
@@ -37,13 +35,13 @@ const clean = (value: unknown, max: number): string | null => {
   return text ? text.slice(0, max) : null;
 };
 
-/** Checks what the Studio form sent. The country rule matches LIVE_BLOCKED_COUNTRIES. */
+/** The residence column is required; "ZZ" is the standard code for an unknown region, so no country is ever guessed. */
+export const RESIDENCE_NOT_ASKED = "ZZ";
+
+/** Checks what the Studio form sent. Blocked countries are refused in the route, by IP. */
 export function parseApplication(body: unknown): ParsedApplication {
   const input = (body ?? {}) as Record<string, unknown>;
-  const residence = typeof input.residence === "string" ? input.residence.trim().toUpperCase() : "";
-  if (!/^[A-Z]{2}$/.test(residence)) return { ok: false, error: "Pick the country you live in." };
-  if (isLiveBlockedCountry(residence)) return { ok: false, error: "Real money trading is not available in your country. Paper trading stays open." };
-  if (input.notUsPerson !== true) return { ok: false, error: "Real money is not available to US persons." };
+  if (input.notUsPerson !== true) return { ok: false, error: "Real money is not available to US persons or in blocked countries." };
   const venue = input.venue as ApplicationVenue;
   if (!APPLICATION_VENUES.includes(venue)) return { ok: false, error: "Pick what you want to trade." };
   const capitalUsd = Number(input.capitalUsd);
@@ -51,7 +49,7 @@ export function parseApplication(body: unknown): ParsedApplication {
   if (input.termsAccepted !== true || input.riskAccepted !== true) return { ok: false, error: "Accept the terms and the risks to continue." };
   return {
     ok: true,
-    value: { residence, notUsPerson: true, venue, capitalUsd: Math.round(capitalUsd * 100) / 100, contact: clean(input.contact, 100), note: clean(input.note, 500), termsAccepted: true, riskAccepted: true },
+    value: { notUsPerson: true, venue, capitalUsd: Math.round(capitalUsd * 100) / 100, contact: clean(input.contact, 100), note: clean(input.note, 500), termsAccepted: true, riskAccepted: true },
   };
 }
 
@@ -82,7 +80,7 @@ export async function submitApplication(db: SupabaseClient, owner: string, input
     {
       address,
       status: "approved",
-      residence: input.residence,
+      residence: RESIDENCE_NOT_ASKED,
       not_us_person: input.notUsPerson,
       ip_country: ipCountry,
       venue: input.venue,
@@ -109,7 +107,7 @@ export function applicationMessage(address: string, input: ApplicationInput, ipC
   return [
     "Real money turned on by a new wallet",
     `Wallet: ${address}`,
-    `Lives in: ${input.residence}${ipCountry && ipCountry !== input.residence ? ` (IP says ${ipCountry})` : ""}`,
+    `Country by IP: ${ipCountry ?? "unknown"}`,
     `Wants: ${input.venue}, about $${input.capitalUsd}`,
     input.contact ? `Contact: ${input.contact}` : null,
     input.note ? `Note: ${input.note}` : null,

@@ -13,7 +13,7 @@ import { sendTelegram } from "@/lib/telegram";
  * Self-serve real money setup for the logged-in wallet (lib/live/onboard.ts).
  *
  * GET: the wallet's live status (application, allowlisted, USDG and ETH, limits).
- * POST { step: "apply", residence, notUsPerson, venue, capitalUsd, contact?, note?, termsAccepted, riskAccepted }:
+ * POST { step: "apply", notUsPerson, venue, capitalUsd, contact?, note?, termsAccepted, riskAccepted }:
  *   turn real money on for this wallet; the owner's linked Telegram hears about it.
  * POST { step: "prepare" }: a new policy for this wallet, plus Zolva's signer id.
  * POST { step: "confirm", policyId }: allowlist the wallet once the signer is on it.

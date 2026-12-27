@@ -4,18 +4,14 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 
 import { applicationMessage, parseApplication, submitApplication } from "./applications";
 
-const valid = { residence: "de", notUsPerson: true, venue: "spot", capitalUsd: "150.456", contact: " @someone ", note: "", termsAccepted: true, riskAccepted: true };
+const valid = { notUsPerson: true, venue: "spot", capitalUsd: "150.456", contact: " @someone ", note: "", termsAccepted: true, riskAccepted: true };
 
 describe("parseApplication", () => {
   it("accepts a complete form and cleans it", () => {
     expect(parseApplication(valid)).toEqual({
       ok: true,
-      value: { residence: "DE", notUsPerson: true, venue: "spot", capitalUsd: 150.46, contact: "@someone", note: null, termsAccepted: true, riskAccepted: true },
+      value: { notUsPerson: true, venue: "spot", capitalUsd: 150.46, contact: "@someone", note: null, termsAccepted: true, riskAccepted: true },
     });
-  });
-
-  it("refuses the countries real money is not offered in, the same list as the live geo block", () => {
-    for (const residence of ["US", "GB", "SG", "CN", "RU", "IR"]) expect(parseApplication({ ...valid, residence })).toMatchObject({ ok: false });
   });
 
   it("needs every box ticked", () => {
@@ -24,9 +20,8 @@ describe("parseApplication", () => {
     expect(parseApplication({ ...valid, riskAccepted: undefined })).toMatchObject({ ok: false });
   });
 
-  it("refuses an unknown venue, a bad country code and a capital under $10", () => {
+  it("refuses an unknown venue and a capital under $10", () => {
     expect(parseApplication({ ...valid, venue: "options" })).toMatchObject({ ok: false });
-    expect(parseApplication({ ...valid, residence: "Germany" })).toMatchObject({ ok: false });
     expect(parseApplication({ ...valid, capitalUsd: 5 })).toMatchObject({ ok: false });
     expect(parseApplication(null)).toMatchObject({ ok: false });
   });
@@ -39,11 +34,11 @@ describe("parseApplication", () => {
 });
 
 describe("applicationMessage", () => {
-  it("says when the IP country differs from the declared one, and how to block the wallet", () => {
+  it("says the IP country and how to block the wallet", () => {
     const parsed = parseApplication(valid);
     if (!parsed.ok) throw new Error("expected a valid form");
     const text = applicationMessage("0xabc", parsed.value, "FR");
-    expect(text).toContain("Lives in: DE (IP says FR)");
+    expect(text).toContain("Country by IP: FR");
     expect(text).toContain("npm run live:reject -- 0xabc");
   });
 });
@@ -74,7 +69,7 @@ describe("submitApplication", () => {
       const { db, saved } = fakeDb(status);
       await submitApplication(db, "0xABC", input, "FR");
       expect(saved).toHaveLength(1);
-      expect(saved[0]).toMatchObject({ table: "live_applications", address: "0xabc", status: "approved", residence: "DE", not_us_person: true, ip_country: "FR" });
+      expect(saved[0]).toMatchObject({ table: "live_applications", address: "0xabc", status: "approved", residence: "ZZ", not_us_person: true, ip_country: "FR" });
       expect(saved[0].decided_at).toBe(saved[0].terms_accepted_at);
     }
   });
