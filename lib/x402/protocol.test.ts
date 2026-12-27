@@ -205,7 +205,27 @@ describe("x402 v2", () => {
     expect(pickPaymentHeader(headers({}))).toEqual({ version: null });
     expect(pickPaymentHeader(headers({ "x-payment": "a" }))).toEqual({ version: 1, header: "a" });
     expect(pickPaymentHeader(headers({ "payment-signature": "b" }))).toEqual({ version: 2, header: "b" });
-    expect(pickPaymentHeader(headers({ "x-payment": "a", "payment-signature": "b" }))).toEqual({ error: expect.stringMatching(/not both/) });
+    expect(pickPaymentHeader(headers({ "x-payment": "a", "payment-signature": "b" }))).toEqual({ error: expect.stringMatching(/different payments/) });
+  });
+
+  it("reads the same value in both headers as v2, the way some v2 clients send it", async () => {
+    const headers = (values: Record<string, string>) => (name: string) => values[name] ?? null;
+    const v2 = await paymentV2();
+    const picked = pickPaymentHeader(headers({ "x-payment": v2, "payment-signature": v2 }));
+    expect(picked).toEqual({ version: 2, header: v2 });
+    const payment = decodePaymentSignature((picked as { header: string }).header);
+    expect(checkPayment(payment as PaymentPayload, requirements, NOW, 2)).toBeNull();
+    // Answered in v2 form, as for PAYMENT-SIGNATURE alone.
+    expect(JSON.parse(atob(settlementHeader({ success: true, transaction: `0x${"ab".repeat(32)}` as Hex, payer: payer.address }, 2))).network).toBe("eip155:4663");
+  });
+
+  it("refuses an identical v1 payload in both headers before anything is checked on chain", async () => {
+    const headers = (values: Record<string, string>) => (name: string) => values[name] ?? null;
+    const v1 = encode(await payment({}, { network: "eip155:4663" }));
+    const picked = pickPaymentHeader(headers({ "x-payment": v1, "payment-signature": v1 }));
+    expect(picked).toEqual({ version: 2, header: v1 });
+    // Read as v2, a v1 payload has no accepted entry: malformed, 400, never claimed or charged.
+    expect(decodePaymentSignature((picked as { header: string }).header)).toBeNull();
   });
 
   it("answers in v2 form: network eip155:4663, and settlement_pending with the transaction", () => {

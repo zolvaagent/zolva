@@ -141,7 +141,8 @@ export default function PremiumApi() {
           The result carries a <code>PAYMENT-RESPONSE</code> header with the transaction hash.
         </li>
         <li>
-          Send either <code>X-PAYMENT</code> or <code>PAYMENT-SIGNATURE</code>, not both: a request with both is refused with <code>400</code>.
+          Send <code>X-PAYMENT</code> or <code>PAYMENT-SIGNATURE</code>. The same v2 payment in both headers is accepted as v2; two different values are refused with{" "}
+          <code>400</code>.
         </li>
       </ul>
 

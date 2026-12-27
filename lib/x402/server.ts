@@ -35,7 +35,8 @@ import { pendingMessage } from "@/lib/x402/settlement";
  * x402, v1 and v2 side by side (lib/x402/protocol.ts):
  * - Every 402 carries the v1 JSON body, unchanged, and the v2 PAYMENT-REQUIRED header.
  * - X-PAYMENT is paid as v1 and answered with X-PAYMENT-RESPONSE; PAYMENT-SIGNATURE is paid as v2
- *   and answered with PAYMENT-RESPONSE. Both in one request: 400.
+ *   and answered with PAYMENT-RESPONSE. The same value in both headers is read as v2 (some v2
+ *   clients send it that way); two different values: 400.
  * - Both versions claim the same nonce, so one authorization pays for one call in total.
  *
  * 1. Off (no X402_ENABLED, receiving address or relayer): 503, nothing charged.

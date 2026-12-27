@@ -287,11 +287,18 @@ export function claimNonce(payment: PaymentPayload): string {
   return payment.payload.authorization.nonce.toLowerCase();
 }
 
-/** Which payment a request carries. Both headers at once is refused: we never pick one silently. */
+/**
+ * Which payment a request carries. Some v2 clients send the same v2 payment in both headers (for
+ * sellers that still read X-PAYMENT), so identical values are read as v2. Two different values are
+ * refused: we never pick one silently.
+ */
 export function pickPaymentHeader(get: (name: string) => string | null): { version: 1 | 2; header: string } | { version: null } | { error: string } {
   const v1 = get("x-payment");
   const v2 = get("payment-signature");
-  if (v1 && v2) return { error: "Send either X-PAYMENT (x402 v1) or PAYMENT-SIGNATURE (x402 v2), not both" };
+  if (v1 && v2) {
+    if (v1.trim() === v2.trim()) return { version: 2, header: v2 };
+    return { error: "X-PAYMENT and PAYMENT-SIGNATURE hold different payments: send one, or the same value in both" };
+  }
   if (v2) return { version: 2, header: v2 };
   if (v1) return { version: 1, header: v1 };
   return { version: null };
