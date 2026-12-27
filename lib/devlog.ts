@@ -43,7 +43,7 @@ export const DEVLOG: DevlogEntry[] = [
     area: "Agents",
     title: "Your agents' trades on Telegram",
     body: "An agent page now has Telegram alerts for its owner: a message when the agent buys, sells, shorts or covers, with its own reason and a link back, at most one message per agent an hour. Real money agents send them by default once Telegram is connected; paper agents start with them off. Agents with an AI co-pilot can also send a message when the co-pilot passes on a rule's trade. It uses the same Telegram link as Wallet Guardian, and /stop in the chat turns every alert off. A user asked for this on X.",
-    sources: [],
+    sources: [commit("8f36e89")],
   },
   {
     id: "2026-12-26-premium-api-x402-v2",
