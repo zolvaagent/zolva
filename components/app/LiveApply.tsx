@@ -47,13 +47,9 @@ export function LiveApply({ application, defaultVenue = "spot", onApplied }: { a
   };
 
   return (
-    <form
-      className="live-apply"
-      onSubmit={(event) => {
-        event.preventDefault();
-        void submit();
-      }}
-    >
+    // Not a <form>: the Studio shows this inside its own form, and a nested form's submit reloads the page
+    // without ever sending the sign-up. The server checks every field.
+    <div className="live-apply" role="group" aria-label="Turn on real money">
       <p>
         <strong>Real money is open to everyone on Zolva.</strong> Fill this in once and it is on for your wallet right away.
       </p>
@@ -92,9 +88,9 @@ export function LiveApply({ application, defaultVenue = "spot", onApplied }: { a
         </span>
       </label>
       {error && <p className="field-error">{error}</p>}
-      <button className="button button--primary" type="submit" disabled={busy || !form.notUsPerson || !form.riskAccepted || !form.termsAccepted}>
+      <button className="button button--primary" type="button" onClick={() => void submit()} disabled={busy || !form.notUsPerson || !form.riskAccepted || !form.termsAccepted}>
         {busy ? "Turning on…" : "Turn on real money"}
       </button>
-    </form>
+    </div>
   );
 }
