@@ -5,28 +5,23 @@ import { useEffect, useState } from "react";
 
 import { track } from "@/lib/funnel";
 
-type Venue = "spot" | "perps" | "trench" | "any";
-
-const VENUES: { value: Venue; label: string }[] = [
-  { value: "spot", label: "Stocks, ETH and BTC (spot)" },
-  { value: "perps", label: "Perps on Lighter (coming later)" },
-  { value: "trench", label: "Trench agents (memecoins)" },
-  { value: "any", label: "Not sure yet" },
-];
+/** What the page is for; it goes with the sign-up, so nobody has to pick it again. */
+type Venue = "spot" | "trench";
 
 /**
  * The real money sign-up (lib/live/applications.ts). Shown instead of the real money steps until the
- * wallet has filled it in; sending it switches real money on at once.
+ * wallet has filled it in; sending it switches real money on at once. `capitalUsd` is the amount the page
+ * already asked for; without it the form asks.
  */
-export function LiveApply({ application, defaultVenue = "spot", onApplied }: { application: "none" | "pending" | "approved" | "rejected"; defaultVenue?: Venue; onApplied: () => void }) {
-  const [form, setForm] = useState({ venue: defaultVenue, capitalUsd: "100", contact: "", notUsPerson: false, riskAccepted: false, termsAccepted: false });
+export function LiveApply({ application, venue = "spot", capitalUsd, onApplied }: { application: "none" | "pending" | "approved" | "rejected"; venue?: Venue; capitalUsd?: number; onApplied: () => void }) {
+  const [form, setForm] = useState({ capitalUsd: "100", contact: "", notUsPerson: false, riskAccepted: false, termsAccepted: false });
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   // Funnel: the form was shown (once per mount). Not for a blocked wallet, which sees no form.
   useEffect(() => {
-    if (application !== "rejected") track("real_money_view", `form ${defaultVenue}`);
-  }, [application, defaultVenue]);
+    if (application !== "rejected") track("real_money_view", `form ${venue}`);
+  }, [application, venue]);
 
   if (application === "rejected") {
     return <p className="live-apply__status">Real money is blocked for this wallet. Contact us on X (@zolva_agent) if you think that is wrong. Paper trading stays open.</p>;
@@ -41,7 +36,7 @@ export function LiveApply({ application, defaultVenue = "spot", onApplied }: { a
       const response = await fetch("/api/live/setup", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ step: "apply", ...form, capitalUsd: Number(form.capitalUsd) }),
+        body: JSON.stringify({ step: "apply", ...form, venue, capitalUsd: capitalUsd ?? Number(form.capitalUsd) }),
       });
       const body = (await response.json().catch(() => ({}))) as { error?: string };
       if (!response.ok) throw new Error(body.error ?? "Turning on real money failed. Please try again.");
@@ -58,22 +53,14 @@ export function LiveApply({ application, defaultVenue = "spot", onApplied }: { a
     // without ever sending the sign-up. The server checks every field.
     <div className="live-apply" role="group" aria-label="Turn on real money">
       <p>
-        <strong>Real money is open to everyone on Zolva.</strong> Fill this in once and it is on for your wallet right away.
+        <strong>Real money is open to everyone on Zolva.</strong> Confirm this once and it is on for your wallet right away.
       </p>
-      <label className="live-apply__field">
-        <span>What you want to trade</span>
-        <select className="input" value={form.venue} onChange={(event) => set("venue", event.target.value as Venue)}>
-          {VENUES.map((venue) => (
-            <option key={venue.value} value={venue.value}>
-              {venue.label}
-            </option>
-          ))}
-        </select>
-      </label>
-      <label className="live-apply__field">
-        <span>About how much you plan to put in (USD)</span>
-        <input className="input mono" type="number" min={10} step={1} required value={form.capitalUsd} onChange={(event) => set("capitalUsd", event.target.value)} />
-      </label>
+      {capitalUsd === undefined && (
+        <label className="live-apply__field">
+          <span>About how much you plan to put in (USD)</span>
+          <input className="input mono" type="number" min={10} step={1} required value={form.capitalUsd} onChange={(event) => set("capitalUsd", event.target.value)} />
+        </label>
+      )}
       <label className="live-apply__field">
         <span>
           X or Telegram handle <span className="muted">(optional)</span>

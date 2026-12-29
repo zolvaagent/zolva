@@ -38,12 +38,20 @@ const commit = (hash: string) => ({
 
 export const DEVLOG: DevlogEntry[] = [
   {
+    id: "2026-12-29-real-money-steps",
+    date: "2026-12-29",
+    area: "Real money",
+    title: "Fewer questions on the way to real money",
+    body: "The real money sign-up in the Studio no longer asks for an amount and a market you already picked above it. The funding step now names only what is still missing, and points to Swap when you have ETH but no USDG. We also fixed a case where making a trading wallet could fail the first time if the browser still held an older email or Google session.",
+    sources: [{ label: "Studio", href: "https://zolvaagent.app/studio?mode=live" }],
+  },
+  {
     id: "2026-12-29-simpler-studio",
     date: "2026-12-29",
     area: "Studio",
     title: "The Studio asks three questions",
     body: "Building an agent now takes three questions: what it should do, which markets, and with what money. Everything else (schedule, limits, stop loss, AI co-pilot, position sizing) is folded under Advanced settings, which shows its current values without opening it. Markets are picked in their own window, with stocks, crypto and perps as tabs. Real money shows one wallet step at a time. On a phone the 30 day result and the launch button stay on screen. A real money agent that buys on a schedule now starts with fewer, larger buys, because small amounts split over 52 weeks fell under the $1 a buy needs. The trading rules and backtests did not change.",
-    sources: [{ label: "Studio", href: "https://zolvaagent.app/studio" }],
+    sources: [commit("3ae1615"), { label: "Studio", href: "https://zolvaagent.app/studio" }],
   },
   {
     id: "2026-12-29-browser-wallet-real-money",

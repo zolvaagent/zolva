@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useState } from "react";
 
 import { FundingOption, RavnLogo } from "@/components/app/FundingOption";
@@ -152,7 +153,7 @@ export function LiveSetup({ onStatus, fundingOwner, fundingRevision, targetUsd }
     return (
       <div className="live-setup">
         {status.application === "none" && progress(1)}
-        <LiveApply application={status.application} onApplied={refresh} />
+        <LiveApply application={status.application} capitalUsd={targetUsd} onApplied={refresh} />
       </div>
     );
   }
@@ -184,7 +185,11 @@ export function LiveSetup({ onStatus, fundingOwner, fundingRevision, targetUsd }
   }
 
   const wallet = status.tradingWallet;
-  const funded = status.usdg >= 10 && status.eth >= MIN_GAS_ETH;
+  const needsUsdg = status.usdg < 10;
+  const needsEth = status.eth < MIN_GAS_ETH;
+  const funded = !needsUsdg && !needsEth;
+  // Only what is still missing, so someone who sent one of the two knows what is next.
+  const missing = [needsUsdg && "at least 10 USDG", needsEth && "a little ETH for gas"].filter(Boolean).join(" and ");
   return (
     <div className="live-setup live-now">
       {!funded && progress(total)}
@@ -196,13 +201,22 @@ export function LiveSetup({ onStatus, fundingOwner, fundingRevision, targetUsd }
         </button>
       </span>
       <span className="muted">
-        {funded ? "To add more, send" : "Send at least 10"} USDG and a little ETH for gas on Robinhood Chain to {status.linked ? "your trading wallet, " : ""}
+        {funded ? "To add more, send USDG" : `Still needed: ${missing}. Send it`} on Robinhood Chain to {status.linked ? "your trading wallet, " : ""}
         {/* Linked: the full address, since it is new to the user and gets pasted into their own wallet. */}
         <a className="text-link mono live-address" href={`${EXPLORER_URL}/address/${wallet}`} target="_blank" rel="noopener noreferrer">
           {status.linked ? wallet : shortAddress(wallet)}
         </a>
         {!status.linked && "."}
       </span>
+      {needsUsdg && (status.linked || !needsEth) && (
+        <span className="muted">
+          No USDG yet?{" "}
+          <Link className="text-link" href="/swap" target="_blank">
+            Swap ETH for USDG
+          </Link>
+          {status.linked ? " in the wallet you logged in with, then send the USDG to the address above." : ", then come back here."}
+        </span>
+      )}
       {!status.hasActiveLiveAgent && fundingOwner === address && fundingAddress === wallet && (
         // Two equal cards; WalletFunding renders its own card, or nothing when Spice Flow is off, and RAVN then
         // takes the full width. Same guards for both, so a wallet switch never leaves an old address in a link.

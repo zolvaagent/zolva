@@ -14,6 +14,7 @@
  *                    (Copy to Studio under an agent)
  *   real_money_view  (2026-12-29) a real money step was shown: "form <venue>" (the sign-up form),
  *                    "wallet_link" (a browser wallet login offered its trading wallet),
+ *                    "wallet_fail <reason>" (making that wallet failed in the browser or on the server),
  *                    "login_prompt" (logged out, asked to log in); "wallet_block" until the trading wallet shipped
  *   real_money_step  (2026-12-29, server only) /api/live/setup did a step: "apply <venue>", "link"
  *                    (browser wallets only), "prepare", "confirm". launch_ok "live" is the last step.

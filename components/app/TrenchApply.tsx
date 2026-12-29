@@ -13,7 +13,7 @@ export function TrenchApply({ application, linkWallet }: { application: "none" |
   const router = useRouter();
   return (
     <div className="card live-setup">
-      {linkWallet ? <TradingWalletStep onLinked={() => router.refresh()} /> : <LiveApply application={application} defaultVenue="trench" onApplied={() => router.refresh()} />}
+      {linkWallet ? <TradingWalletStep onLinked={() => router.refresh()} /> : <LiveApply application={application} venue="trench" onApplied={() => router.refresh()} />}
     </div>
   );
 }

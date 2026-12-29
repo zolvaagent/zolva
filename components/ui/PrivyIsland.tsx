@@ -94,9 +94,9 @@ function PrivyBridge({ onReady, onAccessToken, onFailure }: Omit<PrivyIslandProp
   const { createWallet } = useCreateWallet();
   // A caller keeps its handle across openTradingWallet, which logs in to Privy and so spans several renders.
   // The wallet calls below read Privy's newest functions and state here, not the ones from before that login.
-  const latest = useRef({ ready, authenticated, user, createWallet, getAccessToken, addSigners, removeSigners, exportWallet, sendTransaction });
+  const latest = useRef({ ready, authenticated, user, createWallet, getAccessToken, addSigners, removeSigners, exportWallet, sendTransaction, generateSiweMessage, loginWithSiwe });
   useEffect(() => {
-    latest.current = { ready, authenticated, user, createWallet, getAccessToken, addSigners, removeSigners, exportWallet, sendTransaction };
+    latest.current = { ready, authenticated, user, createWallet, getAccessToken, addSigners, removeSigners, exportWallet, sendTransaction, generateSiweMessage, loginWithSiwe };
   });
   // Only react to logins started from our modal. The flag is also kept in sessionStorage, so a
   // login that leaves the page (an OAuth redirect) is still finished when the visitor comes back.
@@ -164,11 +164,13 @@ function PrivyBridge({ onReady, onAccessToken, onFailure }: Omit<PrivyIslandProp
         setPending(false);
         if (latest.current.authenticated && !holdsBrowserWallet(latest.current.user, owner)) {
           await logout();
-          await until(() => !latest.current.authenticated);
+          await until(() => !latest.current.authenticated && !latest.current.user);
         }
         if (!latest.current.authenticated) {
-          const message = await generateSiweMessage({ address: getAddress(owner), chainId: `eip155:${ROBINHOOD_CHAIN_ID}` });
-          await loginWithSiwe({ message, signature: await signWithBrowserWallet(owner, message) });
+          // From `latest`: the login function from before a logout still sees the old user and refuses.
+          const message = await latest.current.generateSiweMessage({ address: getAddress(owner), chainId: `eip155:${ROBINHOOD_CHAIN_ID}` });
+          const signature = await signWithBrowserWallet(owner, message);
+          await latest.current.loginWithSiwe({ message, signature });
           await until(() => latest.current.authenticated && holdsBrowserWallet(latest.current.user, owner));
         }
         const address = embeddedAddress(latest.current.user) ?? (await latest.current.createWallet()).address.toLowerCase();
@@ -177,7 +179,7 @@ function PrivyBridge({ onReady, onAccessToken, onFailure }: Omit<PrivyIslandProp
         return { address, accessToken };
       },
     });
-  }, [onReady, onFailure, ready, authenticated, fundingAddress, login, logout, signMessage, generateSiweMessage, loginWithSiwe]);
+  }, [onReady, onFailure, ready, authenticated, fundingAddress, login, logout, signMessage]);
 
   return null;
 }

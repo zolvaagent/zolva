@@ -230,7 +230,7 @@ export function RecurringBuy({ tokens, head }: { tokens: RecurringToken[]; head:
           <TradingWalletStep onLinked={refresh} />
         </div>
       )}
-      {address && status && status.open && status.application !== "approved" && <LiveApply application={status.application} onApplied={refresh} />}
+      {address && status && status.open && status.application !== "approved" && <LiveApply application={status.application} capitalUsd={totalUsd >= MIN_TOTAL_USD ? totalUsd : undefined} onApplied={refresh} />}
 
       <button className="button button--primary swapbox__action" type="button" onClick={step.onClick} disabled={step.disabled}>
         {step.label}

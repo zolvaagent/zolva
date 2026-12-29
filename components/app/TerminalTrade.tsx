@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 
 import { useAuth } from "@/components/ui/Providers";
+import { Select } from "@/components/ui/Select";
 import type { LighterAccount } from "@/lib/live/lighter";
 import { formatPrice } from "@/lib/terminal/chart";
 import {
@@ -433,6 +434,7 @@ function Setup({ address, loginMethod }: { address: string; loginMethod: LoginMe
 // ---------- Order form ----------
 
 const PERCENTS = [25, 50, 75, 100];
+const LEVERAGE_OPTIONS = LEVERAGE_CHOICES.map((choice) => ({ value: choice as number, label: `Cross ${choice}x` }));
 
 function OrderForm({ session, market, lastPrice, available }: { session: LighterSession; market: TerminalMarket; lastPrice: number | null; available: number | null }) {
   const [side, setSide] = useState<"buy" | "sell">("buy");
@@ -527,13 +529,7 @@ function OrderForm({ session, market, lastPrice, available }: { session: Lighter
           Limit
         </button>
         <span className="tp-tabs__lev">
-          <select value={leverage} onChange={(event) => setLeverageChoice(Number(event.target.value))} aria-label={`Leverage on ${market.symbol}`}>
-            {LEVERAGE_CHOICES.map((choice) => (
-              <option key={choice} value={choice}>
-                Cross {choice}x
-              </option>
-            ))}
-          </select>
+          <Select value={leverage} label={`Leverage on ${market.symbol}`} options={LEVERAGE_OPTIONS} onChange={setLeverageChoice} />
           <button type="button" className="tp-link" disabled={busy} onClick={applyLeverage} title={`Set ${leverage}x on Lighter`}>
             Set
           </button>

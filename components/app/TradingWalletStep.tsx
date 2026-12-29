@@ -29,6 +29,9 @@ export function TradingWalletStep({ onLinked }: { onLinked: () => void }) {
       if (!response.ok) throw new WalletError(body.error ?? "Creating your trading wallet failed. Please try again.");
       onLinked();
     } catch (cause) {
+      // The reason goes to the funnel (letters only, no addresses), since the page shows a general message.
+      const reason = cause instanceof Error ? cause.message.replace(/0x[0-9a-f]+/gi, "").replace(/[^\w .-]/g, "") : "unknown";
+      if (reason) track("real_money_view", `wallet_fail ${reason}`.slice(0, 64));
       // An empty WalletError means the user closed the wallet prompt.
       setError(cause instanceof WalletError ? cause.message || null : "Creating your trading wallet failed. Please try again.");
     } finally {
