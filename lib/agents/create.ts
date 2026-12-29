@@ -3,6 +3,7 @@ import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 import { dcaPlanError, maxMarketsFor, STUDIO_STRATEGIES, strategyNeedsPerps } from "@/lib/agents/copy";
+import { liveBuyProblem } from "@/lib/live/order-size";
 import { getMarket, latestCandleTime } from "@/lib/data/market";
 import { parseAiLimit, type AiLimit } from "@/lib/ai/limits";
 import { rulesFingerprint } from "@/lib/agents/fingerprint";
@@ -175,7 +176,12 @@ export async function checkAgentInput(db: SupabaseClient, owner: string, input: 
     if (capital > live!.usdg) throw new AgentInputError(`Your wallet holds ${live!.usdg.toFixed(2)} USDG. Add more, or lower the capital.`);
   }
   if (!Number.isInteger(maxPositionPct) || maxPositionPct < 10 || maxPositionPct > 100) throw new AgentInputError("Max per stock must be between 10% and 100%.");
-  // Every scheduled DCA buy is at least $1 per market, so a real money buy is worth its gas.
+  // The real money runner skips small buys, so an agent that could only make those is refused here.
+  if (mode === "live" && Array.isArray(input.tokens)) {
+    const problem = liveBuyProblem({ capitalUsd: capital, markets: input.tokens.length, maxPositionPct, buys: dcaChoice?.buys ?? null });
+    if (problem) throw new AgentInputError(problem);
+  }
+  // Every scheduled DCA buy is at least $1 per market (the database checks it too: agents_dca_plan).
   if (dcaChoice && Array.isArray(input.tokens) && capital / dcaChoice.buys / Math.max(1, input.tokens.length) < 1) {
     throw new AgentInputError(`Each buy would be under $1. Use fewer buys or markets, or more capital.`);
   }

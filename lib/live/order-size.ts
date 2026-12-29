@@ -21,8 +21,29 @@ export function liveSellQuantity(fill: { quantity: number; reason: string }, hel
  */
 export function tooSmallReason(order: { side: "buy" | "sell"; reason: string; usd: number }): string | null {
   const fullExit = order.side === "sell" && order.reason !== "resize";
-  if (fullExit || order.usd >= MIN_LIVE_ORDER_USD) return null;
+  // Compared in cents, so a $5 buy that computes to 4.9999999 still goes out.
+  if (fullExit || Math.round(order.usd * 100) >= MIN_LIVE_ORDER_USD * 100) return null;
   return `order of $${order.usd.toFixed(2)} is under the $${MIN_LIVE_ORDER_USD} live minimum`;
+}
+
+/** The most equal DCA buys a real money amount covers at the live minimum, each split over all its markets. */
+export function liveDcaBuys(capitalUsd: number, markets: number): number {
+  return Math.floor(Math.round(capitalUsd * 100) / (Math.max(1, markets) * MIN_LIVE_ORDER_USD * 100));
+}
+
+/** Smallest "max per token" the Studio offers a real money agent: 20% above the minimum, so a small loss does not stop its buys. */
+export function liveMinPositionPct(capitalUsd: number): number {
+  return Math.min(100, Math.max(10, Math.ceil((MIN_LIVE_ORDER_USD * 1.2 * 100) / capitalUsd)));
+}
+
+/** Why a new real money agent could never buy, or null. The runner skips any buy under MIN_LIVE_ORDER_USD. */
+export function liveBuyProblem(agent: { capitalUsd: number; markets: number; maxPositionPct: number; buys: number | null }): string | null {
+  if (agent.buys === null) {
+    if (agent.capitalUsd * agent.maxPositionPct >= MIN_LIVE_ORDER_USD * 100) return null;
+    return `Real money buys are at least $${MIN_LIVE_ORDER_USD}. With $${agent.capitalUsd}, raise the max per token to ${Math.ceil((MIN_LIVE_ORDER_USD * 100) / agent.capitalUsd)}% or more.`;
+  }
+  if (agent.buys <= liveDcaBuys(agent.capitalUsd, agent.markets)) return null;
+  return `Each real money buy is at least $${MIN_LIVE_ORDER_USD} per market. ${agent.buys} buys over ${agent.markets} market${agent.markets === 1 ? "" : "s"} need $${agent.buys * agent.markets * MIN_LIVE_ORDER_USD}.`;
 }
 
 /**

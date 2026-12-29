@@ -15,6 +15,7 @@ import { LiveSetup, liveReady, type LiveStatusView } from "@/components/app/Live
 import { DEFAULT_EXPIRY_DAYS, parseAiLimit, suggestedLimitUsd } from "@/lib/ai/limits";
 import { aiModel } from "@/lib/ai/models";
 import { buyAndHold, simulate, type VolTargetSizing } from "@/lib/engine/engine";
+import { liveDcaBuys, liveMinPositionPct, MIN_LIVE_ORDER_USD } from "@/lib/live/order-size";
 import { LEVERAGE_CHOICES, leverageText, USER_SIZING } from "@/lib/agents/position-settings";
 import { FUNDING_HOURS, indicatorMeta, MAX_CONDITIONS, OPERATORS, parseRules, RULE_TEMPLATES, rulesLookback, type Condition, type IndicatorKind, type Operator, type RuleGroup, type Rules } from "@/lib/engine/rules";
 import { presetLookback, type StrategyKey } from "@/lib/engine/strategies";
@@ -27,7 +28,7 @@ import { track } from "@/lib/funnel";
 import { openingPreset, PRESET_DCA, PRESET_MAX_POSITION_PCT, PRESET_STOP_LOSS_PCT, scorePresets, suggestedName, type ScoredPreset } from "@/lib/studio/presets";
 import { PRESET_YEARS, STRATEGY_YEARS_LINE, YEARS_DISCLAIMER, type YearTable } from "@/lib/studio/preset-years";
 import type { Market } from "@/lib/data/market";
-import { DCA_BUYS, DCA_CADENCES, dcaEveryText, dcaSpanText, maxMarketsFor, strategyNeedsPerps, type StudioStrategy } from "@/lib/agents/copy";
+import { DCA_BUYS, DCA_CADENCES, dcaEveryText, dcaSpanText, LIVE_DCA_BUYS, maxMarketsFor, strategyNeedsPerps, type StudioStrategy } from "@/lib/agents/copy";
 
 const MAX_ACTIVE = 5;
 /**
@@ -212,7 +213,7 @@ export function Studio({
   const [pickedBuys, setDcaBuys] = useState<number>(startDca?.buys ?? DCA_BUYS[0]);
   const [dcaEveryHours, setDcaEveryHours] = useState<number>(startDca?.everyHours ?? DCA_CADENCES[1].everyHours);
   // A copied plan outside the quick choices gets its own tab, so it stays selectable.
-  const buyChoices = template?.dca && !(DCA_BUYS as readonly number[]).includes(template.dca.buys) ? [...DCA_BUYS, template.dca.buys].sort((a, b) => a - b) : DCA_BUYS;
+  const paperBuyChoices = template?.dca && !(DCA_BUYS as readonly number[]).includes(template.dca.buys) ? [...DCA_BUYS, template.dca.buys].sort((a, b) => a - b) : DCA_BUYS;
   const cadenceChoices =
     template?.dca && !DCA_CADENCES.some((cadence) => cadence.everyHours === template.dca?.everyHours)
       ? [...DCA_CADENCES, { everyHours: template.dca.everyHours, label: dcaEveryText(template.dca.everyHours).replace(/^every /, "Every ") }]
@@ -240,13 +241,17 @@ export function Studio({
   // Until the wallet holds the $10 minimum the cap is the per agent limit, so the amount can be chosen before funding.
   const liveCap = !liveStatus ? 100 : liveStatus.usdg >= 10 ? Math.max(10, Math.min(liveStatus.maxCapitalUsd, Math.floor(liveStatus.usdg))) : liveStatus.maxCapitalUsd;
   const agentCapital = live ? Math.min(liveCapital, liveCap) : capital;
-  // Real money starts small ($50), and 52 buys of it across three markets would be under the $1 a buy needs. Until
-  // the user picks a number (or copied a plan), take the most buys of the quick choices that still fit.
-  const [buysTouched, setBuysTouched] = useState(Boolean(template?.dca));
-  const fittingBuys = [...DCA_BUYS].reverse().find((buys) => buys <= pickedBuys && agentCapital / buys / Math.max(1, symbols.length) >= 1);
-  const dcaBuys = live && !buysTouched ? (fittingBuys ?? DCA_BUYS[0]) : pickedBuys;
-  const buyTooSmall = dca && agentCapital / dcaBuys / Math.max(1, symbols.length) < 1;
-  const [maxPositionPct, setMaxPositionPct] = useState(template?.maxPositionPct ?? PRESET_MAX_POSITION_PCT);
+  // The real money runner skips buys under $5 (lib/live/order-size.ts), so real money only offers plans that reach it:
+  // as many buys as the amount covers, never more than were picked. Paper takes the pick as it is.
+  const coveredBuys = liveDcaBuys(agentCapital, symbols.length);
+  const liveBuyChoices = [...new Set([...LIVE_DCA_BUYS, pickedBuys])].filter((buys) => buys <= coveredBuys).sort((a, b) => a - b);
+  const dcaBuys = live ? (liveBuyChoices.filter((buys) => buys <= pickedBuys).at(-1) ?? liveBuyChoices[0] ?? LIVE_DCA_BUYS[0]) : pickedBuys;
+  const buyChoices = live ? liveBuyChoices : paperBuyChoices;
+  const [pickedPositionPct, setMaxPositionPct] = useState(template?.maxPositionPct ?? PRESET_MAX_POSITION_PCT);
+  const minPositionPct = live && !dca ? liveMinPositionPct(agentCapital) : 10;
+  const maxPositionPct = Math.max(minPositionPct, pickedPositionPct);
+  // Only DCA can still fall short here: even two buys need $10 for every market.
+  const tooSmallToBuy = live && dca && symbols.length > 0 && coveredBuys < LIVE_DCA_BUYS[0];
   const [stopLossPct, setStopLossPct] = useState(template?.stopLossPct ?? PRESET_STOP_LOSS_PCT);
   // Custom rules only: volatility sizing (paper) and leverage (perps, paper). Off by default.
   const [sizing, setSizing] = useState<VolTargetSizing | null>(template?.sizing ?? null);
@@ -269,7 +274,6 @@ export function Studio({
     setStopLossPct(PRESET_STOP_LOSS_PCT);
     if (preset.strategy === "dca") {
       setDcaBuys(PRESET_DCA.buys);
-      setBuysTouched(false);
       setDcaEveryHours(PRESET_DCA.everyHours);
     }
   };
@@ -395,7 +399,6 @@ export function Studio({
     setGenerated(draft.generated);
     if (draft.dcaBuys) {
       setDcaBuys(draft.dcaBuys);
-      setBuysTouched(true);
     }
     setLiveCapitalTouched(true);
     if (draft.dcaEveryHours) setDcaEveryHours(draft.dcaEveryHours);
@@ -430,8 +433,8 @@ export function Studio({
 
   const openLaunch = () => {
     setShowErrors(true);
-    if (!symbols.length || tooNewPicked.length || ruleErrors.length || (!live && aiLimitError)) {
-      const target = !symbols.length || tooNewPicked.length ? "markets-step" : ruleErrors.length ? "rule-builder" : "ai-label";
+    if (!symbols.length || tooNewPicked.length || ruleErrors.length || tooSmallToBuy || (!live && aiLimitError)) {
+      const target = tooSmallToBuy ? "mode-label" : !symbols.length || tooNewPicked.length ? "markets-step" : ruleErrors.length ? "rule-builder" : "ai-label";
       if (target === "ai-label") setAdvancedOpen(true);
       // After the render that opens Advanced settings, so there is something to scroll to.
       requestAnimationFrame(() => document.getElementById(target)?.scrollIntoView({ behavior: "smooth", block: "center" }));
@@ -707,7 +710,11 @@ export function Studio({
                 />
               </>
             )}
-            {buyTooSmall && <span className="field-error">Each buy would be under $1. Use a bigger amount, or fewer buys in Advanced settings.</span>}
+            {tooSmallToBuy && (
+              <span className="field-error">
+                ${agentCapital} is too little for {symbols.length} markets: each buy is at least ${MIN_LIVE_ORDER_USD} per market. Use ${LIVE_DCA_BUYS[0] * symbols.length * MIN_LIVE_ORDER_USD} or more, or pick fewer markets.
+              </span>
+            )}
             {live && (
               <div id="live-steps">
                 {staleSession ? (
@@ -734,10 +741,7 @@ export function Studio({
                   <div className="dca-schedule">
                     <div className="tabs" role="radiogroup" aria-label="Number of buys">
                       {buyChoices.map((buys) => (
-                        <button key={buys} className="tab" type="button" role="radio" aria-checked={dcaBuys === buys} onClick={() => {
-                            setBuysTouched(true);
-                            setDcaBuys(buys);
-                          }}>
+                        <button key={buys} className="tab" type="button" role="radio" aria-checked={dcaBuys === buys} onClick={() => setDcaBuys(buys)}>
                           {buys} buys
                         </button>
                       ))}
@@ -770,9 +774,10 @@ export function Studio({
                       Max per token <span className="form-section__hint">Share of the agent&apos;s money in one stock or coin</span>
                     </label>
                     <div className="range">
-                      <input id="max-position" type="range" min={10} max={100} step={1} value={maxPositionPct} onChange={(event) => setMaxPositionPct(Number(event.target.value))} />
+                      <input id="max-position" type="range" min={minPositionPct} max={100} step={1} value={maxPositionPct} onChange={(event) => setMaxPositionPct(Number(event.target.value))} />
                       <output htmlFor="max-position">{maxPositionPct}%</output>
                     </div>
+                    {maxPositionPct > pickedPositionPct && <span className="form-section__hint">Raised from {pickedPositionPct}%, because real money buys are at least ${MIN_LIVE_ORDER_USD}.</span>}
                   </div>
 
                   <div className="form-section">
@@ -960,7 +965,7 @@ export function Studio({
         </div>
       </dialog>
 
-      <dialog ref={launchRef} className="modal" aria-labelledby="launch-title">
+      <dialog ref={launchRef} className="modal modal--launch" aria-labelledby="launch-title">
         <form
           className="modal__body"
           noValidate
@@ -969,90 +974,93 @@ export function Studio({
             void submitLaunch();
           }}
         >
-          <img className="modal__icon" src="/img/brand/zolva-mark.png" alt="" width={56} height={56} />
           <h2 className="modal__title" id="launch-title">
             Launch your agent
           </h2>
-          <div className="stack stack--tight">
-            <label className="form-section__label" htmlFor="agent-name">
-              Name <span className="form-section__hint">Shown if you publish it</span>
-            </label>
-            <input
-              className="input"
-              id="agent-name"
-              maxLength={40}
-              placeholder="Night Owl NVDA"
-              value={agentName}
-              autoComplete="off"
-              aria-invalid={!agentName.trim()}
-              onChange={(event) => {
-                setNameTouched(true);
-                setName(event.target.value);
-              }}
+          <div className="launch-side">
+            <div className="stack stack--tight">
+              <label className="form-section__label" htmlFor="agent-name">
+                Name <span className="form-section__hint">Shown if you publish it</span>
+              </label>
+              <input
+                className="input"
+                id="agent-name"
+                maxLength={40}
+                placeholder="Night Owl NVDA"
+                value={agentName}
+                autoComplete="off"
+                aria-invalid={!agentName.trim()}
+                onChange={(event) => {
+                  setNameTouched(true);
+                  setName(event.target.value);
+                }}
+              />
+            </div>
+            <p className="muted">
+              {live
+                ? `It trades ${usd(launchCapital)} of real USDG from your wallet on Uniswap. Its first decision comes at the top of the next hour.`
+                : "It trades virtual money only. Its first decision comes at the top of the next hour."}
+            </p>
+            <RulesSummary
+              lines={describeAgent(
+                { strategy, rules: strategy === "custom" ? rules : undefined, maxPositionPct, stopLossPct, ...(perps ? { venue: "perps" as const } : {}), ...positionParams },
+                { symbols, mode: live ? "live" : "paper", aiModel: aiModelId },
+              )}
             />
           </div>
-          <p className="muted">
-            {live
-              ? `It trades ${usd(launchCapital)} of real USDG from your wallet on Uniswap. Its first decision comes at the top of the next hour.`
-              : "It trades virtual money only. Its first decision comes at the top of the next hour."}
-          </p>
-          <RulesSummary
-            lines={describeAgent(
-              { strategy, rules: strategy === "custom" ? rules : undefined, maxPositionPct, stopLossPct, ...(perps ? { venue: "perps" as const } : {}), ...positionParams },
-              { symbols, mode: live ? "live" : "paper", aiModel: aiModelId },
+          <div className="launch-side">
+            {live ? (
+              <div className="verdict">
+                <i className={`ph ${liveReady(liveStatus) ? "ph-wallet" : "ph-warning-circle loss"}`} />
+                <span>
+                  {staleLaunch ? "Your session changed. Reload Studio to check your wallet." :
+                    fundingOn && launchCapital > liveCap ? "Your available capital changed. Close this window and review your amount again." : liveReady(liveStatus)
+                    ? "One real money agent at a time. Stop it or sell its holdings from its page whenever you want."
+                    : "Finish the real money steps first: allow Zolva, then fund your wallet with USDG and a little ETH."}
+                </span>
+              </div>
+            ) : activeCount >= MAX_ACTIVE ? (
+              <div className="verdict">
+                <i className="ph ph-warning-circle loss" />
+                <span>You already run {MAX_ACTIVE} agents, the most at once. Pause one in your dashboard to launch another.</span>
+              </div>
+            ) : (
+              <div className="verdict">
+                <i className="ph ph-robot" />
+                <span>
+                  This will be agent {activeCount + 1} of {MAX_ACTIVE} running. Each starts with its own virtual capital.
+                </span>
+              </div>
             )}
-          />
-          {live ? (
-            <div className="verdict">
-              <i className={`ph ${liveReady(liveStatus) ? "ph-wallet" : "ph-warning-circle loss"}`} />
-              <span>
-                {staleLaunch ? "Your session changed. Reload Studio to check your wallet." :
-                  fundingOn && launchCapital > liveCap ? "Your available capital changed. Close this window and review your amount again." : liveReady(liveStatus)
-                  ? "One real money agent at a time. Stop it or sell its holdings from its page whenever you want."
-                  : "Finish the real money steps first: allow Zolva, then fund your wallet with USDG and a little ETH."}
-              </span>
-            </div>
-          ) : activeCount >= MAX_ACTIVE ? (
-            <div className="verdict">
-              <i className="ph ph-warning-circle loss" />
-              <span>You already run {MAX_ACTIVE} agents, the most at once. Pause one in your dashboard to launch another.</span>
-            </div>
-          ) : (
-            <div className="verdict">
-              <i className="ph ph-robot" />
-              <span>
-                This will be agent {activeCount + 1} of {MAX_ACTIVE} running. Each starts with its own virtual capital.
-              </span>
-            </div>
-          )}
-          <label className="check">
-            <input type="checkbox" checked={launch.terms} onChange={(event) => setLaunch((state) => ({ ...state, terms: event.target.checked }))} />
-            <span>
-              I accept the{" "}
-              <a href="/terms" target="_blank">
-                terms
-              </a>
-              {live ? "." : " and understand this is paper trading with virtual money."}
-            </span>
-          </label>
-          {live && (
             <label className="check">
-              <input type="checkbox" checked={launch.risk} onChange={(event) => setLaunch((state) => ({ ...state, risk: event.target.checked }))} />
-              <span>I understand this trades my own money, that I can lose some or all of it, and that past results and backtests do not predict future returns.</span>
+              <input type="checkbox" checked={launch.terms} onChange={(event) => setLaunch((state) => ({ ...state, terms: event.target.checked }))} />
+              <span>
+                I accept the{" "}
+                <a href="/terms" target="_blank">
+                  terms
+                </a>
+                {live ? "." : " and understand this is paper trading with virtual money."}
+              </span>
             </label>
-          )}
-          <label className="check">
-            <input type="checkbox" checked={launch.residence} onChange={(event) => setLaunch((state) => ({ ...state, residence: event.target.checked }))} />
-            <span>I am not a US person and not resident in a sanctioned country.</span>
-          </label>
-          {launch.error && <span className="field-error">{launch.error}</span>}
-          <div className="modal__actions">
-            <button className="button button--ghost" type="button" onClick={() => launchRef.current?.close()}>
-              Cancel
-            </button>
-            <button className="button button--primary" type="submit" disabled={launch.busy || (live ? launchBlocked : activeCount >= MAX_ACTIVE)}>
-              {launch.busy ? "Launching…" : live ? "Launch with real money" : "Launch agent"}
-            </button>
+            {live && (
+              <label className="check">
+                <input type="checkbox" checked={launch.risk} onChange={(event) => setLaunch((state) => ({ ...state, risk: event.target.checked }))} />
+                <span>I understand this trades my own money, that I can lose some or all of it, and that past results and backtests do not predict future returns.</span>
+              </label>
+            )}
+            <label className="check">
+              <input type="checkbox" checked={launch.residence} onChange={(event) => setLaunch((state) => ({ ...state, residence: event.target.checked }))} />
+              <span>I am not a US person and not resident in a sanctioned country.</span>
+            </label>
+            {launch.error && <span className="field-error">{launch.error}</span>}
+            <div className="modal__actions">
+              <button className="button button--ghost" type="button" onClick={() => launchRef.current?.close()}>
+                Cancel
+              </button>
+              <button className="button button--primary" type="submit" disabled={launch.busy || (live ? launchBlocked : activeCount >= MAX_ACTIVE)}>
+                {launch.busy ? "Launching…" : live ? "Launch with real money" : "Launch agent"}
+              </button>
+            </div>
           </div>
         </form>
       </dialog>

@@ -24,6 +24,8 @@ export function maxMarketsFor(strategy: string): number {
 
 /** DCA: the Studio's quick choices of how many buys and how often (any valid plan is accepted, see dcaPlanError). */
 export const DCA_BUYS = [12, 26, 52] as const;
+/** The same for real money, which starts small: only the ones its amount covers are offered. */
+export const LIVE_DCA_BUYS = [2, 3, 4, 6, 12] as const;
 export const DCA_CADENCES = [
   { everyHours: 24, label: "Daily" },
   { everyHours: 168, label: "Weekly" },

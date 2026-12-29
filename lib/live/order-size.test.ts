@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { liveSellQuantity, MIN_LIVE_ORDER_USD, tooSmallReason, unitsFromDecimal } from "./order-size";
+import { liveBuyProblem, liveDcaBuys, liveMinPositionPct, liveSellQuantity, MIN_LIVE_ORDER_USD, tooSmallReason, unitsFromDecimal } from "./order-size";
 
 describe("liveSellQuantity", () => {
   it("sells only the resized part on a daily resize", () => {
@@ -27,6 +27,39 @@ describe("tooSmallReason", () => {
   it("never holds back a full exit", () => {
     expect(tooSmallReason({ side: "sell", reason: "stop_loss", usd: 0.5 })).toBeNull();
     expect(tooSmallReason({ side: "sell", reason: "signal", usd: 1 })).toBeNull();
+  });
+});
+
+describe("real money buys reach the minimum", () => {
+  it("counts the DCA buys an amount covers", () => {
+    expect(liveDcaBuys(10, 3)).toBe(0);
+    expect(liveDcaBuys(10, 1)).toBe(2);
+    expect(liveDcaBuys(50, 3)).toBe(3);
+    expect(liveDcaBuys(100, 1)).toBe(20);
+  });
+
+  it("never lets through a plan the runner would skip", () => {
+    for (const capitalUsd of [10, 25, 33.33, 50, 100]) {
+      for (const markets of [1, 2, 3]) {
+        for (let buys = 2; buys <= 30; buys++) {
+          const accepted = liveBuyProblem({ capitalUsd, markets, maxPositionPct: 100, buys }) === null;
+          const skipped = tooSmallReason({ side: "buy", reason: "scheduled", usd: capitalUsd / buys / markets }) !== null;
+          expect(accepted && skipped).toBe(false);
+        }
+      }
+    }
+  });
+
+  it("refuses $10 at 33% per token and accepts what the Studio offers instead", () => {
+    const agent = { capitalUsd: 10, markets: 3, buys: null };
+    expect(liveBuyProblem({ ...agent, maxPositionPct: 33 })).toContain("50% or more");
+    expect(liveMinPositionPct(10)).toBe(60);
+    expect(liveBuyProblem({ ...agent, maxPositionPct: liveMinPositionPct(10) })).toBeNull();
+    expect(liveMinPositionPct(100)).toBe(10);
+  });
+
+  it("sends a $5 buy that floating point left a hair under", () => {
+    expect(tooSmallReason({ side: "buy", reason: "scheduled", usd: 4.9999999 })).toBeNull();
   });
 });
 

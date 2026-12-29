@@ -13,12 +13,11 @@ import { useToast } from "@/components/ui/Providers";
 import { dcaPlanError } from "@/lib/agents/copy";
 import { EXPLORER_URL } from "@/lib/chain";
 import { shortAddress, usd } from "@/lib/format";
+import { liveDcaBuys, MIN_LIVE_ORDER_USD } from "@/lib/live/order-size";
 
 /** A market a real money agent can buy: an allowlisted spot token on a Uniswap v3 pool. */
 export type RecurringToken = { address: string; symbol: string; name: string };
 
-/** Least USDG per order (the database checks it too: agents_dca_plan). */
-const MIN_ORDER_USD = 1;
 /** Least total, the live agent minimum. */
 const MIN_TOTAL_USD = 10;
 const UNITS = [
@@ -76,8 +75,8 @@ export function RecurringBuy({ tokens, head }: { tokens: RecurringToken[]; head:
             ? `Spend at least $${MIN_TOTAL_USD} in total.`
             : status && totalUsd > status.maxCapitalUsd
               ? `Up to $${status.maxCapitalUsd} in total for now.`
-              : perOrder < MIN_ORDER_USD
-                ? `${usd(perOrder)} per order is under $1. Use fewer orders or a larger total.`
+              : orderCount > liveDcaBuys(totalUsd, 1)
+                ? `Orders are at least $${MIN_LIVE_ORDER_USD}. Use ${liveDcaBuys(totalUsd, 1)} orders or fewer, or a larger total.`
                 : null));
 
   // One button, one next step.

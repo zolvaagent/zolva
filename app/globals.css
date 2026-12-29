@@ -2816,6 +2816,34 @@ main:focus {
   padding: var(--space-400) var(--space-300) var(--space-300);
 }
 
+/* The Studio's launch window: what the agent does beside what you agree to, one column on a phone. */
+.modal--launch {
+  width: min(840px, calc(100% - 32px));
+}
+
+.launch-side {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-200);
+  min-width: 0;
+}
+
+@media (min-width: 760px) {
+  .modal--launch .modal__body {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    column-gap: var(--space-400);
+  }
+
+  .modal--launch .modal__title {
+    grid-column: 1 / -1;
+  }
+
+  .launch-side .modal__actions {
+    margin-top: auto;
+  }
+}
+
 .modal__icon {
   width: 56px;
   height: 56px;
