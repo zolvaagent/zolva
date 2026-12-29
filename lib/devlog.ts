@@ -41,8 +41,8 @@ export const DEVLOG: DevlogEntry[] = [
     id: "2026-12-29-real-money-steps",
     date: "2026-12-29",
     area: "Real money",
-    title: "Fewer questions on the way to real money",
-    body: "The real money sign-up in the Studio no longer asks for an amount and a market you already picked above it. The funding step now names only what is still missing, and points to Swap when you have ETH but no USDG. We also fixed a case where making a trading wallet could fail the first time if the browser still held an older email or Google session.",
+    title: "One Deposit button for real money",
+    body: "The real money sign-up in the Studio no longer asks for an amount and a market you already picked above it. Funding is now one Deposit button: pick an amount, pick where it comes from, confirm. It takes USDG or ETH from your browser wallet, or ETH that already sits in your trading wallet, and turns ETH into USDG on the way without Zolva's swap fee. You can still send crypto to the address, and the page notices when it arrives. We also fixed a case where making a trading wallet could fail the first time if the browser still held an older email or Google session.",
     sources: [{ label: "Studio", href: "https://zolvaagent.app/studio?mode=live" }],
   },
   {

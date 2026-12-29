@@ -1,17 +1,15 @@
 "use client";
 
-import Link from "next/link";
 import { useEffect, useState } from "react";
+import type { Hex } from "viem";
 
-import { FundingOption, RavnLogo } from "@/components/app/FundingOption";
+import { DepositDialog } from "@/components/app/DepositDialog";
 import { WalletFunding } from "@/components/app/WalletFunding";
 import { LiveApply } from "@/components/app/LiveApply";
 import { RealMoneyLogin } from "@/components/app/RealMoneyLogin";
 import { TradingWalletStep } from "@/components/app/TradingWalletStep";
-import { useAuth } from "@/components/ui/Providers";
-import { EXPLORER_URL } from "@/lib/chain";
-import { shortAddress } from "@/lib/format";
-import { ravnFundingUrl } from "@/lib/live/ravn";
+import { useAuth, useToast } from "@/components/ui/Providers";
+import { MIN_FUNDS_USD } from "@/lib/live/deposit";
 import { WalletError } from "@/lib/wallet-client";
 
 /** What /api/live/setup returns (lib/live/onboard.ts LiveStatus). */
@@ -125,6 +123,8 @@ export function useLiveWallet(onStatus?: (status: LiveStatusView | null) => void
 
 export function LiveSetup({ onStatus, fundingOwner, fundingRevision, targetUsd }: { fundingOwner?: string | null; fundingRevision?: string; targetUsd: number; onStatus: (status: LiveStatusView | null) => void }) {
   const { fundingAddress } = useAuth();
+  const toast = useToast();
+  const [depositing, setDepositing] = useState(false);
   const { address, status, busy, error, allow, refresh, readFailed, updateBalances } = useLiveWallet(onStatus);
   if (!address) {
     return (
@@ -184,58 +184,50 @@ export function LiveSetup({ onStatus, fundingOwner, fundingRevision, targetUsd }
     );
   }
 
-  const wallet = status.tradingWallet;
-  const needsUsdg = status.usdg < 10;
+  const wallet = status.tradingWallet as Hex;
+  const needsUsdg = status.usdg < MIN_FUNDS_USD;
   const needsEth = status.eth < MIN_GAS_ETH;
   const funded = !needsUsdg && !needsEth;
-  // Only what is still missing, so someone who sent one of the two knows what is next.
-  const missing = [needsUsdg && "at least 10 USDG", needsEth && "a little ETH for gas"].filter(Boolean).join(" and ");
+  const balances = { usdg: BigInt(Math.round(status.usdg * 1e6)), eth: BigInt(Math.round(status.eth * 1e18)) };
+  // Privy confirms the wallet as this user's own before any link to another service carries it.
+  const confirmedWallet = fundingOwner === address && fundingAddress === wallet;
   return (
     <div className="live-setup live-now">
       {!funded && progress(total)}
-      <strong>{funded ? "Your wallet is ready" : "Fund your wallet"}</strong>
-      <span className="live-balance mono">
-        {status.usdg.toFixed(2)} USDG · {status.eth.toFixed(5)} ETH
-        <button className="text-link" type="button" onClick={() => refresh()}>
-          Refresh
-        </button>
-      </span>
+      <strong>{funded ? "Your wallet is ready" : "Add money"}</strong>
+      <span className="live-cash mono">${status.usdg.toFixed(2)}</span>
       <span className="muted">
-        {funded ? "To add more, send USDG" : `Still needed: ${missing}. Send it`} on Robinhood Chain to {status.linked ? "your trading wallet, " : ""}
-        {/* Linked: the full address, since it is new to the user and gets pasted into their own wallet. */}
-        <a className="text-link mono live-address" href={`${EXPLORER_URL}/address/${wallet}`} target="_blank" rel="noopener noreferrer">
-          {status.linked ? wallet : shortAddress(wallet)}
-        </a>
-        {!status.linked && "."}
+        {needsUsdg
+          ? `Add $${(Math.ceil((MIN_FUNDS_USD - status.usdg) * 100) / 100).toFixed(2)} or more to launch.${status.eth > 0.0005 ? ` You also have ${status.eth.toFixed(4)} ETH here, which you can use.` : ""}`
+          : needsEth
+            ? "One thing is missing: a little ETH for gas."
+            : `Up to $${status.maxCapitalUsd} per agent. One real money agent at a time.`}
       </span>
-      {needsUsdg && (status.linked || !needsEth) && (
-        <span className="muted">
-          No USDG yet?{" "}
-          <Link className="text-link" href="/swap" target="_blank">
-            Swap ETH for USDG
-          </Link>
-          {status.linked ? " in the wallet you logged in with, then send the USDG to the address above." : ", then come back here."}
-        </span>
-      )}
-      {!status.hasActiveLiveAgent && fundingOwner === address && fundingAddress === wallet && (
-        // Two equal cards; WalletFunding renders its own card, or nothing when Spice Flow is off, and RAVN then
-        // takes the full width. Same guards for both, so a wallet switch never leaves an old address in a link.
+      <button className={`button ${funded ? "button--ghost" : "button--primary"}`} type="button" onClick={() => setDepositing(true)}>
+        Deposit
+      </button>
+      {!status.linked && !status.hasActiveLiveAgent && confirmedWallet && (
+        // Spice Flow renders its own card, or nothing while it is off. It needs an email or Google login.
         <div className="fund-options">
-          {/* Spice Flow checks for an email or Google login, so linked trading wallets use RAVN or a plain transfer. */}
-          {!status.linked && <WalletFunding owner={wallet} revision={fundingRevision} targetUsd={Math.min(status.maxCapitalUsd, Math.max(10, targetUsd))} onDelivered={updateBalances} />}
-          <FundingOption logo={<RavnLogo />} title="From BTC or SOL" note="Opens RAVN. Check the destination is your wallet. BTC can take 30+ min.">
-            <a className="button button--ghost" href={ravnFundingUrl("bitcoin", wallet)} target="_blank" rel="noopener noreferrer">
-              BTC via RAVN
-            </a>
-            <a className="button button--ghost" href={ravnFundingUrl("solana", wallet)} target="_blank" rel="noopener noreferrer">
-              SOL via RAVN
-            </a>
-          </FundingOption>
+          <WalletFunding owner={wallet} revision={fundingRevision} targetUsd={Math.min(status.maxCapitalUsd, Math.max(10, targetUsd))} onDelivered={updateBalances} />
         </div>
       )}
-      <span className="muted">
-        Up to ${status.maxCapitalUsd} per agent and ${status.dailyVolumeUsd} of trading a day. One real money agent at a time.
-      </span>
+      {depositing && (
+        <DepositDialog
+          tradingWallet={wallet}
+          linked={status.linked}
+          balances={balances}
+          minGasWei={BigInt(Math.round(MIN_GAS_ETH * 1e18))}
+          targetUsd={Math.min(status.maxCapitalUsd, Math.max(MIN_FUNDS_USD, targetUsd))}
+          showRavn={confirmedWallet}
+          onClose={() => setDepositing(false)}
+          onBalances={(next) => updateBalances(next.usdg, next.eth)}
+          onDeposited={(usd) => {
+            setDepositing(false);
+            toast(`$${usd.toFixed(2)} added to your trading wallet.`);
+          }}
+        />
+      )}
       {status.hasActiveLiveAgent && <p className="field-error">You already run a real money agent. Pause it in your dashboard to launch another.</p>}
       {error && <p className="field-error">{error}</p>}
     </div>

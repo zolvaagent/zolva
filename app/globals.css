@@ -9522,6 +9522,207 @@ li.stats-ranks__row {
   font-size: 13px;
 }
 
+/* The trading wallet's money, large, above the Deposit button. */
+.live-cash {
+  font-size: 32px;
+  line-height: 40px;
+  letter-spacing: -0.03em;
+}
+
+/* The full screen deposit window (components/app/DepositDialog.tsx). */
+.deposit {
+  width: 100vw;
+  max-width: none;
+  height: 100dvh;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: var(--color-bg);
+  color: var(--color-text);
+}
+
+.deposit__body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-200);
+  width: min(420px, 100%);
+  min-height: 100%;
+  margin: 0 auto;
+  padding: var(--space-200) var(--space-200) var(--space-300);
+}
+
+.deposit__head {
+  display: grid;
+  grid-template-columns: 44px 1fr 44px;
+  align-items: center;
+  text-align: center;
+}
+
+.deposit__icon {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: inherit;
+  font-size: 20px;
+  cursor: pointer;
+}
+
+.deposit__amount {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-200);
+  min-height: 160px;
+}
+
+.deposit__value {
+  display: inline-flex;
+  align-items: baseline;
+  font-size: 64px;
+  line-height: 72px;
+  font-weight: 500;
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+}
+
+.deposit__value input {
+  max-width: 6.5ch;
+  padding: 0;
+  border: 0;
+  outline: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  letter-spacing: inherit;
+}
+
+.deposit__quick {
+  display: flex;
+  gap: var(--space-100);
+}
+
+.deposit__chip {
+  height: 36px;
+  padding: 0 14px;
+  border: 1px solid var(--color-border);
+  border-radius: 999px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.deposit__keys {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+}
+
+.deposit__keys button {
+  height: 56px;
+  border: 0;
+  border-radius: var(--radius-2xl);
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-size: 24px;
+  cursor: pointer;
+}
+
+.deposit__row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 56px;
+  padding: var(--space-100) var(--space-200);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-2xl);
+  background: var(--color-surface);
+  color: inherit;
+  font: inherit;
+  font-size: 15px;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.deposit__row > strong {
+  margin-left: auto;
+  font-weight: 500;
+}
+
+.deposit__chip[aria-pressed="true"],
+.deposit__row[aria-pressed="true"] {
+  border-color: var(--color-purple-rich);
+}
+
+.deposit__row > .ph:first-child {
+  font-size: 22px;
+}
+
+.deposit__text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  font-size: 13px;
+  line-height: 18px;
+}
+
+.deposit__text strong {
+  font-size: 15px;
+  font-weight: 500;
+}
+
+.deposit__list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-100);
+  font-size: 14px;
+  line-height: 20px;
+}
+
+.deposit__address {
+  padding: var(--space-200);
+  border-radius: var(--radius-2xl);
+  background: var(--color-surface);
+  font-size: 15px;
+  line-height: 24px;
+  overflow-wrap: anywhere;
+}
+
+.deposit__action {
+  width: 100%;
+  height: 52px;
+  font-size: 16px;
+}
+
+.deposit__row:focus-visible,
+.deposit__chip:focus-visible,
+.deposit__icon:focus-visible,
+.deposit__keys button:focus-visible {
+  outline: 2px solid var(--color-purple-rich);
+  outline-offset: 2px;
+}
+
+@media (hover: hover) {
+  .deposit__icon:hover,
+  .deposit__keys button:hover:not(:disabled) {
+    background: var(--color-surface);
+  }
+}
+
+.fund-options:empty {
+  display: none;
+}
+
 /* Ways to fund the real money wallet (components/app/FundingOption.tsx): equal cards, stacked on narrow screens. */
 .fund-options {
   display: grid;
@@ -9561,16 +9762,7 @@ li.stats-ranks__row {
 }
 
 /* RAVN's own colours behind its mark, in light and dark. */
-.fund-logo--ravn {
-  display: grid;
-  place-items: center;
-  background: #0c1f1a;
-}
 
-.fund-logo--ravn img {
-  width: auto;
-  height: 22px;
-}
 
 .fund-actions {
   display: flex;
