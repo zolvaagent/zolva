@@ -26,8 +26,6 @@ const NAV = [
   { href: "/guardian", label: "Guardian", icon: "shield-check", tabbar: false, badge: "New" },
   // Sidebar only, like Swap.
   { href: "/stats", label: "Stats", icon: "chart-bar", tabbar: false },
-  // Sidebar only: memecoin agents on Rushr (docs/rushr-integration-plan.md).
-  { href: "/trenches", label: "Trenches", icon: "flame", tabbar: false, badge: "Beta" },
 ];
 
 function isCurrent(pathname: string, href: string) {

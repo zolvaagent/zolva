@@ -144,7 +144,7 @@ export function OpenPositions({ data }: { data: Data }) {
       )}
 
       <p className="muted" style={{ marginTop: "var(--space-200)", fontSize: 12, lineHeight: "16px" }}>
-        Paper trading. Valued at the latest hourly close{data.pricedAt !== null ? ` (${dateAt(data.pricedAt)})` : ""}, after trading costs; a short gains when the price falls. Trench agents are not included.
+        Paper trading. Valued at the latest hourly close{data.pricedAt !== null ? ` (${dateAt(data.pricedAt)})` : ""}, after trading costs; a short gains when the price falls.
       </p>
     </>
   );

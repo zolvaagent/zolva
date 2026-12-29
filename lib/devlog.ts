@@ -4,6 +4,8 @@
  * can check it. Add new entries at the top; keep them short and checkable.
  */
 
+import { TRENCHES_OPEN } from "./trench/open.ts";
+
 export const DEVLOG_AREAS = [
   "Agents",
   "Studio",
@@ -36,7 +38,7 @@ const commit = (hash: string) => ({
   href: `https://github.com/zolvaagent/zolva/commit/${hash}`,
 });
 
-export const DEVLOG: DevlogEntry[] = [
+const ENTRIES: DevlogEntry[] = [
   {
     id: "2026-12-29-real-money-five-dollar-buys",
     date: "2026-12-29",
@@ -202,7 +204,7 @@ export const DEVLOG: DevlogEntry[] = [
     date: "2026-12-08",
     area: "Agents",
     title: "Paper and live twins side by side, and any agent can pre-register its rules",
-    body: "The proof pages of our Vol Trend portfolio now show its paper and real money twins side by side, over the 116 hours both recorded since the real money one went live on 30 November: paper +6.7%, live +3.0%, worst drops 4.0% and 3.8%, next to the backtest. The page also says that since 8 December 04:10 UTC the two are no longer the same rule, because the live twin's position size was doubled. New for agents outside Zolva: preregister_rules (API and MCP, free beta with an API key, 50 a day) records an agent's rules before it trades on them. Zolva checks them like the Studio, hashes them exactly like its own agents' fingerprints and writes the hash on Robinhood Chain; the record, the text hashed, the time and the transaction are public. It does not replay outside trades yet. The methodology page now also says why memecoin trench agents are left out of these checks: their per-minute inputs are not stored, so no one could replay them.",
+    body: "The proof pages of our Vol Trend portfolio now show its paper and real money twins side by side, over the 116 hours both recorded since the real money one went live on 30 November: paper +6.7%, live +3.0%, worst drops 4.0% and 3.8%, next to the backtest. The page also says that since 8 December 04:10 UTC the two are no longer the same rule, because the live twin's position size was doubled. New for agents outside Zolva: preregister_rules (API and MCP, free beta with an API key, 50 a day) records an agent's rules before it trades on them. Zolva checks them like the Studio, hashes them exactly like its own agents' fingerprints and writes the hash on Robinhood Chain; the record, the text hashed, the time and the transaction are public. It does not replay outside trades yet.",
     sources: [commit("5fe1e85"), { label: "Proof page", href: "/agents/5ae87c74-4d8e-4f6d-86ab-25bdde995dea/proof" }, { label: "Public API", href: "/docs/public-api#preregistrations" }, { label: "Methodology", href: "/docs/methodology#preregistration" }],
   },
   {
@@ -1198,3 +1200,6 @@ export const DEVLOG: DevlogEntry[] = [
     sources: [commit("fae996e")],
   },
 ];
+
+/** What /devlog, its RSS feed and the dashboard show. Trenches entries are left out while Trenches are closed. */
+export const DEVLOG: DevlogEntry[] = ENTRIES.filter((entry) => TRENCHES_OPEN || entry.area !== "Trenches");

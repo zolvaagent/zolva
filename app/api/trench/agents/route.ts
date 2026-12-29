@@ -4,11 +4,13 @@ import { BLOCKED_MESSAGE, countryFromHeaders, isBlockedCountry, isLiveBlockedCou
 import { getSessionAddress } from "@/lib/auth/session";
 import { db } from "@/lib/supabase";
 import { createAgent, TrenchError } from "@/lib/trench/onboard";
+import { TRENCHES_OPEN } from "@/lib/trench/open";
 
 export const dynamic = "force-dynamic";
 
 /** POST { name, preset, rules?, callouts, riskAccepted }: a new trench agent in setup (rules: an edited preset). */
 export async function POST(request: NextRequest) {
+  if (!TRENCHES_OPEN) return NextResponse.json({ error: "Trench agents are closed." }, { status: 410 });
   const owner = await getSessionAddress();
   if (!owner) return NextResponse.json({ error: "Please log in first." }, { status: 401 });
   const country = countryFromHeaders(request.headers);

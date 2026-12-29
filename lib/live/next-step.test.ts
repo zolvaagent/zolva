@@ -3,6 +3,13 @@ import { describe, expect, it, vi } from "vitest";
 
 vi.mock("server-only", () => ({}));
 
+const trenches = vi.hoisted(() => ({ open: true }));
+vi.mock("../trench/open.ts", () => ({
+  get TRENCHES_OPEN() {
+    return trenches.open;
+  },
+}));
+
 import { realMoneyNextStep } from "./next-step";
 
 const OWNER = "0x00000000000000000000000000000000000000aa";
@@ -38,5 +45,13 @@ describe("realMoneyNextStep", () => {
     expect(await realMoneyNextStep(fakeDb({ live_applications, trench_settings: open, trench_agents: [] }).db, OWNER)).toBe("/trenches/new");
     expect(await realMoneyNextStep(fakeDb({ live_applications, trench_settings: open, trench_agents: [{ id: "1" }] }).db, OWNER)).toBeNull();
     expect(await realMoneyNextStep(fakeDb({ live_applications, trench_settings: { ...open, new_agents_open: false }, trench_agents: [] }).db, OWNER)).toBeNull();
+  });
+
+  it("never links a trench wallet to the hidden pages", async () => {
+    trenches.open = false;
+    const { db, read } = fakeDb({ live_applications: { venue: "trench" } });
+    expect(await realMoneyNextStep(db, OWNER)).toBeNull();
+    expect(read).toEqual(["live_applications"]);
+    trenches.open = true;
   });
 });

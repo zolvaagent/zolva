@@ -5,6 +5,8 @@ import { fileURLToPath } from "node:url";
 import type { NextConfig } from "next";
 import { initOpenNextCloudflareForDev } from "@opennextjs/cloudflare";
 
+import { TRENCHES_OPEN } from "./lib/trench/open";
+
 const dirname = path.dirname(fileURLToPath(import.meta.url));
 
 /**
@@ -32,6 +34,8 @@ const nextConfig: NextConfig = {
     const tradeHost = [{ type: "host" as const, value: "trade.zolvaagent.app" }];
     return [
       { source: "/forge", destination: "/studio", permanent: true },
+      // Old links to the hidden Trenches pages. Temporary, so browsers do not remember it if they come back.
+      ...(TRENCHES_OPEN ? [] : [{ source: "/trenches/:path*", destination: "/agents", permanent: false }]),
       { source: "/", has: tradeHost, destination: "https://zolvaagent.app/trade", permanent: false },
       { source: "/:market([A-Za-z]+-PERP|[A-Za-z]+-perp)", has: tradeHost, destination: "https://zolvaagent.app/trade/:market", permanent: false },
       { source: "/:path*", has: tradeHost, destination: "https://zolvaagent.app/trade", permanent: false },

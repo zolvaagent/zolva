@@ -20,7 +20,7 @@ export const PUBLIC_READS: PublicRead[] = [
   { path: "/agents/{id}/verify", summary: "Replays the agent with the open source engine over every hour it ran and compares each trade and value with the record." },
   { path: "/agents/{id}/record", summary: "Everything the replay reads, to replay it on your own computer (npm run verify:local)." },
   { path: "/agents/{id}/chain", summary: "Where each close in the agent's record came from on Robinhood Chain (pool and block per hour)." },
-  { path: "/agents/by-wallet/{address}", summary: "{ zolva: true } when the wallet belongs to a Zolva agent registered on Rushr." },
+  { path: "/agents/by-wallet/{address}", summary: "{ zolva: true } when the wallet belongs to a Zolva agent." },
   { path: "/activity", summary: "Trades by published paper agents over the last 48 hours, newest first." },
   { path: "/consensus", summary: "Per market: how many Tested published agents are long, short or in cash, and what they did in the newest hour." },
   { path: "/markets", summary: "Every market Zolva prices, with the latest hourly close and its token address." },

@@ -3,6 +3,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { env } from "@/lib/env";
 import { secretsMatch } from "@/lib/secrets";
 import { db } from "@/lib/supabase";
+import { TRENCHES_OPEN } from "@/lib/trench/open";
 import { runTrenchMinute } from "@/lib/trench/runner";
 
 export const dynamic = "force-dynamic";
@@ -15,6 +16,7 @@ export async function POST(request: NextRequest) {
   if (!secretsMatch(request.headers.get("x-cron-secret"), env.cronSecret)) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
+  if (!TRENCHES_OPEN) return NextResponse.json({ ran: false, note: "Trenches are closed" });
   try {
     return NextResponse.json(await runTrenchMinute(db()));
   } catch (cause) {

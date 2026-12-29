@@ -4,6 +4,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 
 import { nextStepPath, type ApplicationVenue } from "./applications.ts";
 import { getTrenchSettings, mayCreateTrenchAgent } from "../trench/data.ts";
+import { TRENCHES_OPEN } from "../trench/open.ts";
 
 /**
  * Where a wallet finishes its real money setup, or null when there is nothing to finish: it never
@@ -19,6 +20,7 @@ export async function realMoneyNextStep(db: SupabaseClient, owner: string): Prom
   const venue = data.venue as ApplicationVenue;
 
   if (venue === "trench") {
+    if (!TRENCHES_OPEN) return null;
     const [settings, mine] = await Promise.all([
       getTrenchSettings(db),
       db.from("trench_agents").select("id").eq("owner", owner).is("archived_at", null).limit(1),

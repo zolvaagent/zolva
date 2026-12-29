@@ -168,17 +168,6 @@ export default function Methodology() {
         A pre-registration proves which settings were recorded and from when. Zolva does not yet receive or replay an outside agent&apos;s trades, so it cannot say whether the agent followed them.
       </Callout>
 
-      <H2 id="out-of-scope">Not covered: trench agents</H2>
-      <p>Trench agents (memecoins on Rushr, deciding every minute) are outside these checks, by choice:</p>
-      <ul>
-        <li>They are private pages for a handful of accounts (3 agents today), not published records.</li>
-        <li>
-          Their decisions read inputs that change by the minute: Rushr&apos;s quotes and its safety check at that moment. Zolva stores each decision and its reason, but not those inputs (only the
-          latest safety check per token is kept). Without them no one, Zolva included, can replay a decision, so a replay check would prove nothing.
-        </li>
-        <li>Their strategy did not pass its backtest (the result was no-go), so there is no backtest to compare them with.</li>
-      </ul>
-      <p>They get no fingerprint, replay or badge. This changes only if they become public and their inputs are stored.</p>
     </DocsArticle>
   );
 }
