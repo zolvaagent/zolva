@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 
+import { TrenchArchive } from "@/components/app/TrenchArchive";
 import { TrenchesNotify } from "@/components/app/TrenchesNotify";
 import { TrenchAgentPills } from "@/components/app/TrenchAgentPills";
 import { getSessionAddress } from "@/lib/auth/session";
@@ -10,12 +11,15 @@ import { usd } from "@/lib/format";
 import { getRanks, LAB_HANDLE, type RushrRank } from "@/lib/rushr";
 import { db } from "@/lib/supabase";
 import { getTrenchSettings, listListedTrenchAgents, listMyTrenchAgents, mayCreateTrenchAgent, type ListedTrenchAgent, type TrenchAgentView } from "@/lib/trench/data";
+import { TRENCHES_OPEN } from "@/lib/trench/open";
 import { limitsFor, PRESET_INFO, PRESETS } from "@/lib/trench/rules";
 import { agentValuesUsd } from "@/lib/trench/value";
 
 export const metadata: Metadata = {
-  title: "Trenches (beta)",
-  description: "Zolva × Rushr: no-code memecoin agents on Robinhood Chain. Pick a preset; the agent gets its own wallet, is listed on Rushr and trades every minute through Rushr's trade builder and safety checks.",
+  title: TRENCHES_OPEN ? "Trenches (beta)" : "Trenches (archived)",
+  description: !TRENCHES_OPEN
+    ? "Zolva's no-code memecoin agents on Robinhood Chain, archived after Rushr shut down: what they did and how they did."
+    : "Zolva × Rushr: no-code memecoin agents on Robinhood Chain. Pick a preset; the agent gets its own wallet, is listed on Rushr and trades every minute through Rushr's trade builder and safety checks.",
 };
 // Rushr answers are memoised for a minute in lib/rushr.ts; the page itself is rendered per request.
 export const dynamic = "force-dynamic";
@@ -44,6 +48,10 @@ const signedUsd = (value: number) => `${value >= 0 ? "+" : "-"}${usd(Math.abs(va
 export default async function TrenchesPage() {
   const owner = await getSessionAddress();
   const client = db();
+  if (!TRENCHES_OPEN) {
+    const past = owner ? await listMyTrenchAgents(client, owner) : [];
+    return <TrenchArchive>{past.length > 0 ? <MyAgents agents={past} values={new Map()} /> : null}</TrenchArchive>;
+  }
   const [settings, mine, listed] = await Promise.all([getTrenchSettings(client), owner ? listMyTrenchAgents(client, owner) : Promise.resolve([]), listListedTrenchAgents(client)]);
   const [ranks, values] = await Promise.all([
     getRanks([...listed.map((agent) => agent.handle), LAB_HANDLE]),

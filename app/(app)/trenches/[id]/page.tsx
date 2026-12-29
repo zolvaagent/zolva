@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 
 import { TrenchAgentPills } from "@/components/app/TrenchAgentPills";
+import { TrenchArchivedNote } from "@/components/app/TrenchArchive";
 import { TrenchControls } from "@/components/app/TrenchControls";
 import { TrenchSetup } from "@/components/app/TrenchSetup";
 import { getSessionAddress } from "@/lib/auth/session";
@@ -13,6 +14,7 @@ import { createChainClient } from "@/lib/prices/onchain";
 import { db } from "@/lib/supabase";
 import { getMyTrenchAgent, getTrenchSettings } from "@/lib/trench/data";
 import { MIN_BUDGET_USD } from "@/lib/trench/onboard";
+import { TRENCHES_OPEN } from "@/lib/trench/open";
 import { describeRules, PRESET_INFO } from "@/lib/trench/rules";
 import { agentValuesUsd } from "@/lib/trench/value";
 
@@ -61,8 +63,9 @@ export default async function TrenchAgentPage({ params }: { params: Promise<{ id
           <TrenchAgentPills agent={agent} valueUsd={valueUsd} />
           {agent.haltedReason ? <p className="loss">{agent.haltedReason}</p> : null}
         </div>
-        <TrenchControls agentId={agent.id} status={agent.status} setupDone={agent.setupDone} />
+        {TRENCHES_OPEN ? <TrenchControls agentId={agent.id} status={agent.status} setupDone={agent.setupDone} /> : null}
       </header>
+      {TRENCHES_OPEN ? null : <TrenchArchivedNote />}
 
       <details className="card trench-strategy">
         <summary>
@@ -129,7 +132,7 @@ export default async function TrenchAgentPage({ params }: { params: Promise<{ id
         </div>
         <div className="trench-terminal__body" tabIndex={0}>
           {log.length === 0 ? (
-            <p className="trench-terminal__line trench-terminal__line--dim">$ waiting for the first minute…</p>
+            <p className="trench-terminal__line trench-terminal__line--dim">$ {TRENCHES_OPEN ? "waiting for the first minute…" : "no decisions kept"}</p>
           ) : (
             log.map((line, i) => (
               <p key={`${line.ts}-${i}`} className={`trench-terminal__line trench-terminal__line--${TONE[line.action] ?? "plain"}`}>
@@ -146,7 +149,7 @@ export default async function TrenchAgentPage({ params }: { params: Promise<{ id
       <section className="card trench-trades" aria-label="Trades">
         <h2 className="card__title">Trades</h2>
         {trades.length === 0 ? (
-          <p className="muted">No trades yet. Every buy and sell shows here with its reason and a link to the transaction.</p>
+          <p className="muted">{TRENCHES_OPEN ? "No trades yet. Every buy and sell shows here with its reason and a link to the transaction." : "This agent made no trades."}</p>
         ) : (
           <ul className="trenches-calls">
             {trades.map((trade) => (

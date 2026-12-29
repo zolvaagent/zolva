@@ -9,6 +9,7 @@ import { useAuth } from "@/components/ui/Providers";
 import { EXPLORER_URL } from "@/lib/chain";
 import { shortAddress } from "@/lib/format";
 import { hasInjectedWallet, sendFromBrowserWallet, WalletError } from "@/lib/wallet-client";
+import { TRENCHES_OPEN } from "@/lib/trench/open";
 
 type AgentForSetup = {
   id: string;
@@ -228,7 +229,7 @@ export function TrenchSetup({ agent, minCapitalUsd, maxCapitalUsd }: { agent: Ag
   );
 
   // Once it runs, the setup steps fold away behind "Wallet and funding".
-  const running = agent.status !== "setup";
+  const running = agent.status !== "setup" || !TRENCHES_OPEN;
   return (
     <section className="card trench-setup" aria-label={running ? "Wallet" : "Set it up"}>
       {dialog}
@@ -239,10 +240,13 @@ export function TrenchSetup({ agent, minCapitalUsd, maxCapitalUsd }: { agent: Ag
             {walletLink ?? "No wallet"}
             {wallet ? ` · ${wallet.eth.toFixed(5)} ETH (about $${(wallet.eth * wallet.ethUsd).toFixed(2)}) not in tokens` : ""}
           </p>
-          <details className="trench-details">
-            <summary>Wallet and funding</summary>
-            {steps}
-          </details>
+          {/* Archived: nothing to fund any more, only the balance and the way to take it out. */}
+          {TRENCHES_OPEN ? (
+            <details className="trench-details">
+              <summary>Wallet and funding</summary>
+              {steps}
+            </details>
+          ) : null}
         </>
       ) : (
         <>

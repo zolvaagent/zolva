@@ -34,8 +34,8 @@ const nextConfig: NextConfig = {
     const tradeHost = [{ type: "host" as const, value: "trade.zolvaagent.app" }];
     return [
       { source: "/forge", destination: "/studio", permanent: true },
-      // Old links to the hidden Trenches pages. Temporary, so browsers do not remember it if they come back.
-      ...(TRENCHES_OPEN ? [] : [{ source: "/trenches/:path*", destination: "/agents", permanent: false }]),
+      // Trenches are archived: no new agents, so the form leads to the archive page.
+      ...(TRENCHES_OPEN ? [] : [{ source: "/trenches/new", destination: "/trenches", permanent: false }]),
       { source: "/", has: tradeHost, destination: "https://zolvaagent.app/trade", permanent: false },
       { source: "/:market([A-Za-z]+-PERP|[A-Za-z]+-perp)", has: tradeHost, destination: "https://zolvaagent.app/trade/:market", permanent: false },
       { source: "/:path*", has: tradeHost, destination: "https://zolvaagent.app/trade", permanent: false },

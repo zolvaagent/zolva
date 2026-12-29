@@ -20,7 +20,7 @@ export async function GET() {
 }
 
 export async function POST() {
-  if (!TRENCHES_OPEN) return NextResponse.json({ error: "Trench agents are closed." }, { status: 410 });
+  if (!TRENCHES_OPEN) return NextResponse.json({ error: "Trench agents are archived." }, { status: 410 });
   const owner = await getSessionAddress();
   if (!owner) return NextResponse.json({ error: "Log in first." }, { status: 401 });
   const { error } = await db().from("trench_waitlist").upsert({ owner: owner.toLowerCase() }, { onConflict: "owner", ignoreDuplicates: true });

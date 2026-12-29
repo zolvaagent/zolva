@@ -14,7 +14,7 @@ import { default as handler } from "./.open-next/worker.js";
 
 /** Public hosts: plain http there is sent to https (301). workers.dev and local runs are left alone. */
 const HTTPS_HOSTS = new Set(["zolvaagent.app", "www.zolvaagent.app"]);
-/** The trench minute. Not scheduled in wrangler.jsonc while Trenches are closed (lib/trench/open.ts). */
+/** The trench minute. Not scheduled in wrangler.jsonc while Trenches are archived (lib/trench/open.ts). */
 const TRENCH_CRON = "* * * * *";
 
 const worker: ExportedHandler<CloudflareEnv> = {

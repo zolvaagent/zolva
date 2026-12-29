@@ -23,6 +23,11 @@ export default function TermsPage() {
       <p>
         Trading can lose some or all of the money you put in. Prices move between hourly checks, so a stop loss can fill well below its level. Swaps can fill worse than quoted, pools can be thin, and the chain, Uniswap, our servers or our price data can fail or pause, so an agent may miss hours or trades. Gas is paid from your wallet. Each real money agent is capped (currently $100 of capital and $2,000 of trading a day per wallet) and you can run one at a time. You decide whether to use real money, and you are responsible for that choice and for any taxes.
       </p>
+      <h2>Trench agents (archived)</h2>
+      <p>
+        Trench agents traded memecoins through Rushr, a separate service that has shut down. They no longer trade and new ones cannot be made. Each one had its own wallet, which still belongs to the account that made it: its
+        owner can withdraw what is left from the agent&apos;s page. What the agents posted on Rushr was public there.
+      </p>
       <h2>Swaps</h2>
       <p>
         The Swap page prepares transactions that you sign from your own wallet; Zolva never holds your tokens. Swaps between USDG, ETH, WETH, BTC, ZOLVA and tokens that trade on a Pons pool carry a 0.25% Zolva fee, shown before you sign: on ZOLVA purchases it is burnt in the same transaction, otherwise it is used to buy back and burn ZOLVA. Swaps with stock tokens, and with other tokens you import by address, carry no Zolva fee. Pools charge their own fees (Pons pools about 3%). Tokens you import are not checked by Zolva.

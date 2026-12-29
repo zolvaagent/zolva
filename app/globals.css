@@ -11390,6 +11390,14 @@ li.stats-ranks__row {
   line-height: 20px;
 }
 
+.trenches-warning--archived {
+  background: var(--color-surface);
+}
+
+.trenches-warning--archived .ph {
+  color: var(--color-text-muted);
+}
+
 .trenches-sub {
   margin: var(--space-200) 0 var(--space-75);
   font-size: 14px;
@@ -12313,10 +12321,15 @@ li.stats-ranks__row {
 
 .trench-costs div {
   display: grid;
+  align-content: start;
   gap: var(--space-75);
   padding: var(--space-300);
   border-radius: var(--radius-2xl);
   background: var(--color-bg-panel);
+}
+
+.trench-costs + p {
+  margin-top: var(--space-200);
 }
 
 .trench-costs strong {

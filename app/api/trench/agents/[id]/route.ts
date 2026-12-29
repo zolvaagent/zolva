@@ -5,6 +5,7 @@ import { getSessionAddress } from "@/lib/auth/session";
 import { env } from "@/lib/env";
 import { createChainClient } from "@/lib/prices/onchain";
 import { db } from "@/lib/supabase";
+import { TRENCHES_OPEN } from "@/lib/trench/open";
 import { archiveAgent, ownAgent, setRunState, setupAgent, TrenchError, walletStatus, withdrawAndClose } from "@/lib/trench/onboard";
 
 export const dynamic = "force-dynamic";
@@ -41,6 +42,7 @@ export async function POST(request: NextRequest, context: { params: Promise<{ id
     if (isBlockedCountry(country)) return NextResponse.json({ error: BLOCKED_MESSAGE }, { status: 451 });
     if (isLiveBlockedCountry(country)) return NextResponse.json({ error: LIVE_BLOCKED_MESSAGE }, { status: 451 });
   }
+  if (!TRENCHES_OPEN && (step === "setup" || step === "start" || step === "resume")) return NextResponse.json({ error: "Trench agents are archived." }, { status: 410 });
   const client = db();
   try {
     const chain = () => createChainClient(env.robinhoodRpcUrl);

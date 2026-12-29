@@ -1,5 +1,6 @@
 import { usd } from "@/lib/format";
 import type { TrenchAgentView } from "@/lib/trench/data";
+import { TRENCHES_OPEN } from "@/lib/trench/open";
 import { PRESET_INFO } from "@/lib/trench/rules";
 
 const STATUS: Record<TrenchAgentView["status"], { label: string; tone: string }> = {
@@ -15,7 +16,7 @@ const STATUS: Record<TrenchAgentView["status"], { label: string; tone: string }>
  * worth now (wallet ETH plus open tokens, on chain) and its Rushr handle.
  */
 export function TrenchAgentPills({ agent, valueUsd }: { agent: TrenchAgentView; valueUsd: number | null }) {
-  const status = STATUS[agent.status];
+  const status = TRENCHES_OPEN ? STATUS[agent.status] : { label: "Archived", tone: "idle" };
   const started = agent.status !== "setup" ? agent.budgetUsd : null;
   const change = started !== null && valueUsd !== null ? valueUsd - started : null;
   return (

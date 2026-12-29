@@ -16,7 +16,7 @@ export async function POST(request: NextRequest) {
   if (!secretsMatch(request.headers.get("x-cron-secret"), env.cronSecret)) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
-  if (!TRENCHES_OPEN) return NextResponse.json({ ran: false, note: "Trenches are closed" });
+  if (!TRENCHES_OPEN) return NextResponse.json({ ran: false, note: "Trenches are archived" });
   try {
     return NextResponse.json(await runTrenchMinute(db()));
   } catch (cause) {
