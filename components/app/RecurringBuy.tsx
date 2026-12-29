@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { useRef, useState, type ReactNode } from "react";
 
 import { LiveApply } from "@/components/app/LiveApply";
-import { RealMoneyLogin } from "@/components/app/RealMoneyLogin";
+import { TradingWalletStep } from "@/components/app/TradingWalletStep";
 import { MIN_GAS_ETH, useLiveWallet } from "@/components/app/LiveSetup";
 import { Select } from "@/components/ui/Select";
 import { TickerAvatar } from "@/components/ui/TickerAvatar";
@@ -88,10 +88,10 @@ export function RecurringBuy({ tokens, head }: { tokens: RecurringToken[]; head:
       ? { label: "Checking your wallet…", disabled: true }
       : !status.open
         ? { label: "Real money is paused right now", disabled: true }
-        : status.externalWallet
-          ? { label: "Log in with email or Google above", disabled: true }
-          : status.application !== "approved"
+        : status.application !== "approved"
           ? { label: "Turn on real money above", disabled: true }
+          : status.externalWallet
+          ? { label: "Create your trading wallet above", disabled: true }
           : status.hasActiveLiveAgent
           ? { label: "You already run a real money agent", disabled: true }
           : !status.enabled
@@ -212,21 +212,25 @@ export function RecurringBuy({ tokens, head }: { tokens: RecurringToken[]; head:
         )}
       </p>
 
-      {needsFunds && address && (
+      {needsFunds && status && (
         <p className="dca__fund">
-          Send USDG{status && status.eth < MIN_GAS_ETH ? " and a little ETH for gas" : ""} on Robinhood Chain to{" "}
-          <a className="text-link mono" href={`${EXPLORER_URL}/address/${address}`} target="_blank" rel="noopener noreferrer">
-            {shortAddress(address)}
+          Send USDG{status.eth < MIN_GAS_ETH ? " and a little ETH for gas" : ""} on Robinhood Chain to {status.linked ? "your trading wallet, " : ""}
+          <a className="text-link mono live-address" href={`${EXPLORER_URL}/address/${status.tradingWallet}`} target="_blank" rel="noopener noreferrer">
+            {status.linked ? status.tradingWallet : shortAddress(status.tradingWallet)}
           </a>
-          .{" "}
+          {!status.linked && "."}{" "}
           <button className="text-link" type="button" onClick={refresh}>
             Refresh
           </button>
         </p>
       )}
       {allowError && <p className="field-error">{allowError}</p>}
-      {address && status && status.open && status.externalWallet && <RealMoneyLogin />}
-      {address && status && status.open && !status.externalWallet && status.application !== "approved" && <LiveApply application={status.application} onApplied={refresh} />}
+      {address && status && status.open && status.application === "approved" && status.externalWallet && (
+        <div className="live-setup">
+          <TradingWalletStep onLinked={refresh} />
+        </div>
+      )}
+      {address && status && status.open && status.application !== "approved" && <LiveApply application={status.application} onApplied={refresh} />}
 
       <button className="button button--primary swapbox__action" type="button" onClick={step.onClick} disabled={step.disabled}>
         {step.label}

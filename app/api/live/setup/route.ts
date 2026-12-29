@@ -6,7 +6,7 @@ import { getSessionAddress, LOGIN_METHOD_COOKIE } from "@/lib/auth/session";
 import { env } from "@/lib/env";
 import { recordFunnelEvent } from "@/lib/funnel-server";
 import { adminChats, ApplicationError, applicationMessage, parseApplication, submitApplication } from "@/lib/live/applications";
-import { confirmLiveWallet, liveStatus, LiveOnboardError, prepareLiveWallet } from "@/lib/live/onboard";
+import { confirmLiveWallet, linkTradingWallet, liveStatus, LiveOnboardError, prepareLiveWallet } from "@/lib/live/onboard";
 import { createChainClient } from "@/lib/prices/onchain";
 import { db } from "@/lib/supabase";
 import { sendTelegram } from "@/lib/telegram";
@@ -14,10 +14,12 @@ import { sendTelegram } from "@/lib/telegram";
 /**
  * Self-serve real money setup for the logged-in wallet (lib/live/onboard.ts).
  *
- * GET: the wallet's live status (application, allowlisted, USDG and ETH, limits), plus externalWallet when
- *   the login was a browser wallet. That only picks what the page shows; prepare and confirm check with Privy.
+ * GET: the wallet's live status (application, allowlisted, trading wallet, USDG and ETH, limits), plus
+ *   externalWallet when the login was a browser wallet that has no trading wallet yet. That only picks what
+ *   the page shows; link, prepare and confirm check with Privy.
  * POST { step: "apply", notUsPerson, venue, capitalUsd, contact?, note?, termsAccepted, riskAccepted }:
  *   turn real money on for this wallet; the owner's linked Telegram hears about it.
+ * POST { step: "link", accessToken }: browser wallet accounts only, stores their trading wallet.
  * POST { step: "prepare" }: a new policy for this wallet, plus Zolva's signer id.
  * POST { step: "confirm", policyId }: allowlist the wallet once the signer is on it.
  */
@@ -27,7 +29,7 @@ export async function GET() {
   try {
     const status = await liveStatus(db(), createChainClient(env.robinhoodRpcUrl), owner);
     // A wallet that finished the setup is Zolva's own, whatever the login cookie says.
-    const externalWallet = !status.enabled && (await cookies()).get(LOGIN_METHOD_COOKIE)?.value === "wallet";
+    const externalWallet = !status.enabled && !status.linked && (await cookies()).get(LOGIN_METHOD_COOKIE)?.value === "wallet";
     return NextResponse.json({ ...status, externalWallet });
   } catch (cause) {
     console.error(cause);
@@ -42,7 +44,7 @@ export async function POST(request: NextRequest) {
   if (isBlockedCountry(country)) return NextResponse.json({ error: BLOCKED_MESSAGE }, { status: 451 });
   if (isLiveBlockedCountry(country)) return NextResponse.json({ error: LIVE_BLOCKED_MESSAGE }, { status: 451 });
 
-  const body = (await request.json().catch(() => null)) as { step?: unknown; policyId?: unknown } | null;
+  const body = (await request.json().catch(() => null)) as { step?: unknown; policyId?: unknown; accessToken?: unknown } | null;
   try {
     if (body?.step === "apply") {
       const parsed = parseApplication(body);
@@ -51,6 +53,11 @@ export async function POST(request: NextRequest) {
       await notifyOwner(applicationMessage(owner.toLowerCase(), parsed.value, country));
       await recordFunnelEvent(db(), request, "real_money_step", owner, `apply ${parsed.value.venue}`);
       return NextResponse.json({ ok: true, application: "approved" });
+    }
+    if (body?.step === "link") {
+      const tradingWallet = await linkTradingWallet(db(), owner, body.accessToken);
+      await recordFunnelEvent(db(), request, "real_money_step", owner, "link");
+      return NextResponse.json({ ok: true, tradingWallet });
     }
     if (body?.step === "prepare") {
       const prepared = await prepareLiveWallet(db(), owner);

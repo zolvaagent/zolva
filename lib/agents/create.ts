@@ -49,8 +49,8 @@ export type CreateAgentInput = {
   leverage?: unknown;
 };
 
-/** What a live launch needs from the chain, read by the route: the owner's USDG balance. */
-export type LiveLaunch = { usdg: number };
+/** What a live launch needs, read by the route: the wallet the owner trades from and its USDG balance. */
+export type LiveLaunch = { usdg: number; tradingWallet: string };
 
 export class AgentInputError extends Error {}
 
@@ -229,7 +229,7 @@ export async function checkAgentInput(db: SupabaseClient, owner: string, input: 
     cash: capital,
     status: "active",
     mode,
-    ...(mode === "live" ? { trading_wallet: owner } : {}),
+    ...(live && mode === "live" ? { trading_wallet: live.tradingWallet } : {}),
     ai_model: aiModelId,
     ai_limit_micro: aiLimit?.limitMicro ?? null,
     ai_limit_expires_at: aiLimit?.expiresAt ?? null,

@@ -6,7 +6,7 @@ export const metadata: Metadata = { title: "Terms" };
 
 export default function TermsPage() {
   return (
-    <LegalPage title="Terms" updated="December 27, 2026">
+    <LegalPage title="Terms" updated="December 29, 2026">
       <h2>Who runs Zolva</h2>
       <p>
         Zolva (zolvaagent.app) is operated by Zolva. Contact: <a href="mailto:zolvaagent@gmail.com">zolvaagent@gmail.com</a>, <a href="https://x.com/zolva_agent">x.com/zolva_agent</a>.
@@ -18,7 +18,7 @@ export default function TermsPage() {
         Real money is open to anyone who may use it (see Who may use Zolva). You turn it on once for your wallet: you confirm you are not a US person and do not live in a country where real money is not available, and accept these terms and the risks. We do not review wallets first, and we may block a wallet at any time. Turning it on is not advice and does not mean an agent will make money.
       </p>
       <p>
-        A real money agent trades USDG from your own wallet, the one Zolva makes when you log in with email or Google. You keep the wallet. To let the agent trade, you add Zolva as a signer under a policy made for your wallet: it may only approve the Uniswap router and swap between USDG and listed markets, with the proceeds paid back into the same wallet, on Robinhood Chain. It cannot send your funds anywhere else. You can remove the signer and stop the agent at any time.
+        A real money agent trades USDG from your own wallet: the one Zolva makes when you log in with email or Google, or, if you log in with a browser wallet, a separate trading wallet made for you when you turn on real money. You keep the wallet and can export its private key. To let the agent trade, you add Zolva as a signer under a policy made for your wallet: it may only approve the Uniswap router and swap between USDG and listed markets, with the proceeds paid back into the same wallet, on Robinhood Chain. It cannot send your funds anywhere else. You can remove the signer and stop the agent at any time.
       </p>
       <p>
         Trading can lose some or all of the money you put in. Prices move between hourly checks, so a stop loss can fill well below its level. Swaps can fill worse than quoted, pools can be thin, and the chain, Uniswap, our servers or our price data can fail or pause, so an agent may miss hours or trades. Gas is paid from your wallet. Each real money agent is capped (currently $100 of capital and $2,000 of trading a day per wallet) and you can run one at a time. You decide whether to use real money, and you are responsible for that choice and for any taxes.

@@ -38,7 +38,7 @@ async function post(agentId: string, body: Record<string, unknown>): Promise<Rec
  */
 export function TrenchSetup({ agent, minCapitalUsd, maxCapitalUsd }: { agent: AgentForSetup; minCapitalUsd: number; maxCapitalUsd: number }) {
   const router = useRouter();
-  const { privy, address } = useAuth();
+  const { privy, address, fundingAddress } = useAuth();
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const { confirm, dialog } = useConfirm();
@@ -215,7 +215,8 @@ export function TrenchSetup({ agent, minCapitalUsd, maxCapitalUsd }: { agent: Ag
                   {busy === "browser" ? "Confirm in your wallet…" : "Send with Rabby / MetaMask"}
                 </button>
               ) : null}
-              {privy() ? (
+              {/* Only when the login wallet is itself the Zolva wallet; browser wallet accounts use the button above. */}
+              {fundingAddress && fundingAddress === address ? (
                 <button className="button button--ghost" type="button" disabled={Boolean(busy)} onClick={() => void fundFromZolva()}>
                   {busy === "fund" ? "Sending…" : "Send from my Zolva wallet"}
                 </button>

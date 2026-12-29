@@ -6,6 +6,7 @@ import { Settings } from "@/components/app/Settings";
 import { listApiKeyEvents, listApiKeys } from "@/lib/api-keys/server";
 import { getSessionAddress, LOGIN_METHOD_COOKIE } from "@/lib/auth/session";
 import { getCredits } from "@/lib/data/credits";
+import { linkedTradingWallet } from "@/lib/live/trading-wallet";
 import { db } from "@/lib/supabase";
 
 export const metadata: Metadata = { title: "Settings" };
@@ -29,9 +30,10 @@ export default async function SettingsPage() {
   }
 
   const client = db();
-  const [credits, liveWallet, cookieStore, apiKeys] = await Promise.all([
+  const [credits, liveWallet, link, cookieStore, apiKeys] = await Promise.all([
     getCredits(client, address),
-    client.from("live_wallets").select("address").eq("address", address).maybeSingle(),
+    client.from("live_wallets").select("address").eq("owner", address).limit(1).maybeSingle(),
+    linkedTradingWallet(client, address),
     cookies(),
     // Until the api_keys migration is applied the card shows no keys instead of breaking the page.
     Promise.all([listApiKeys(client, address), listApiKeyEvents(client, address)])
@@ -45,5 +47,5 @@ export default async function SettingsPage() {
   const loginValue = cookieStore.get(LOGIN_METHOD_COOKIE)?.value;
   const loginMethod = loginValue === "privy" ? "privy" : loginValue === "wallet" ? "wallet" : null;
 
-  return <Settings address={address} credits={credits} loginMethod={loginMethod} liveSigner={Boolean(liveWallet.data)} apiKeys={apiKeys} />;
+  return <Settings address={address} credits={credits} loginMethod={loginMethod} liveSigner={Boolean(liveWallet.data)} tradingWallet={link?.address ?? null} apiKeys={apiKeys} />;
 }

@@ -37,6 +37,8 @@ type Props = {
   /** The logged in wallet, or null (the card then offers Log in). */
   address: string | null;
   loginMethod: "privy" | "wallet" | null;
+  /** The browser wallet account that `address` is the trading wallet of (Sell on its live agent). */
+  linkedTo?: string;
   /** Opens the dialog; the parent controls when. Ignored when inline. */
   open?: boolean;
   onClose?: () => void;
@@ -104,7 +106,7 @@ function usdValue(token: SwapToken | null, raw: string | bigint | null): number 
  * USDG pool, or two through USDG), each signed by the user in Privy's window or the browser
  * wallet. Balances come from the logged in wallet.
  */
-export function SwapDialog({ address, loginMethod, open: openProp = false, onClose, preset, initialSell, onSwapped, onPair, inline = false, head }: Props) {
+export function SwapDialog({ address, loginMethod, linkedTo, open: openProp = false, onClose, preset, initialSell, onSwapped, onPair, inline = false, head }: Props) {
   const open = inline || openProp;
   const { privy, openLogin } = useAuth();
   const router = useRouter();
@@ -145,14 +147,15 @@ export function SwapDialog({ address, loginMethod, open: openProp = false, onClo
   useEffect(() => {
     if (!open) return;
     const imported = readImported();
-    fetch(imported.length ? `/api/swap?imported=${imported.join(",")}` : "/api/swap")
+    const query = new URLSearchParams({ ...(imported.length ? { imported: imported.join(",") } : {}), ...(linkedTo ? { wallet: "trading" } : {}) });
+    fetch(query.size ? `/api/swap?${query}` : "/api/swap")
       .then((response) => (response.ok ? (response.json() as Promise<Listing>) : Promise.reject()))
       .then((body) => {
         setListing(body);
         setBuyToken((current) => current ?? body.tokens.find((token) => token.symbol === "ETH")?.address ?? body.tokens[1]?.address ?? null);
       })
       .catch(() => setError("Loading the tokens failed. Refresh and try again."));
-  }, [open, address, listingVersion]);
+  }, [open, address, linkedTo, listingVersion]);
 
   useEffect(() => {
     if (picking) picker.current?.showModal();
@@ -239,7 +242,7 @@ export function SwapDialog({ address, loginMethod, open: openProp = false, onClo
       response = await fetch("/api/swap", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ tokenIn: tokenIn.address, tokenOut: tokenOut.address, amountIn: amountIn.toString(), slippageBps }),
+        body: JSON.stringify({ tokenIn: tokenIn.address, tokenOut: tokenOut.address, amountIn: amountIn.toString(), slippageBps, ...(linkedTo ? { wallet: "trading" } : {}) }),
         signal: AbortSignal.timeout(QUOTE_TIMEOUT_MS),
       });
     } catch {
@@ -326,15 +329,16 @@ export function SwapDialog({ address, loginMethod, open: openProp = false, onClo
     pick(token.address);
   };
 
-  // Email and Google accounts sign in Privy's window; wallet logins in the browser wallet.
+  // Email and Google accounts and trading wallets sign in Privy's window; wallet logins in the browser wallet.
   const send = async (to: Hex, data: Hex, value?: bigint): Promise<Hex> => {
     if (!address) throw new WalletError("Log in first.");
-    if (loginMethod === "privy") {
+    if (loginMethod === "privy" || linkedTo) {
       const handle = privy();
       if (!handle) throw new WalletError("The secure wallet window is still loading. Try again in a moment.");
       // Our dialog sits in the top layer; close it so Privy's window is visible, then reopen.
       if (!inline) dialog.current?.close();
       try {
+        if (linkedTo) await handle.openTradingWallet(linkedTo);
         return await handle.sendTransaction(address, to, data, value);
       } finally {
         if (!inline) dialog.current?.showModal();
@@ -797,6 +801,7 @@ export function SwapDialog({ address, loginMethod, open: openProp = false, onClo
  */
 export function SellPositionButton({ agentId, wallet, loginMethod, token, symbol, quantity }: { agentId: string; wallet: string; loginMethod: "privy" | "wallet" | null; token: string; symbol: string; quantity: number }) {
   const router = useRouter();
+  const { address } = useAuth();
   const [open, setOpen] = useState(false);
   // Rounded down to 8 decimals so the amount never exceeds what the wallet holds.
   const amount = (Math.floor(quantity * 1e8) / 1e8).toFixed(8).replace(/\.?0+$/, "");
@@ -815,6 +820,7 @@ export function SellPositionButton({ agentId, wallet, loginMethod, token, symbol
         <SwapDialog
           address={wallet}
           loginMethod={loginMethod}
+          linkedTo={address && address !== wallet ? address : undefined}
           open
           onClose={() => setOpen(false)}
           preset={{ token: token.toLowerCase() as Hex, amount, title: `Sell ${symbol}`, note: `Sells this agent's ${symbol} for USDG from its trading wallet. You sign the swap; the sale is then recorded on the agent with the reason "manual".` }}

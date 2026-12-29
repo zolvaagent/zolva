@@ -33,7 +33,7 @@ export async function POST(request: NextRequest) {
       if (!status.open) return NextResponse.json({ error: "Real money trading is paused right now. Paper trading stays open." }, { status: 503 });
       if (!status.enabled) return NextResponse.json({ error: "Allow Zolva to trade from your wallet first." }, { status: 400 });
       if (status.eth < MIN_GAS_ETH) return NextResponse.json({ error: "Add a little ETH on Robinhood Chain to your wallet for gas first." }, { status: 400 });
-      live = { usdg: status.usdg };
+      live = { usdg: status.usdg, tradingWallet: status.tradingWallet };
     }
     const { id } = await createAgent(client, owner, body, live);
     await recordFunnelEvent(client, request, "launch_ok", owner, live ? "live" : "paper");

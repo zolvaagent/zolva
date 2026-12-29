@@ -1,10 +1,12 @@
 "use client";
 
-import { PrivyProvider, useExportWallet, useLogin, usePrivy, useSendTransaction, useSignMessage, useSigners } from "@privy-io/react-auth";
+import { PrivyProvider, useCreateWallet, useExportWallet, useLogin, useLoginWithSiwe, usePrivy, useSendTransaction, useSignMessage, useSigners, type User } from "@privy-io/react-auth";
 import { useEffect, useRef } from "react";
+import { getAddress } from "viem";
 
 import { useResolvedTheme } from "@/components/ui/ThemeToggle";
 import { ROBINHOOD_CHAIN, ROBINHOOD_CHAIN_ID } from "@/lib/chain";
+import { signWithBrowserWallet, WalletError } from "@/lib/wallet-client";
 
 /**
  * Email and Google login through Privy, loaded in the browser only
@@ -35,7 +37,23 @@ export type PrivyHandle = {
    * `ui`'s title, description and button, so the user sees what they sign.
    */
   signMessage: (address: string, message: string, ui: { title: string; description: string; buttonText: string }) => Promise<string>;
+  /**
+   * Browser wallet accounts: opens a Privy session for `owner` (the wallet they logged in to Zolva with) and
+   * makes their embedded trading wallet if there is none. Asks for one signature, or none while the session
+   * lasts. Zolva's own login does not change. Throws WalletError, with an empty message when the user closed the prompt.
+   */
+  openTradingWallet: (owner: string) => Promise<{ address: string; accessToken: string }>;
 };
+
+/** The user's embedded Ethereum wallet, lowercase. */
+function embeddedAddress(user: User | null | undefined): string | null {
+  const wallet = user?.linkedAccounts.find((account) => account.type === "wallet" && account.chainType === "ethereum" && account.walletClientType === "privy");
+  return wallet?.type === "wallet" ? wallet.address.toLowerCase() : null;
+}
+
+/** Whether the user logged in to Privy with this browser wallet. */
+const holdsBrowserWallet = (user: User | null, owner: string) =>
+  Boolean(user?.linkedAccounts.some((account) => account.type === "wallet" && account.walletClientType !== "privy" && account.address.toLowerCase() === owner.toLowerCase()));
 
 type PrivyIslandProps = {
   appId: string;
@@ -67,12 +85,19 @@ export default function PrivyIsland({ appId, ...bridge }: PrivyIslandProps) {
 
 function PrivyBridge({ onReady, onAccessToken, onFailure }: Omit<PrivyIslandProps, "appId">) {
   const { ready, authenticated, user, getAccessToken, logout } = usePrivy();
-  const wallet = user?.linkedAccounts.find(a => a.type === "wallet" && a.chainType === "ethereum" && a.walletClientType === "privy");
-  const fundingAddress = ready && authenticated && wallet?.type === "wallet" ? wallet.address.toLowerCase() : null;
+  const fundingAddress = ready && authenticated ? embeddedAddress(user) : null;
   const { addSigners, removeSigners } = useSigners();
   const { exportWallet } = useExportWallet();
   const { sendTransaction } = useSendTransaction();
   const { signMessage } = useSignMessage();
+  const { generateSiweMessage, loginWithSiwe } = useLoginWithSiwe();
+  const { createWallet } = useCreateWallet();
+  // A caller keeps its handle across openTradingWallet, which logs in to Privy and so spans several renders.
+  // The wallet calls below read Privy's newest functions and state here, not the ones from before that login.
+  const latest = useRef({ ready, authenticated, user, createWallet, getAccessToken, addSigners, removeSigners, exportWallet, sendTransaction });
+  useEffect(() => {
+    latest.current = { ready, authenticated, user, createWallet, getAccessToken, addSigners, removeSigners, exportWallet, sendTransaction };
+  });
   // Only react to logins started from our modal. The flag is also kept in sessionStorage, so a
   // login that leaves the page (an OAuth redirect) is still finished when the visitor comes back.
   const pending = useRef(false);
@@ -117,26 +142,53 @@ function PrivyBridge({ onReady, onAccessToken, onFailure }: Omit<PrivyIslandProp
       },
       logout,
       addSigner: async (address, signerId, policyIds) => {
-        await addSigners({ address, signers: [{ signerId, policyIds }] });
+        await latest.current.addSigners({ address, signers: [{ signerId, policyIds }] });
       },
       removeSigners: async (address) => {
-        await removeSigners({ address });
+        await latest.current.removeSigners({ address });
       },
       exportWallet: async (address) => {
-        await exportWallet({ address });
+        await latest.current.exportWallet({ address });
       },
       sendTransaction: async (address, to, data, value) => {
-        const { hash } = await sendTransaction({ to, data, chainId: ROBINHOOD_CHAIN_ID, ...(value ? { value } : {}) }, { address });
+        const { hash } = await latest.current.sendTransaction({ to, data, chainId: ROBINHOOD_CHAIN_ID, ...(value ? { value } : {}) }, { address });
         return hash;
       },
       signMessage: async (address, message, ui) => {
         const { signature } = await signMessage({ message }, { address, uiOptions: { ...ui, showWalletUIs: true } });
         return signature;
       },
+      openTradingWallet: async (owner) => {
+        if (!latest.current.ready) throw new WalletError("The secure wallet window is still loading. Try again in a moment.");
+        // An email login left unfinished must not pick up this Privy login and switch the Zolva account.
+        setPending(false);
+        if (latest.current.authenticated && !holdsBrowserWallet(latest.current.user, owner)) {
+          await logout();
+          await until(() => !latest.current.authenticated);
+        }
+        if (!latest.current.authenticated) {
+          const message = await generateSiweMessage({ address: getAddress(owner), chainId: `eip155:${ROBINHOOD_CHAIN_ID}` });
+          await loginWithSiwe({ message, signature: await signWithBrowserWallet(owner, message) });
+          await until(() => latest.current.authenticated && holdsBrowserWallet(latest.current.user, owner));
+        }
+        const address = embeddedAddress(latest.current.user) ?? (await latest.current.createWallet()).address.toLowerCase();
+        const accessToken = await latest.current.getAccessToken();
+        if (!accessToken) throw new WalletError("Your wallet session has ended. Please try again.");
+        return { address, accessToken };
+      },
     });
-  }, [onReady, onFailure, ready, authenticated, fundingAddress, login, logout, addSigners, removeSigners, exportWallet, sendTransaction, signMessage]);
+  }, [onReady, onFailure, ready, authenticated, fundingAddress, login, logout, signMessage, generateSiweMessage, loginWithSiwe]);
 
   return null;
+}
+
+/** Waits for Privy's React state to catch up with a finished login or logout. */
+async function until(done: () => boolean): Promise<void> {
+  for (let attempt = 0; attempt < 100; attempt++) {
+    if (done()) return;
+    await new Promise((resolve) => setTimeout(resolve, 100));
+  }
+  throw new WalletError("The secure wallet window did not answer. Reload the page and try again.");
 }
 
 const PENDING_KEY = "zolva_privy_login";

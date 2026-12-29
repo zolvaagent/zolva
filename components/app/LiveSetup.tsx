@@ -6,13 +6,20 @@ import { FundingOption, RavnLogo } from "@/components/app/FundingOption";
 import { WalletFunding } from "@/components/app/WalletFunding";
 import { LiveApply } from "@/components/app/LiveApply";
 import { RealMoneyLogin } from "@/components/app/RealMoneyLogin";
+import { TradingWalletStep } from "@/components/app/TradingWalletStep";
 import { useAuth } from "@/components/ui/Providers";
 import { EXPLORER_URL } from "@/lib/chain";
 import { shortAddress } from "@/lib/format";
 import { ravnFundingUrl } from "@/lib/live/ravn";
+import { WalletError } from "@/lib/wallet-client";
 
 /** What /api/live/setup returns (lib/live/onboard.ts LiveStatus). */
 export type LiveStatusView = {
+  /** The account this status belongs to. */
+  owner: string;
+  /** The wallet to fund and trade from: the login wallet, or a browser wallet account's trading wallet. */
+  tradingWallet: string;
+  linked: boolean;
   enabled: boolean;
   /** The wallet's real money sign-up; the steps below only show once it is approved. */
   application: "none" | "pending" | "approved" | "rejected";
@@ -22,7 +29,7 @@ export type LiveStatusView = {
   dailyVolumeUsd: number;
   open: boolean;
   hasActiveLiveAgent: boolean;
-  /** Logged in with a browser wallet, which cannot run real money: ask for an email or Google login. */
+  /** Logged in with a browser wallet that has no trading wallet yet: TradingWalletStep comes first. */
   externalWallet: boolean;
 };
 
@@ -33,10 +40,10 @@ export const MIN_GAS_ETH = 0.00002;
 export const liveReady = (status: LiveStatusView | null) => Boolean(status && status.open && status.enabled && status.usdg >= 10 && status.eth >= MIN_GAS_ETH && !status.hasActiveLiveAgent);
 
 /**
- * The real money steps in the Studio, in order: log in with email or Google (a Privy
- * embedded wallet), allow Zolva's signer under a policy made for this wallet, then fund
- * it with USDG and a little ETH for gas. Reports the wallet status up so the Studio can
- * cap the capital and enable the launch.
+ * The real money steps in the Studio, in order: fill in the sign-up, get a trading wallet
+ * (browser wallet logins only; email and Google accounts already have one), allow Zolva's
+ * signer under a policy made for that wallet, then fund it with USDG and a little ETH for
+ * gas. Reports the wallet status up so the Studio can cap the capital and enable the launch.
  */
 /**
  * The real money wallet's status (/api/live/setup) and the "allow Zolva's signer" step, shared by
@@ -44,7 +51,9 @@ export const liveReady = (status: LiveStatusView | null) => Boolean(status && st
  */
 export function useLiveWallet(onStatus?: (status: LiveStatusView | null) => void) {
   const { address, privy, openLogin } = useAuth();
-  const [status, setStatus] = useState<LiveStatusView | null>(null);
+  const [loaded, setStatus] = useState<LiveStatusView | null>(null);
+  // After switching accounts, the old account's status must never show: it names the wallet to send money to.
+  const status = loaded && loaded.owner === address ? loaded : null;
   const [version, setVersion] = useState(0);
   const [readFailed, setReadFailed] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -57,6 +66,8 @@ export function useLiveWallet(onStatus?: (status: LiveStatusView | null) => void
       .then((response) => (response.ok ? (response.json() as Promise<LiveStatusView>) : Promise.reject()))
       .then((body) => {
         if (cancelled) return;
+        // Another tab changed the login: this page still shows the old account.
+        if (body.owner !== address) throw new Error("session changed");
         setReadFailed(false);
         setStatus(body);
         onStatus?.(body);
@@ -76,23 +87,26 @@ export function useLiveWallet(onStatus?: (status: LiveStatusView | null) => void
 
   const allow = async () => {
     const handle = privy();
-    if (!handle) {
-      setError("Real money needs the wallet Zolva makes for you. Log out, then log in with email or Google.");
+    if (!handle || !address || !status) {
+      setError("The secure wallet window is still loading. Try again in a moment.");
       return;
     }
     setBusy(true);
     setError(null);
     try {
+      // A browser wallet account may need a new Privy session (another browser, or an expired one).
+      if (status.linked) await handle.openTradingWallet(address);
       const prepared = await fetch("/api/live/setup", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ step: "prepare" }) });
-      const plan = (await prepared.json().catch(() => ({}))) as { signerId?: string; policyId?: string; error?: string };
-      if (!prepared.ok || !plan.signerId || !plan.policyId) throw new Error(plan.error ?? "Setting up real money failed. Please try again.");
-      await handle.addSigner(address!, plan.signerId, [plan.policyId]);
+      const plan = (await prepared.json().catch(() => ({}))) as { signerId?: string; policyId?: string; tradingWallet?: string; error?: string };
+      if (!prepared.ok || !plan.signerId || !plan.policyId || !plan.tradingWallet) throw new Error(plan.error ?? "Setting up real money failed. Please try again.");
+      await handle.addSigner(plan.tradingWallet, plan.signerId, [plan.policyId]);
       const confirmed = await fetch("/api/live/setup", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ step: "confirm", policyId: plan.policyId }) });
       const done = (await confirmed.json().catch(() => ({}))) as { error?: string };
       if (!confirmed.ok) throw new Error(done.error ?? "Setting up real money failed. Please try again.");
       setVersion((value) => value + 1);
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Setting up real money failed. Please try again.");
+      // An empty WalletError means the user closed the wallet prompt.
+      setError(cause instanceof WalletError ? cause.message || null : cause instanceof Error ? cause.message : "Setting up real money failed. Please try again.");
     } finally {
       setBusy(false);
     }
@@ -126,13 +140,6 @@ export function LiveSetup({ onStatus, fundingOwner, fundingRevision, targetUsd }
   );
   if (!status) return <div className="live-setup muted">Checking your wallet…</div>;
   if (!status.open) return <div className="live-setup">Real money trading is paused right now. Paper trading stays open.</div>;
-  if (status.externalWallet) {
-    return (
-      <div className="live-setup">
-        <RealMoneyLogin />
-      </div>
-    );
-  }
   if (status.application !== "approved") {
     return (
       <div className="live-setup">
@@ -141,6 +148,20 @@ export function LiveSetup({ onStatus, fundingOwner, fundingRevision, targetUsd }
     );
   }
 
+  if (status.externalWallet) {
+    return (
+      <div className="live-setup">
+        <ol className="live-steps">
+          <li className="live-step">
+            <strong>Create your trading wallet</strong>
+            <TradingWalletStep onLinked={refresh} />
+          </li>
+        </ol>
+      </div>
+    );
+  }
+
+  const wallet = status.tradingWallet;
   const funded = status.usdg >= 10 && status.eth >= MIN_GAS_ETH;
   return (
     <div className="live-setup">
@@ -159,11 +180,12 @@ export function LiveSetup({ onStatus, fundingOwner, fundingRevision, targetUsd }
         <li className={`live-step${funded ? " live-step--done" : ""}`}>
           <strong>Fund your wallet</strong>
           <span className="muted">
-            Send USDG and a little ETH for gas on Robinhood Chain to{" "}
-            <a className="text-link mono" href={`${EXPLORER_URL}/address/${address}`} target="_blank" rel="noopener noreferrer">
-              {shortAddress(address)}
+            Send USDG and a little ETH for gas on Robinhood Chain to {status.linked ? "your trading wallet, " : ""}
+            {/* Linked: the full address, since it is new to the user and gets pasted into their own wallet. */}
+            <a className="text-link mono live-address" href={`${EXPLORER_URL}/address/${wallet}`} target="_blank" rel="noopener noreferrer">
+              {status.linked ? wallet : shortAddress(wallet)}
             </a>
-            .
+            {!status.linked && "."}
           </span>
           <span className="live-balance mono">
             {status.usdg.toFixed(2)} USDG · {status.eth.toFixed(5)} ETH
@@ -171,16 +193,17 @@ export function LiveSetup({ onStatus, fundingOwner, fundingRevision, targetUsd }
               Refresh
             </button>
           </span>
-          {status.enabled && !status.hasActiveLiveAgent && fundingOwner === address && fundingAddress === address && (
+          {status.enabled && !status.hasActiveLiveAgent && fundingOwner === address && fundingAddress === wallet && (
             // Two equal cards; WalletFunding renders its own card, or nothing when Spice Flow is off, and RAVN then
             // takes the full width. Same guards for both, so a wallet switch never leaves an old address in a link.
             <div className="fund-options">
-              <WalletFunding owner={address} revision={fundingRevision} targetUsd={Math.min(status.maxCapitalUsd, Math.max(10, targetUsd))} onDelivered={updateBalances} />
+              {/* Spice Flow checks for an email or Google login, so linked trading wallets use RAVN or a plain transfer. */}
+              {!status.linked && <WalletFunding owner={wallet} revision={fundingRevision} targetUsd={Math.min(status.maxCapitalUsd, Math.max(10, targetUsd))} onDelivered={updateBalances} />}
               <FundingOption logo={<RavnLogo />} title="From BTC or SOL" note="Opens RAVN. Check the destination is your wallet. BTC can take 30+ min.">
-                <a className="button button--ghost" href={ravnFundingUrl("bitcoin", address)} target="_blank" rel="noopener noreferrer">
+                <a className="button button--ghost" href={ravnFundingUrl("bitcoin", wallet)} target="_blank" rel="noopener noreferrer">
                   BTC via RAVN
                 </a>
-                <a className="button button--ghost" href={ravnFundingUrl("solana", address)} target="_blank" rel="noopener noreferrer">
+                <a className="button button--ghost" href={ravnFundingUrl("solana", wallet)} target="_blank" rel="noopener noreferrer">
                   SOL via RAVN
                 </a>
               </FundingOption>

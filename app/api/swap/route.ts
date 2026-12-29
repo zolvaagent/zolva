@@ -3,6 +3,7 @@ import type { Hex } from "viem";
 
 import { getSessionAddress } from "@/lib/auth/session";
 import { env } from "@/lib/env";
+import { linkedTradingWallet } from "@/lib/live/trading-wallet";
 import { createChainClient } from "@/lib/prices/onchain";
 import { checkLimit } from "@/lib/public-api/http";
 import { db } from "@/lib/supabase";
@@ -14,6 +15,8 @@ export const dynamic = "force-dynamic";
 /**
  * GET: the tokens the swap card offers (USDG and every market with a v3 pool). Logged in, it
  * adds what the wallet holds of each (raw units) and its ETH for gas.
+ * GET ?wallet=trading: the list with the balances of the account's trading wallet instead of its login
+ * wallet (Sell on a live agent). POST takes the same as { wallet: "trading" }.
  * GET ?chart=0x…: a token's hourly closes for the last week (public).
  * GET ?history: the wallet's latest transactions with Zolva's tokens (logged in).
  * GET ?tx=0x…: whether that transaction has confirmed, so the card can wait for an approval
@@ -52,7 +55,8 @@ export async function GET(request: NextRequest) {
   if (tx === null) {
     const tokens = await withImported(await listSwapTokens(db()), request.nextUrl.searchParams.get("imported"));
     if (!owner) return NextResponse.json({ tokens, balances: null, ethWei: null });
-    const { tokens: balances, ethWei } = await walletBalances(createChainClient(env.robinhoodRpcUrl), owner as Hex, tokens);
+    const wallet = await walletOf(owner, request.nextUrl.searchParams.get("wallet"));
+    const { tokens: balances, ethWei } = await walletBalances(createChainClient(env.robinhoodRpcUrl), wallet, tokens);
     return NextResponse.json({ tokens, balances, ethWei });
   }
   if (!owner) return NextResponse.json({ error: "Please log in first." }, { status: 401 });
@@ -76,7 +80,7 @@ export async function POST(request: NextRequest) {
   const owner = await getSessionAddress();
   if ((await checkLimit(request)) === "limited") return NextResponse.json({ error: "Too many quotes. Wait a minute and try again." }, { status: 429 });
 
-  const body = (await request.json().catch(() => null)) as { tokenIn?: unknown; tokenOut?: unknown; amountIn?: unknown; slippageBps?: unknown } | null;
+  const body = (await request.json().catch(() => null)) as { tokenIn?: unknown; tokenOut?: unknown; amountIn?: unknown; slippageBps?: unknown; wallet?: unknown } | null;
   const tokens = await listSwapTokens(db());
   // A token off the list is looked up on chain again here, so its pool never comes from the browser.
   const chain = createChainClient(env.robinhoodRpcUrl);
@@ -93,13 +97,19 @@ export async function POST(request: NextRequest) {
   if (slippageBps === null) return NextResponse.json({ error: `Slippage must be between 0.01% and ${MAX_SLIPPAGE_BPS / 100}%.` }, { status: 400 });
 
   try {
-    const quote = await quoteSwap(chain, { tokenIn, tokenOut, amountIn: BigInt(body.amountIn), slippageBps, owner: owner ? (owner as Hex) : null });
+    const quote = await quoteSwap(chain, { tokenIn, tokenOut, amountIn: BigInt(body.amountIn), slippageBps, owner: owner ? await walletOf(owner, body.wallet) : null });
     return NextResponse.json(quote);
   } catch (cause) {
     if (cause instanceof ZolvaPairError) return NextResponse.json({ error: cause.message }, { status: 400 });
     console.error("swap quote", cause instanceof Error ? cause.message.replace(/https?:\/\/\S+/g, "[url]") : cause);
     return NextResponse.json({ error: "No quote right now: the pool may be too thin for this amount. Try a smaller amount." }, { status: 502 });
   }
+}
+
+/** The wallet a request is about: the login wallet, or with "trading" the account's trading wallet (read by owner). */
+async function walletOf(owner: string, wallet: unknown): Promise<Hex> {
+  if (wallet !== "trading") return owner as Hex;
+  return ((await linkedTradingWallet(db(), owner))?.address ?? owner) as Hex;
 }
 
 /** Adds this browser's imported tokens (comma separated addresses) that still have a route. */

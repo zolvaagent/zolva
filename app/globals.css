@@ -9545,6 +9545,11 @@ li.stats-ranks__row {
   margin-top: var(--space-75);
 }
 
+/* A full wallet address wraps instead of widening the card. */
+.live-address {
+  overflow-wrap: anywhere;
+}
+
 .live-balance {
   display: inline-flex;
   align-items: center;

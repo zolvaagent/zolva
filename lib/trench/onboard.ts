@@ -148,7 +148,7 @@ export async function setupAgent(db: SupabaseClient, chain: PublicClient, owner:
     .users()
     .getByWalletAddress({ address: owner })
     .catch(() => null);
-  if (!user?.id) throw new TrenchError("Trench agents need the wallet Zolva makes for you. Log in with email or Google.");
+  if (!user?.id) throw new TrenchError("Trench agents need a Zolva wallet. Open New trench agent and create your trading wallet first.");
 
   // a. The wallet, owned by Zolva's key quorum until the hand-over.
   if (!agent.privy_wallet_id) {

@@ -5,14 +5,18 @@ import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 
 import { useAuth, useToast } from "@/components/ui/Providers";
+import { WalletError } from "@/lib/wallet-client";
 
 /**
  * Export the private key of an email or Google account's Privy wallet. A
  * warning dialog comes first; Privy then shows the key in its own window on
  * its own domain, so Zolva never sees it. When Zolva still has a live signer
  * on the wallet, the dialog offers to remove it (which also pauses the live agents).
+ *
+ * `linkedTo`: the browser wallet account this trading wallet belongs to. It then opens the Privy session
+ * with a signature from that wallet instead of an email or Google login.
  */
-export function WalletExport({ address, liveSigner }: { address: string; liveSigner: boolean }) {
+export function WalletExport({ address, liveSigner, linkedTo }: { address: string; liveSigner: boolean; linkedTo?: string }) {
   const { privy, openLogin } = useAuth();
   const toast = useToast();
   const router = useRouter();
@@ -41,8 +45,15 @@ export function WalletExport({ address, liveSigner }: { address: string; liveSig
     // hidden behind it. Close ours first and reopen it only if Privy fails.
     dialog.current?.close();
     try {
+      if (linkedTo) await current.openTradingWallet(linkedTo);
       await current.exportWallet(address);
-    } catch {
+    } catch (cause) {
+      if (linkedTo) {
+        // An empty WalletError means the user closed the wallet prompt.
+        setError(cause instanceof WalletError ? cause.message || null : "Opening your trading wallet failed. Please try again.");
+        dialog.current?.showModal();
+        return;
+      }
       // Privy needs its own login too; after a while only Zolva's session is left.
       setError("Please log in again with your email or Google account, then try the export once more.");
       dialog.current?.showModal();
@@ -55,6 +66,7 @@ export function WalletExport({ address, liveSigner }: { address: string; liveSig
     setBusy(true);
     setError(null);
     try {
+      if (linkedTo) await current.openTradingWallet(linkedTo);
       await current.removeSigners(address);
       invalidateFunding();
       const response = await fetch("/api/live/revoke", { method: "POST" });
@@ -64,7 +76,7 @@ export function WalletExport({ address, liveSigner }: { address: string; liveSig
       dialog.current?.close();
       router.refresh();
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Removing the signer failed. Please log in again and retry.");
+      setError(cause instanceof WalletError ? cause.message || null : cause instanceof Error ? cause.message : "Removing the signer failed. Please log in again and retry.");
     } finally {
       setBusy(false);
     }

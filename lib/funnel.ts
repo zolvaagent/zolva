@@ -13,10 +13,10 @@
  *                    Zolva Terminal "terminal_make <market>" (Make this an agent) or "terminal_copy <market>"
  *                    (Copy to Studio under an agent)
  *   real_money_view  (2026-12-29) a real money step was shown: "form <venue>" (the sign-up form),
- *                    "wallet_block" (a browser wallet login asked to log in with email or Google),
- *                    "login_prompt" (logged out, asked to log in with email or Google)
- *   real_money_step  (2026-12-29, server only) /api/live/setup did a step: "apply <venue>", "prepare",
- *                    "confirm". launch_ok "live" is the last step.
+ *                    "wallet_link" (a browser wallet login offered its trading wallet),
+ *                    "login_prompt" (logged out, asked to log in); "wallet_block" until the trading wallet shipped
+ *   real_money_step  (2026-12-29, server only) /api/live/setup did a step: "apply <venue>", "link"
+ *                    (browser wallets only), "prepare", "confirm". launch_ok "live" is the last step.
  *
  * login_ok and launch_ok are recorded on the server (lib/funnel-server.ts) by the routes that do
  * the work, because ad and tracker blockers stop some browsers from sending any event: on

@@ -19,6 +19,8 @@ type Props = {
   loginMethod: "privy" | "wallet" | null;
   /** Zolva has a live trading signer on this wallet. */
   liveSigner: boolean;
+  /** Browser wallet accounts: the separate wallet their real money agents trade from (lib/live/trading-wallet.ts). */
+  tradingWallet: string | null;
   /** The account's API keys (not revoked) and their latest audit events. */
   apiKeys: { keys: ApiKeyRow[]; events: ApiKeyEventRow[] };
 };
@@ -28,7 +30,7 @@ type Props = {
  * These cards used to sit in the Dashboard's side column; they moved here so
  * the Dashboard stays about agents. The ids are link targets (/settings#credits).
  */
-export function Settings({ address, credits, loginMethod, liveSigner, apiKeys }: Props) {
+export function Settings({ address, credits, loginMethod, liveSigner, tradingWallet, apiKeys }: Props) {
   return (
     <div className="container page">
       <div className="page__head">
@@ -66,14 +68,32 @@ export function Settings({ address, credits, loginMethod, liveSigner, apiKeys }:
             <p className="muted" style={{ fontSize: 12, lineHeight: "16px" }}>
               {loginMethod === "privy"
                 ? "Created for you when you logged in. It is yours: export its private key to use it in any wallet app."
-                : "Paper trading needs no funds. Your wallet is only used to sign in."}
+                : tradingWallet
+                  ? "You sign in with this wallet. Real money agents trade from your trading wallet below."
+                  : "Paper trading needs no funds. Your wallet is only used to sign in."}
             </p>
-            {loginMethod === "privy" && <WalletExport address={address} liveSigner={liveSigner} />}
+            {loginMethod === "privy" && !tradingWallet && <WalletExport address={address} liveSigner={liveSigner} />}
             <Link className="button button--ghost" href="/swap">
               <i className="ph ph-arrows-left-right" aria-hidden="true" />
               Swap
             </Link>
           </div>
+          {tradingWallet && (
+            <div className="wallet-box" id="trading-wallet">
+              <div className="growth__row" style={{ border: 0, padding: 0 }}>
+                <span className="muted">Your trading wallet</span>
+                <span className="pill pill--accent">Real money</span>
+              </div>
+              <a className="wallet-box__address mono" href={`${EXPLORER_URL}/address/${tradingWallet}`} target="_blank" rel="noreferrer" style={{ textDecoration: "none" }}>
+                {shortAddress(tradingWallet)}
+                <i className="ph ph-arrow-square-out" />
+              </a>
+              <p className="muted" style={{ fontSize: 12, lineHeight: "16px" }}>
+                Your real money agents trade from here. It is yours: export its private key to move the money out or use it in any wallet app.
+              </p>
+              <WalletExport address={tradingWallet} liveSigner={liveSigner} linkedTo={address} />
+            </div>
+          )}
         </section>
 
         <div id="membership">

@@ -21,10 +21,12 @@ const vars = Object.fromEntries(
 
 /** The steps in order: event, detail prefix, label. */
 const STEPS: [string, string, string][] = [
-  ["real_money_view", "login_prompt", "Asked to log in with email or Google (logged out)"],
-  ["real_money_view", "wallet_block", "Asked to log in with email or Google (browser wallet)"],
+  ["real_money_view", "login_prompt", "Asked to log in (logged out)"],
+  ["real_money_view", "wallet_block", "Asked to log in with email or Google (browser wallet, before trading wallets)"],
   ["real_money_view", "form", "Saw the sign-up form"],
   ["real_money_step", "apply", "Sent the sign-up form"],
+  ["real_money_view", "wallet_link", "Offered a trading wallet (browser wallet)"],
+  ["real_money_step", "link", "Created the trading wallet (browser wallet)"],
   ["real_money_step", "prepare", "Started the signer setup"],
   ["real_money_step", "confirm", "Finished the signer setup"],
   ["launch_ok", "live", "Launched a real money agent"],

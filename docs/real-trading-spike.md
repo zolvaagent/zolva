@@ -21,7 +21,8 @@ What a policy can check (EVM):
 
 **Limits found**
 - Embedded wallets only. Users who log in with MetaMask or another external wallet cannot grant a
-  signer, so live trading is for email and Google accounts (they all have a Privy wallet).
+  signer. Since 2026-12-29 such an account gets its own embedded trading wallet, linked once
+  (`lib/live/trading-wallet.ts`); email and Google accounts trade from the wallet they log in with.
 - Robinhood Chain (4663) is not named in Privy's chain list. Plan: use **`eth_signTransaction`**
   (Privy signs the raw transaction for any chain id) and broadcast it ourselves through Alchemy.
   This must be proven with one tiny real transaction before anything else is built.

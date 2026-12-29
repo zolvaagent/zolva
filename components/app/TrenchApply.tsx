@@ -3,14 +3,17 @@
 import { useRouter } from "next/navigation";
 
 import { LiveApply } from "@/components/app/LiveApply";
-import { RealMoneyLogin } from "@/components/app/RealMoneyLogin";
+import { TradingWalletStep } from "@/components/app/TradingWalletStep";
 
-/** The real money sign-up on the new trench agent page; a refresh shows the next step. */
-export function TrenchApply({ application, externalWallet }: { application: "none" | "pending" | "approved" | "rejected"; externalWallet: boolean }) {
+/**
+ * What comes before a new trench agent: the real money sign-up, then (`linkWallet`) the trading wallet step
+ * for a browser wallet login, which gives it the Privy account that will own the agent's wallet.
+ */
+export function TrenchApply({ application, linkWallet }: { application: "none" | "pending" | "approved" | "rejected"; linkWallet: boolean }) {
   const router = useRouter();
   return (
     <div className="card live-setup">
-      {externalWallet ? <RealMoneyLogin /> : <LiveApply application={application} defaultVenue="trench" onApplied={() => router.refresh()} />}
+      {linkWallet ? <TradingWalletStep onLinked={() => router.refresh()} /> : <LiveApply application={application} defaultVenue="trench" onApplied={() => router.refresh()} />}
     </div>
   );
 }

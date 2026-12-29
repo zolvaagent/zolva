@@ -15,9 +15,9 @@ import { track } from "@/lib/funnel";
  * and opens that page without logging in. `source` names where it opened, for the funnel's
  * login_dismiss event. `heading` and `note` replace the generic title and add a line under it
  * (the Studio names the agent and says paper trading is free). `onDismiss` runs when the window
- * is closed without a login. `emailOnly` leaves out browser wallets (real money cannot use them).
+ * is closed without a login.
  */
-export type LoginOptions = { skipTo?: string; source?: string; heading?: string; note?: string; emailOnly?: boolean; onDismiss?: () => void };
+export type LoginOptions = { skipTo?: string; source?: string; heading?: string; note?: string; onDismiss?: () => void };
 
 type Auth = {
   /** Signed-in wallet address (lowercase) or null. */
@@ -232,7 +232,7 @@ export function Providers({ initialAddress, privyAppId, children }: ProvidersPro
                     <i className="ph ph-caret-right privy__chevron" />
                   </button>
                 )}
-                {!(loginOptions.emailOnly && privyEnabled) && <button className="privy__option" type="button" onClick={connectWallet}>
+                <button className="privy__option" type="button" onClick={connectWallet}>
                   <span className="privy__glyph" style={{ background: "var(--color-purple-8)", color: "var(--color-purple-rich)" }}>
                     <i className="ph ph-wallet" />
                   </span>
@@ -244,7 +244,7 @@ export function Providers({ initialAddress, privyAppId, children }: ProvidersPro
                   ) : (
                     <i className="ph ph-caret-right privy__chevron" />
                   )}
-                </button>}
+                </button>
                 {loginState.error && <span className="field-error">{loginState.error}</span>}
                 {loginOptions.skipTo && (
                   <button
@@ -260,9 +260,7 @@ export function Providers({ initialAddress, privyAppId, children }: ProvidersPro
                   </button>
                 )}
                 <p className="privy__note">
-                  {privyEnabled && loginOptions.emailOnly
-                    ? "You get your own wallet automatically. Signing in is free and never moves funds."
-                    : privyEnabled
+                  {privyEnabled
                     ? "Email and Google accounts get a wallet automatically. Browser wallets like MetaMask and Rabby work too. Signing in is free and never moves funds."
                     : "MetaMask, Rabby, Coinbase Wallet and other browser wallets work. Signing in is free and never moves funds. Email and Google sign in are coming soon."}
                 </p>

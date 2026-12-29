@@ -100,6 +100,24 @@ export async function linkExtraWallet<T>(account: string): Promise<T> {
   }
 }
 
+/**
+ * Signs a plain text message (personal_sign) with the browser wallet, only as `account`. Throws
+ * WalletError like signInWithWallet, also when the wallet is switched to another account.
+ */
+export async function signWithBrowserWallet(account: string, message: string): Promise<string> {
+  const ethereum = injectedWallet();
+  if (!ethereum) throw new WalletError("No wallet found in this browser. Open Zolva in the browser or wallet app you logged in with.");
+  try {
+    const [current] = (await ethereum.request({ method: "eth_requestAccounts" })) as string[];
+    if (current?.toLowerCase() !== account.toLowerCase()) throw new WalletError("Switch your wallet to the account you logged in with, then try again.");
+    return (await ethereum.request({ method: "personal_sign", params: [message, current] })) as string;
+  } catch (cause) {
+    if (cause instanceof WalletError) throw cause;
+    if ((cause as { code?: number }).code === 4001) throw new WalletError("");
+    throw new WalletError("The wallet did not sign the message. Please try again.");
+  }
+}
+
 /** ERC-20 transfer(to, raw) calldata. */
 export function transferCall(to: string, raw: bigint): `0x${string}` {
   return encodeFunctionData({ abi: erc20Abi, functionName: "transfer", args: [to as `0x${string}`, raw] });

@@ -7,6 +7,7 @@ import { TrenchCreate } from "@/components/app/TrenchCreate";
 import { db } from "@/lib/supabase";
 import { getSessionAddress, LOGIN_METHOD_COOKIE } from "@/lib/auth/session";
 import { applicationStatus } from "@/lib/live/applications";
+import { linkedTradingWallet } from "@/lib/live/trading-wallet";
 import { getTrenchSettings, isTrenchTestOwner, mayCreateTrenchAgent } from "@/lib/trench/data";
 import { MIN_BUDGET_USD } from "@/lib/trench/onboard";
 
@@ -18,7 +19,10 @@ export default async function NewTrenchAgentPage() {
   // Everyone but the test wallets fills in the real money sign-up first.
   const application = owner ? await applicationStatus(db(), owner) : "none";
   const approved = application === "approved" || isTrenchTestOwner(settings, owner);
-  const externalWallet = (await cookies()).get(LOGIN_METHOD_COOKIE)?.value === "wallet";
+  // A browser wallet login needs a Privy account to own the agent's wallet; linking a trading wallet makes one.
+  // The link itself asks for the sign-up, so a test wallet without one keeps the old path.
+  const browserLogin = (await cookies()).get(LOGIN_METHOD_COOKIE)?.value === "wallet";
+  const linkWallet = Boolean(owner && application === "approved" && browserLogin && !(await linkedTradingWallet(db(), owner)));
   return (
     <div className="container page trenches-page">
       <div className="page__head">
@@ -27,8 +31,8 @@ export default async function NewTrenchAgentPage() {
           <p className="page__lead">It trades almost-bonded memecoins every minute from its own wallet, through Rushr. You fund it, you can pause it, and you withdraw whenever it holds nothing.</p>
         </div>
       </div>
-      {settings && mayCreateTrenchAgent(settings, owner) && owner && !approved ? (
-        <TrenchApply application={application} externalWallet={externalWallet} />
+      {settings && mayCreateTrenchAgent(settings, owner) && owner && (!approved || linkWallet) ? (
+        <TrenchApply application={application} linkWallet={linkWallet} />
       ) : settings && mayCreateTrenchAgent(settings, owner) ? (
         <TrenchCreate maxBudgetUsd={Number(settings.max_agent_budget_usd)} minBudgetUsd={MIN_BUDGET_USD} />
       ) : (

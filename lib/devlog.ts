@@ -38,6 +38,14 @@ const commit = (hash: string) => ({
 
 export const DEVLOG: DevlogEntry[] = [
   {
+    id: "2026-12-29-browser-wallet-real-money",
+    date: "2026-12-29",
+    area: "Real money",
+    title: "Real money works with MetaMask and Rabby logins",
+    body: "Real money used to need an email or Google login, because a browser wallet cannot let an agent trade every hour. Now you keep the wallet you log in with: sign once more with it, for free, and you get a separate trading wallet that belongs to your account. You allow Zolva's limited signer on that wallet, fund it and launch. Your account and paper agents stay as they are. Zolva links the two wallets only after Privy confirms the same person holds both, and the database refuses a real money agent on a wallet linked to someone else. The trading wallet is in Settings, where you can export its private key. The limits did not change.",
+    sources: [{ label: "Studio", href: "https://zolvaagent.app/studio?mode=live" }, { label: "Terms", href: "https://zolvaagent.app/terms" }],
+  },
+  {
     id: "2026-12-27-telegram-agent-alerts",
     date: "2026-12-27",
     area: "Agents",
