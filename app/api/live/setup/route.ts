@@ -4,6 +4,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { BLOCKED_MESSAGE, countryFromHeaders, isBlockedCountry, isLiveBlockedCountry, LIVE_BLOCKED_MESSAGE } from "@/lib/auth/geo";
 import { getSessionAddress, LOGIN_METHOD_COOKIE } from "@/lib/auth/session";
 import { env } from "@/lib/env";
+import { recordFunnelEvent } from "@/lib/funnel-server";
 import { adminChats, ApplicationError, applicationMessage, parseApplication, submitApplication } from "@/lib/live/applications";
 import { confirmLiveWallet, liveStatus, LiveOnboardError, prepareLiveWallet } from "@/lib/live/onboard";
 import { createChainClient } from "@/lib/prices/onchain";
@@ -48,11 +49,17 @@ export async function POST(request: NextRequest) {
       if (!parsed.ok) return NextResponse.json({ error: parsed.error }, { status: 400 });
       await submitApplication(db(), owner, parsed.value, country);
       await notifyOwner(applicationMessage(owner.toLowerCase(), parsed.value, country));
+      await recordFunnelEvent(db(), request, "real_money_step", owner, `apply ${parsed.value.venue}`);
       return NextResponse.json({ ok: true, application: "approved" });
     }
-    if (body?.step === "prepare") return NextResponse.json(await prepareLiveWallet(db(), owner));
+    if (body?.step === "prepare") {
+      const prepared = await prepareLiveWallet(db(), owner);
+      await recordFunnelEvent(db(), request, "real_money_step", owner, "prepare");
+      return NextResponse.json(prepared);
+    }
     if (body?.step === "confirm") {
       await confirmLiveWallet(db(), owner, body.policyId);
+      await recordFunnelEvent(db(), request, "real_money_step", owner, "confirm");
       return NextResponse.json({ ok: true });
     }
     return NextResponse.json({ error: "Unknown request." }, { status: 400 });

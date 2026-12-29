@@ -1,8 +1,10 @@
 "use client";
 
 import { useRouter } from "next/navigation";
+import { useEffect } from "react";
 
 import { useAuth } from "@/components/ui/Providers";
+import { track } from "@/lib/funnel";
 
 /**
  * Real money needs the wallet Zolva makes at an email or Google login: a browser wallet cannot let
@@ -11,6 +13,9 @@ import { useAuth } from "@/components/ui/Providers";
 export function RealMoneyLogin() {
   const { address, openLogin } = useAuth();
   const router = useRouter();
+  // Funnel: who is asked to log in again, a browser wallet login or a logged-out visitor.
+  const blocked = Boolean(address);
+  useEffect(() => track("real_money_view", blocked ? "wallet_block" : "login_prompt"), [blocked]);
   return (
     <>
       <p>

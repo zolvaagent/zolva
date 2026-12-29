@@ -24,6 +24,7 @@
     "live:setup": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/live-signer-setup.mts",
     "live:test": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/live-swap-test.mts",
     "live:agent": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/live-agent-create.mts",
+    "funnel:real-money": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/real-money-funnel.mts",
     "live:applications": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/live-applications.mts list",
     "live:approve": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/live-applications.mts approve",
     "live:reject": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/live-applications.mts reject",

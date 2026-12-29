@@ -12,6 +12,11 @@
  *   first_agent_cta  a button that starts an agent was used (detail: where): the dashboard, Swap, and on
  *                    Zolva Terminal "terminal_make <market>" (Make this an agent) or "terminal_copy <market>"
  *                    (Copy to Studio under an agent)
+ *   real_money_view  (2026-12-29) a real money step was shown: "form <venue>" (the sign-up form),
+ *                    "wallet_block" (a browser wallet login asked to log in with email or Google),
+ *                    "login_prompt" (logged out, asked to log in with email or Google)
+ *   real_money_step  (2026-12-29, server only) /api/live/setup did a step: "apply <venue>", "prepare",
+ *                    "confirm". launch_ok "live" is the last step.
  *
  * login_ok and launch_ok are recorded on the server (lib/funnel-server.ts) by the routes that do
  * the work, because ad and tracker blockers stop some browsers from sending any event: on
@@ -19,11 +24,11 @@
  * with track() to /api/events. The visitor id is also kept in a cookie so the server events carry
  * the same id as the browser ones.
  */
-export const FUNNEL_EVENTS = ["studio_view", "preset_pick", "launch_click", "login_ok", "login_dismiss", "launch_ok", "first_agent_cta"] as const;
+export const FUNNEL_EVENTS = ["studio_view", "preset_pick", "launch_click", "login_ok", "login_dismiss", "launch_ok", "first_agent_cta", "real_money_view", "real_money_step"] as const;
 export type FunnelEvent = (typeof FUNNEL_EVENTS)[number];
 
 /** Events the browser may send to /api/events; the rest come from the server only. */
-export const BROWSER_EVENTS: readonly FunnelEvent[] = ["studio_view", "preset_pick", "launch_click", "login_dismiss", "first_agent_cta"];
+export const BROWSER_EVENTS: readonly FunnelEvent[] = ["studio_view", "preset_pick", "launch_click", "login_dismiss", "first_agent_cta", "real_money_view"];
 
 export const VISITOR_KEY = "zolva_visitor";
 export const VISITOR_PATTERN = /^[0-9a-f]{32}$/;

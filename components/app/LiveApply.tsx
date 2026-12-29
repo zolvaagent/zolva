@@ -1,7 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useState } from "react";
+
+import { track } from "@/lib/funnel";
 
 type Venue = "spot" | "perps" | "trench" | "any";
 
@@ -20,6 +22,11 @@ export function LiveApply({ application, defaultVenue = "spot", onApplied }: { a
   const [form, setForm] = useState({ venue: defaultVenue, capitalUsd: "100", contact: "", notUsPerson: false, riskAccepted: false, termsAccepted: false });
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  // Funnel: the form was shown (once per mount). Not for a blocked wallet, which sees no form.
+  useEffect(() => {
+    if (application !== "rejected") track("real_money_view", `form ${defaultVenue}`);
+  }, [application, defaultVenue]);
 
   if (application === "rejected") {
     return <p className="live-apply__status">Real money is blocked for this wallet. Contact us on X (@zolva_agent) if you think that is wrong. Paper trading stays open.</p>;
@@ -69,9 +76,10 @@ export function LiveApply({ application, defaultVenue = "spot", onApplied }: { a
       </label>
       <label className="live-apply__field">
         <span>
-          X or Telegram handle <span className="muted">(optional, so we can reach you)</span>
+          X or Telegram handle <span className="muted">(optional)</span>
         </span>
-        <input className="input" maxLength={100} value={form.contact} onChange={(event) => set("contact", event.target.value)} />
+        <input className="input" maxLength={100} placeholder="@yourname" value={form.contact} onChange={(event) => set("contact", event.target.value)} />
+        <span className="muted">If a setup step gets stuck, this is the only way we can reach you and help.</span>
       </label>
       <label className="check">
         <input type="checkbox" checked={form.notUsPerson} onChange={(event) => set("notUsPerson", event.target.checked)} />
