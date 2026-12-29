@@ -35,14 +35,28 @@ const MAX_ACTIVE = 5;
  * week and have not beaten holding (2026-11-19), so the warning starts at one trade a day.
  */
 const BUSY_TRADES_PER_WEEK = 7;
-/** The picker shows stocks first, then crypto; one agent may hold both. */
-const TOKEN_GROUPS = [
+/** The market picker's tabs. One agent may hold stocks and crypto together; perps never mix with them. */
+const MARKET_TABS = [
   ["stock", "Stocks"],
   ["crypto", "Crypto"],
+  ["perps", "Perps"],
 ] as const;
+type MarketTab = (typeof MARKET_TABS)[number][0];
 
 type Strategy = StudioStrategy;
 type Venue = "spot" | "perps";
+
+/** Every strategy the Studio builds, under "More strategies". */
+const STRATEGY_CHOICES: { value: Strategy; title: string; text: string }[] = [
+  { value: "momentum", title: "Momentum", text: "Buys after a rise of more than 3% in a day, sells when the trend breaks." },
+  { value: "mean_reversion", title: "Mean reversion", text: "Buys unusual dips and sells the rebound once the price is back to normal." },
+  { value: "dca", title: "DCA", text: "Buys the same amount on a schedule. Never sells." },
+  { value: "dip_hunter", title: "Dip hunter", text: "Watches up to 8 markets and buys only the deepest dip, one at a time. Paper only." },
+  { value: "spike_fade", title: "Spike fade", text: "Shorts the strongest spike among up to 8 perps, one at a time. Paper only." },
+  { value: "custom", title: "Custom", text: "Write your own buy and sell rules, or describe them in words." },
+];
+
+const sameMarkets = (a: string[], b: string[]) => a.length === b.length && a.every((symbol) => b.includes(symbol));
 
 const BLANK_RULES: Rules = {
   entry: { join: "all", conditions: [{ left: { kind: "price" }, op: "crossesAbove", right: { kind: "sma", hours: 24 } }] },
@@ -105,6 +119,8 @@ type StudioDraft = {
   /** Position sizing; missing on older drafts. */
   sizing?: VolTargetSizing | null;
   leverage?: number;
+  /** The starting point the agent came from; missing on older drafts. */
+  startId?: string | null;
 };
 
 function saveDraft(draft: Omit<StudioDraft, "savedAt">): void {
@@ -185,11 +201,15 @@ export function Studio({
   // A template only keeps markets that still trade here.
   const templateSymbols = template?.symbols.filter((symbol) => market.tokens.some((token) => token.symbol === symbol)) ?? [];
   const [strategy, setStrategy] = useState<Strategy>(template?.strategy ?? opening?.strategy ?? startStrategy);
+  // The starting point picked in question 1, or null for a strategy from "More strategies".
+  const [startId, setStartId] = useState<string | null>(opening?.id ?? null);
+  const [moreOpen, setMoreOpen] = useState(!opening);
+  const [advancedOpen, setAdvancedOpen] = useState(false);
   const [rules, setRules] = useState<Rules>(clone(template?.rules ?? RULE_TEMPLATES.momentum));
   // DCA: how many equal buys and how often (lib/engine/engine.ts dcaHour).
   // A DCA starting point opens on the plan its backtest used (PRESET_DCA), so the numbers match.
   const startDca = template?.dca ?? (opening?.strategy === "dca" ? PRESET_DCA : null);
-  const [dcaBuys, setDcaBuys] = useState<number>(startDca?.buys ?? DCA_BUYS[0]);
+  const [pickedBuys, setDcaBuys] = useState<number>(startDca?.buys ?? DCA_BUYS[0]);
   const [dcaEveryHours, setDcaEveryHours] = useState<number>(startDca?.everyHours ?? DCA_CADENCES[1].everyHours);
   // A copied plan outside the quick choices gets its own tab, so it stays selectable.
   const buyChoices = template?.dca && !(DCA_BUYS as readonly number[]).includes(template.dca.buys) ? [...DCA_BUYS, template.dca.buys].sort((a, b) => a - b) : DCA_BUYS;
@@ -202,7 +222,6 @@ export function Studio({
   // Spot: stock and crypto tokens on the DEX. Perps: Lighter perps, paper only, the venue for shorts.
   const [venue, setVenue] = useState<Venue>(template?.venue ?? "spot");
   const perps = venue === "perps";
-  const venueTokens = market.tokens.filter((token) => (token.venue === "lighter") === perps);
   const maxMarkets = maxMarketsFor(strategy);
   const [capital, setCapital] = useState(10_000);
   // Real money: the mode, the wallet status from LiveSetup and the USDG the agent starts with.
@@ -215,16 +234,25 @@ export function Studio({
   const staleSession = fundingOn && mode === "live" && !!address && (sessionChanged || (!!fundingOwner && fundingOwner !== address) || studioSessionChanged(fundingRevision));
   const liveStatus = walletView?.address === address && !staleSession ? walletView.status : null;
   const [liveCapital, setLiveCapital] = useState(50);
+  // The starting amount follows a smaller balance until the user types their own.
+  const [liveCapitalTouched, setLiveCapitalTouched] = useState(false);
   const live = mode === "live";
-  const liveCap = liveStatus ? Math.max(10, Math.min(liveStatus.maxCapitalUsd, Math.floor(liveStatus.usdg))) : 100;
+  // Until the wallet holds the $10 minimum the cap is the per agent limit, so the amount can be chosen before funding.
+  const liveCap = !liveStatus ? 100 : liveStatus.usdg >= 10 ? Math.max(10, Math.min(liveStatus.maxCapitalUsd, Math.floor(liveStatus.usdg))) : liveStatus.maxCapitalUsd;
   const agentCapital = live ? Math.min(liveCapital, liveCap) : capital;
+  // Real money starts small ($50), and 52 buys of it across three markets would be under the $1 a buy needs. Until
+  // the user picks a number (or copied a plan), take the most buys of the quick choices that still fit.
+  const [buysTouched, setBuysTouched] = useState(Boolean(template?.dca));
+  const fittingBuys = [...DCA_BUYS].reverse().find((buys) => buys <= pickedBuys && agentCapital / buys / Math.max(1, symbols.length) >= 1);
+  const dcaBuys = live && !buysTouched ? (fittingBuys ?? DCA_BUYS[0]) : pickedBuys;
+  const buyTooSmall = dca && agentCapital / dcaBuys / Math.max(1, symbols.length) < 1;
   const [maxPositionPct, setMaxPositionPct] = useState(template?.maxPositionPct ?? PRESET_MAX_POSITION_PCT);
   const [stopLossPct, setStopLossPct] = useState(template?.stopLossPct ?? PRESET_STOP_LOSS_PCT);
   // Custom rules only: volatility sizing (paper) and leverage (perps, paper). Off by default.
   const [sizing, setSizing] = useState<VolTargetSizing | null>(template?.sizing ?? null);
   const [leverage, setLeverage] = useState(template?.leverage ?? 1);
   const agentName = nameTouched ? name : suggestedName(strategy, symbols);
-  // From the dashboard banner: start at the trading mode, not at the presets above it.
+  // From the dashboard banner: start at the money question, not at the strategies above it.
   useEffect(() => {
     if (initialLive) document.getElementById("mode-label")?.scrollIntoView({ block: "start" });
   }, [initialLive]);
@@ -232,13 +260,16 @@ export function Studio({
   useEffect(() => track("studio_view", template ? "template" : undefined), [template]);
   const applyPreset = (preset: ScoredPreset) => {
     track("preset_pick", preset.id);
+    setStartId(preset.id);
     setVenue("spot");
+    setRules((current) => withoutPerpsRules(current));
     setStrategy(preset.strategy);
     setSymbols([...preset.symbols]);
     setMaxPositionPct(PRESET_MAX_POSITION_PCT);
     setStopLossPct(PRESET_STOP_LOSS_PCT);
     if (preset.strategy === "dca") {
       setDcaBuys(PRESET_DCA.buys);
+      setBuysTouched(false);
       setDcaEveryHours(PRESET_DCA.everyHours);
     }
   };
@@ -307,8 +338,14 @@ export function Studio({
 
   const toggleSymbol = (symbol: string) => setSymbols((list) => (list.includes(symbol) ? list.filter((item) => item !== symbol) : list.length >= maxMarkets ? list : [...list, symbol]));
 
-  /** A new strategy keeps the picked markets that fit its limit; paper-only strategies switch real money off. */
+  /**
+   * A new strategy keeps the picked markets that fit its limit; paper-only strategies switch real money
+   * off. Spike fade only shorts perps and DCA only buys spot tokens, so those two bring their markets along.
+   */
   const chooseStrategy = (next: Strategy) => {
+    setStartId(null);
+    if (strategyNeedsPerps(next)) chooseVenue("perps");
+    if (next === "dca") chooseVenue("spot");
     setStrategy(next);
     setSymbols((list) => list.slice(0, maxMarketsFor(next)));
     if (PAPER_ONLY_STRATEGIES.includes(next)) setMode("paper");
@@ -317,10 +354,10 @@ export function Studio({
   };
 
   /** Spot and perps have different markets: switching starts the pick over (perps also means paper only). */
-  const chooseVenue = (next: Venue) => {
+  const chooseVenue = (next: Venue, symbol?: string) => {
     if (next === venue) return;
     setVenue(next);
-    const first = market.tokens.find((token) => (token.venue === "lighter") === (next === "perps") && token.symbol === (next === "perps" ? "BTC-PERP" : "NVDA"));
+    const first = symbol ? { symbol } : market.tokens.find((token) => (token.venue === "lighter") === (next === "perps") && token.symbol === (next === "perps" ? "BTC-PERP" : "NVDA"));
     setSymbols(first ? [first.symbol] : []);
     if (next === "perps") setMode("paper");
     // Spot is long only: short rules and the funding filter are dropped (the buy and sell rules stay).
@@ -356,10 +393,16 @@ export function Studio({
     setAiLimitTouched(draft.aiLimitTouched);
     setCustomMode(draft.customMode);
     setGenerated(draft.generated);
-    if (draft.dcaBuys) setDcaBuys(draft.dcaBuys);
+    if (draft.dcaBuys) {
+      setDcaBuys(draft.dcaBuys);
+      setBuysTouched(true);
+    }
+    setLiveCapitalTouched(true);
     if (draft.dcaEveryHours) setDcaEveryHours(draft.dcaEveryHours);
     setSizing(draft.sizing ?? null);
     setLeverage(draft.leverage ?? 1);
+    setStartId(draft.startId ?? null);
+    setMoreOpen(!draft.startId);
     setDraftVersion((version) => version + 1);
     resumeLaunch.current = true;
   }, [market]);
@@ -375,11 +418,23 @@ export function Studio({
     ? staleLaunch || !liveReady(liveStatus) || launchCapital < 10 || launchCapital > liveCap
     : !liveReady(liveStatus) || agentCapital < 10);
 
+  const marketsRef = useRef<HTMLDialogElement>(null);
+  const [marketTab, setMarketTab] = useState<MarketTab>("stock");
+  const openMarkets = () => {
+    // Open on the tab that holds the first picked market.
+    const first = market.tokens.find((token) => token.symbol === symbols[0]);
+    setMarketTab(perps ? "perps" : first?.assetClass === "crypto" ? "crypto" : "stock");
+    marketsRef.current?.showModal();
+  };
+  const showLiveSteps = () => document.getElementById("live-steps")?.scrollIntoView({ behavior: "smooth", block: "center" });
+
   const openLaunch = () => {
     setShowErrors(true);
-    if (!agentName.trim() || !symbols.length || tooNewPicked.length || ruleErrors.length || (!live && aiLimitError)) {
-      const target = !agentName.trim() ? "agent-name" : !symbols.length || tooNewPicked.length ? "token-grid" : ruleErrors.length ? "rule-builder" : "ai-label";
-      document.getElementById(target)?.scrollIntoView({ behavior: "smooth", block: "center" });
+    if (!symbols.length || tooNewPicked.length || ruleErrors.length || (!live && aiLimitError)) {
+      const target = !symbols.length || tooNewPicked.length ? "markets-step" : ruleErrors.length ? "rule-builder" : "ai-label";
+      if (target === "ai-label") setAdvancedOpen(true);
+      // After the render that opens Advanced settings, so there is something to scroll to.
+      requestAnimationFrame(() => document.getElementById(target)?.scrollIntoView({ behavior: "smooth", block: "center" }));
       return;
     }
     const show = () => {
@@ -388,15 +443,17 @@ export function Studio({
     };
     track("launch_click", address ? undefined : "logged_out");
     if (address) return show();
-    saveDraft({ name, nameTouched, strategy, rules, symbols, venue, capital, mode, liveCapital, maxPositionPct, stopLossPct, aiModelId, aiLimit, aiLimitTouched, customMode, generated, dcaBuys, dcaEveryHours, sizing, leverage });
+    saveDraft({ name, nameTouched, strategy, rules, symbols, venue, capital, mode, liveCapital, maxPositionPct, stopLossPct, aiModelId, aiLimit, aiLimitTouched, customMode, generated, dcaBuys, dcaEveryHours, sizing, leverage, startId });
     openLogin(
       () => {
         clearDraft();
-        show();
+        // Real money continues with the wallet steps on the page; paper goes straight to the launch dialog.
+        if (live) showLiveSteps();
+        else show();
       },
       {
         source: "studio",
-        heading: `Save and launch ${agentName.trim()}`,
+        heading: `Save and launch ${agentName.trim() || "your agent"}`,
         // Real money needs a wallet set up after login, so the free paper line would be wrong there.
         note: live ? "Log in to set up your wallet for real money trading." : `Free paper trading with $${agentCapital.toLocaleString("en-US")} of test money. No deposit, no wallet needed.`,
         onDismiss: clearDraft,
@@ -409,15 +466,25 @@ export function Studio({
     if (!address || !resumeLaunch.current) return;
     resumeLaunch.current = false;
     clearDraft();
+    if (live) {
+      document.getElementById("live-steps")?.scrollIntoView({ block: "center" });
+      return;
+    }
+    // Runs once, after the login that a saved draft was waiting for.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setLaunch({ owner: address, revision: fundingRevision, capital: agentCapital, busy: false, error: null, terms: false, residence: false, risk: false });
     launchRef.current?.showModal();
-  }, [address, agentCapital, fundingRevision]);
+  }, [address, agentCapital, fundingRevision, live]);
 
   const submitLaunch = async () => {
     if (launchBlocked) return;
     // The cookie can change after the last render, before the tab gets a login notification.
     if (fundingOn && live && studioSessionChanged(fundingRevision)) {
       setWalletView(null);
+      return;
+    }
+    if (!agentName.trim()) {
+      setLaunch((state) => ({ ...state, error: "Give your agent a name first." }));
       return;
     }
     if (!launch.terms || !launch.residence || (live && !launch.risk)) {
@@ -463,15 +530,33 @@ export function Studio({
     router.refresh();
   };
 
-  const nameMissing = showErrors && !agentName.trim();
   const last = market.hours - 1;
+  const realMoneyBlock = perps
+    ? "Real money is not open for perps yet."
+    : PAPER_ONLY_STRATEGIES.includes(strategy)
+      ? `Real money is not open for ${STRATEGY_NAMES[strategy]} yet.`
+      : null;
+  // The starting points' long test ran this exact plan, so its years only show next to the same one.
+  const presetPlan = !dca || (dcaBuys === PRESET_DCA.buys && dcaEveryHours === PRESET_DCA.everyHours);
+  const pickedPreset = template ? null : (presets.find((preset) => preset.id === startId && preset.strategy === strategy && sameMarkets(preset.symbols, symbols)) ?? null);
+  // Real money with a logged-in account that still has steps to do: the button leads there, not to the launch dialog.
+  const needsLiveSetup = live && Boolean(address) && !liveReady(liveStatus);
+  const launchLabel = needsLiveSetup ? "Set up real money" : live ? "Launch with real money" : "Launch agent";
+  const pressLaunch = needsLiveSetup ? showLiveSteps : openLaunch;
+  // What the folded settings are set to, so nobody has to open them to know.
+  const advancedSummary = [
+    ...(dca ? [`${dcaBuys} buys, ${dcaEveryText(dcaEveryHours)}`] : [`Max ${maxPositionPct}% per token`, `Stop loss ${stopLossPct}%`]),
+    ...(agentSizing ? ["Sized by volatility"] : []),
+    ...(agentLeverage > 1 ? [`${agentLeverage}x leverage`] : []),
+    ...(!live && !dca ? [`AI co-pilot ${aiModel(aiModelId)?.label ?? "off"}`] : []),
+  ].join(" · ");
 
   return (
     <div className="container page">
       <div className="page__head">
         <div>
           <h1 className="page__title">Agent Studio</h1>
-          <p className="page__lead">Shape your agent and watch the last 30 days replay with your exact settings.</p>
+          <p className="page__lead">Answer three questions and see how your agent would have done in the last 30 days.</p>
           {template && (
             <p className="studio-template">
               <i className="ph ph-copy" aria-hidden="true" />
@@ -483,184 +568,44 @@ export function Studio({
 
       <div className="studio">
         <form className="card" noValidate onSubmit={(event) => event.preventDefault()}>
-          {!template && presets.length > 0 && (
-            <div className="form-section" role="radiogroup" aria-labelledby="preset-label">
-              <div className="form-section__label" id="preset-label">
-                Start from <span className="form-section__hint">Last 30 days with each one&apos;s settings, then change anything</span>
+          <section className="form-section" role="radiogroup" aria-labelledby="strategy-label">
+            <h2 className="studio-step" id="strategy-label">
+              <span className="studio-step__number">1</span>What should it do?
+            </h2>
+            {!template &&
+              presets.map((preset) => (
+                <label key={preset.id} className="choice choice--row">
+                  <input type="radio" name="strategy" value={preset.id} checked={pickedPreset?.id === preset.id} onChange={() => applyPreset(preset)} />
+                  <span className="choice__body">
+                    <span className="choice__title">{preset.title}</span>
+                    <span className="choice__text">{preset.text}</span>
+                  </span>
+                  <span className="choice__result">
+                    <strong className={preset.returnPct > 0.05 ? "gain" : preset.returnPct < -0.05 ? "loss" : ""}>{percent(preset.returnPct)}</strong>
+                    <span>30 days</span>
+                  </span>
+                </label>
+              ))}
+            <details className="fold" open={moreOpen} onToggle={(event) => setMoreOpen(event.currentTarget.open)}>
+              <summary>
+                <span>{template || !presets.length ? "Strategies" : "More strategies"}</span>
+                {!pickedPreset && <span className="fold__value">{STRATEGY_NAMES[strategy]}</span>}
+                <i className="ph ph-caret-down" aria-hidden="true" />
+              </summary>
+              <div className="fold__body">
+                {STRATEGY_CHOICES.map((choice) => (
+                  <label key={choice.value} className="choice choice--row">
+                    <input type="radio" name="strategy" value={choice.value} checked={!pickedPreset && strategy === choice.value} onChange={() => chooseStrategy(choice.value)} />
+                    <span className="choice__body">
+                      <span className="choice__title">{choice.title}</span>
+                      <span className="choice__text">{choice.text}</span>
+                      {STRATEGY_YEARS_LINE[choice.value] && <span className="choice__years">{STRATEGY_YEARS_LINE[choice.value]}</span>}
+                    </span>
+                  </label>
+                ))}
               </div>
-              <div className="choice-grid" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(150px, 1fr))" }}>
-                {presets.map((preset) => {
-                  const picked = strategy === preset.strategy && symbols.length === preset.symbols.length && preset.symbols.every((symbol) => symbols.includes(symbol));
-                  return (
-                    <label key={preset.id} className="choice">
-                      <input type="radio" name="preset" value={preset.id} checked={picked} onChange={() => applyPreset(preset)} />
-                      <span className="choice__title">{preset.title}</span>
-                      <span className="choice__text">{preset.text}</span>
-                      <span className="preset__result">
-                        <strong className={preset.returnPct > 0.05 ? "gain" : preset.returnPct < -0.05 ? "loss" : ""}>{percent(preset.returnPct)}</strong>
-                        <span className="muted">holding {percent(preset.holdPct)}</span>
-                      </span>
-                      {PRESET_YEARS[preset.id] && <PresetYears table={PRESET_YEARS[preset.id]} />}
-                    </label>
-                  );
-                })}
-              </div>
-              <p className="note">
-                <i className="ph ph-info" />
-                {YEARS_DISCLAIMER}
-              </p>
-            </div>
-          )}
-
-          <div className="form-section">
-            <label className="form-section__label" htmlFor="agent-name">
-              Name <span className="form-section__hint">Shown on the leaderboard</span>
-            </label>
-            <input
-              className="input"
-              id="agent-name"
-              maxLength={40}
-              placeholder="Night Owl NVDA"
-              value={agentName}
-              autoComplete="off"
-              aria-invalid={nameMissing}
-              onChange={(event) => {
-                setNameTouched(true);
-                setName(event.target.value);
-              }}
-            />
-            {nameMissing && <span className="field-error">Give your agent a name first.</span>}
-          </div>
-
-          <div className="form-section" role="radiogroup" aria-labelledby="mode-label">
-            <div className="form-section__label" id="mode-label">
-              Trading mode
-            </div>
-            <div className="choice-grid">
-              <label className="choice">
-                <input type="radio" name="mode" value="paper" checked={!live} onChange={() => setMode("paper")} />
-                <span className="choice__glyph" aria-hidden="true">
-                  <i className="ph ph-flask" />
-                </span>
-                <span className="choice__title">Paper trading</span>
-                <span className="choice__text">Virtual money at real Robinhood Chain prices. Free, nothing to deposit.</span>
-              </label>
-              <label className="choice" aria-disabled={perps || PAPER_ONLY_STRATEGIES.includes(strategy)}>
-                <input type="radio" name="mode" value="live" checked={live} disabled={perps || PAPER_ONLY_STRATEGIES.includes(strategy)} onChange={() => setMode("live")} />
-                <span className="choice__glyph" aria-hidden="true">
-                  <i className="ph ph-wallet" />
-                </span>
-                <span className="choice__title">
-                  Real money
-                  {/* The per agent cap from live settings; 100 until LiveSetup has loaded them. */}
-                  <span className="pill pill--accent">Up to ${Math.round(liveStatus?.maxCapitalUsd ?? 100)}</span>
-                </span>
-                <span className="choice__text">
-                  {perps
-                    ? "Not for perps yet: perps agents trade paper money."
-                    : PAPER_ONLY_STRATEGIES.includes(strategy)
-                      ? "Not for Dip hunter or Spike fade yet: they trade paper money."
-                      : "Your agent trades USDG from your own wallet on Uniswap, within limits, and you can stop it any time."}
-                </span>
-              </label>
-            </div>
-            {live && (staleSession
-              ? <p role="status">Your session changed. Reload Studio to check your wallet.</p>
-              : <LiveSetup key={address} fundingOwner={fundingOwner} fundingRevision={fundingRevision} targetUsd={liveCapital} onStatus={setLiveStatus} />)}
-          </div>
-
-          <div className="form-section" role="radiogroup" aria-labelledby="venue-label">
-            <div className="form-section__label" id="venue-label">
-              Markets to trade
-            </div>
-            <div className="choice-grid">
-              <label className="choice">
-                <input type="radio" name="venue" value="spot" checked={!perps} onChange={() => chooseVenue("spot")} />
-                <span className="choice__glyph" aria-hidden="true">
-                  <i className="ph ph-chart-line-up" />
-                </span>
-                <span className="choice__title">Spot</span>
-                <span className="choice__text">Stock tokens and crypto on Robinhood Chain&apos;s DEX. Long only.</span>
-              </label>
-              <label className="choice">
-                <input type="radio" name="venue" value="perps" checked={perps} onChange={() => chooseVenue("perps")} />
-                <span className="choice__glyph" aria-hidden="true">
-                  <i className="ph ph-arrows-down-up" />
-                </span>
-                <span className="choice__title">
-                  Perps <span className="pill">Paper</span>
-                </span>
-                <span className="choice__text">Lighter perps on Robinhood Chain with real hourly funding. Long, or short with Spike fade.</span>
-              </label>
-            </div>
-          </div>
-
-          <div className="form-section" role="radiogroup" aria-labelledby="strategy-label">
-            <div className="form-section__label" id="strategy-label">
-              Strategy
-            </div>
-            <div className="choice-grid" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(160px, 1fr))" }}>
-              <StrategyChoice value="momentum" current={strategy} onChange={chooseStrategy} icon="momentum" title="Momentum" text="Buys after a rise of more than 3% in a day, sells when the trend breaks." />
-              <StrategyChoice value="mean_reversion" current={strategy} onChange={chooseStrategy} icon="mean-reversion" title="Mean reversion" text="Buys unusual dips and sells the rebound once the price is back to normal." />
-              <StrategyChoice value="custom" current={strategy} onChange={chooseStrategy} icon="backtest" title="Custom" text="Write your own buy and sell rules from price lines, z scores and RSI." />
-              <StrategyChoice value="dip_hunter" current={strategy} onChange={chooseStrategy} glyph="ph-arrow-down-right" title="Dip hunter" text="Watches up to 8 markets and buys only the deepest dip, one at a time. Paper only." />
-              <StrategyChoice
-                value="spike_fade"
-                current={strategy}
-                onChange={chooseStrategy}
-                glyph="ph-arrow-up-right"
-                title="Spike fade"
-                text={perps ? "Shorts the strongest spike among up to 8 perps, one at a time. Paper only." : "Shorts the strongest spike. Perps only: switch Markets to trade to Perps."}
-                disabled={!perps}
-              />
-              <StrategyChoice
-                value="dca"
-                current={strategy}
-                onChange={chooseStrategy}
-                glyph="ph-calendar-check"
-                title="DCA"
-                text={perps ? "Buys spot tokens on a schedule. Switch Markets to trade to Spot." : "Spreads your entry over time: the same amount on a schedule. Never sells."}
-                disabled={perps}
-              />
-            </div>
-          </div>
-
-          {dca && (
-            <div className="form-section">
-              <div className="form-section__label" id="dca-label">
-                Schedule <span className="form-section__hint">Your capital split into equal buys</span>
-              </div>
-              <div className="dca-schedule">
-                <div className="tabs" role="radiogroup" aria-label="Number of buys">
-                  {buyChoices.map((buys) => (
-                    <button key={buys} className="tab" type="button" role="radio" aria-checked={dcaBuys === buys} onClick={() => setDcaBuys(buys)}>
-                      {buys} buys
-                    </button>
-                  ))}
-                </div>
-                <div className="tabs" role="radiogroup" aria-label="How often">
-                  {cadenceChoices.map((cadence) => (
-                    <button
-                      key={cadence.everyHours}
-                      className="tab"
-                      type="button"
-                      role="radio"
-                      aria-checked={dcaEveryHours === cadence.everyHours}
-                      onClick={() => setDcaEveryHours(cadence.everyHours)}
-                    >
-                      {cadence.label}
-                    </button>
-                  ))}
-                </div>
-              </div>
-              <p className="note">
-                <i className="ph ph-info" />
-                About {usd(agentCapital / dcaBuys)} per buy, {dcaEveryText(dcaEveryHours)} for {dcaSpanText(dcaBuys * dcaEveryHours)}, split across your markets. It never sells: no exit and no stop loss.
-                Usually earns less than buying everything at once, with smaller swings.
-              </p>
-              {agentCapital / dcaBuys / Math.max(1, symbols.length) < 1 && <span className="field-error">Each buy would be under $1. Use fewer buys or markets, or more capital.</span>}
-            </div>
-          )}
+            </details>
+          </section>
 
           {strategy === "custom" && (
             <PromptWriter
@@ -682,150 +627,201 @@ export function Studio({
           )}
           {strategy === "custom" && <RuleBuilder rules={rules} onChange={setRules} errors={showErrors ? ruleErrors : []} perps={perps} />}
 
-          {!live && !dca && (
-          <AiCopilotPicker
-            value={aiModelId}
-            onChange={chooseAiModel}
-            credits={credits}
-            limit={aiLimit}
-            onLimitChange={(next) => {
-              setAiLimitTouched(true);
-              setAiLimit(next);
-            }}
-            limitError={showErrors ? aiLimitError : null}
-          />
-          )}
-
-          <div className="form-section">
-            <div className="form-section__label">
-              Markets <span className="form-section__hint">{symbols.length} of {maxMarkets} picked{perps ? ", Lighter perps" : ", stocks and crypto can mix"}</span>
-            </div>
-            <div className="token-grid" id="token-grid">
-              {(perps ? ([["perps", "Perps"]] as const) : TOKEN_GROUPS).flatMap(([group, groupLabel]) => [
-                <span key={group} className="token-grid__label">
-                  {groupLabel}
-                </span>,
-                ...venueTokens.filter((token) => perps || token.assetClass === group).map((token) => {
-                  const history = token.firstIndex === null ? 0 : market.hours - token.firstIndex;
-                  const selected = symbols.includes(token.symbol);
-                  // A picked market stays clickable so it can be removed after switching strategy.
-                  const tooNew = history < needHours && !selected;
-                  const full = symbols.length >= maxMarkets && !selected;
-                  const now = token.closes[last];
-                  const dayAgo = token.closes[Math.max(token.firstIndex ?? 0, last - 24)];
-                  const change = now && dayAgo ? (now / dayAgo - 1) * 100 : 0;
-                  return (
-                    <button
-                      key={token.address}
-                      className="token"
-                      type="button"
-                      aria-pressed={selected}
-                      disabled={tooNew || full}
-                      title={tooNew ? tooNewReason(token.symbol, history, needHours, STRATEGY_NAMES[strategy] ?? "This strategy") : full ? `You can pick up to ${maxMarkets}` : token.name}
-                      onClick={() => toggleSymbol(token.symbol)}
-                    >
-                      <span className="token__row">
-                        <span className="token__symbol">
-                          <TickerAvatar symbol={token.symbol} size={20} />
-                          {token.symbol}
-                        </span>
-                        <span className={tooNew ? "" : change > 0.05 ? "gain" : change < -0.05 ? "loss" : ""}>{tooNew ? "New" : percent(change)}</span>
-                      </span>
-                      <span className="token__name">{tooNew ? `New: ${hoursText(history)} of prices` : token.name}</span>
-                    </button>
-                  );
-                }),
-              ])}
+          <section className="form-section" id="markets-step" aria-labelledby="markets-label">
+            <h2 className="studio-step" id="markets-label">
+              <span className="studio-step__number">2</span>Which markets?
+            </h2>
+            <div className="market-picks">
+              {symbols.map((symbol) => (
+                <span key={symbol} className="market-pick">
+                  <TickerAvatar symbol={symbol} size={20} />
+                  {symbol}
+                </span>
+              ))}
+              <button className="button button--ghost button--small" type="button" onClick={openMarkets}>
+                {symbols.length ? "Change markets" : "Pick markets"}
+              </button>
             </div>
             {showErrors && !symbols.length && <span className="field-error">Pick at least one stock or coin.</span>}
             {tooNewError && <span className="field-error">{tooNewError}</span>}
-          </div>
+          </section>
 
-          {live ? (
-          <div className="form-section">
-            <label className="form-section__label" htmlFor="live-capital">
-              Real capital <span className="form-section__hint">USDG from your wallet, $10 to ${liveCap}</span>
-            </label>
-            <input
-              className="input mono"
-              id="live-capital"
-              type="number"
-              min={10}
-              max={liveCap}
-              step={1}
-              value={liveCapital}
-              onChange={(event) => {
-                const value = Number(event.target.value);
-                if (Number.isFinite(value)) setLiveCapital(Math.max(0, value));
-              }}
-            />
-            {showErrors && (liveCapital < 10 || liveCapital > liveCap) && <span className="field-error">Pick between $10 and ${liveCap}.</span>}
-          </div>
-          ) : (
-          <div className="form-section">
-            <label className="form-section__label" htmlFor="capital">
-              Virtual capital <span className="form-section__hint">Play money, in USD</span>
-            </label>
-            <input
-              className="input mono"
-              id="capital"
-              type="number"
-              min={1000}
-              max={1_000_000}
-              step={1000}
-              defaultValue={capital}
-              onChange={(event) => {
-                const value = Number(event.target.value);
-                if (Number.isFinite(value) && value >= 1000) setCapital(Math.min(value, 1_000_000));
-              }}
-            />
-          </div>
-          )}
-
-          {/* DCA has no max position and no stop loss: it only buys on its schedule. */}
-          {!dca && (
-          <>
-          <div className="form-section">
-            <label className="form-section__label" htmlFor="max-position">
-              Max per token <span className="form-section__hint">Share of the agent&apos;s money in one stock or coin</span>
-            </label>
-            <div className="range">
-              <input id="max-position" type="range" min={10} max={100} step={1} value={maxPositionPct} onChange={(event) => setMaxPositionPct(Number(event.target.value))} />
-              <output htmlFor="max-position">{maxPositionPct}%</output>
+          <section className="form-section" aria-labelledby="mode-label">
+            <h2 className="studio-step" id="mode-label">
+              <span className="studio-step__number">3</span>With what money?
+            </h2>
+            <div className="tabs tabs--wide" role="radiogroup" aria-labelledby="mode-label">
+              <button className="tab" type="button" role="radio" aria-checked={!live} onClick={() => setMode("paper")}>
+                Paper
+              </button>
+              <button className="tab" type="button" role="radio" aria-checked={live} disabled={realMoneyBlock !== null} onClick={() => setMode("live")}>
+                Real money
+              </button>
             </div>
-          </div>
-
-          <div className="form-section">
-            <label className="form-section__label" htmlFor="stop-loss">
-              Stop loss <span className="form-section__hint">Sell when a position falls this far</span>
-            </label>
-            <div className="range">
-              <input id="stop-loss" type="range" min={2} max={25} step={1} value={stopLossPct} onChange={(event) => setStopLossPct(Number(event.target.value))} />
-              <output htmlFor="stop-loss">{stopLossPct}%</output>
-            </div>
-            <p className="note">
-              <i className="ph ph-info" />
-              Checked once an hour, so a fast drop can go past it.
+            <p className="choice__text">
+              {realMoneyBlock ??
+                (live
+                  ? `USDG from your own wallet, up to $${Math.round(liveStatus?.maxCapitalUsd ?? 100)} per agent. You can stop it any time.`
+                  : "Virtual dollars at real prices. Free, nothing to deposit.")}
             </p>
-          </div>
+            {live ? (
+              <>
+                <label className="form-section__label" htmlFor="live-capital">
+                  Amount <span className="form-section__hint">USDG, $10 to ${liveCap}</span>
+                </label>
+                <input
+                  className="input mono"
+                  id="live-capital"
+                  type="number"
+                  min={10}
+                  max={liveCap}
+                  step={1}
+                  value={liveCapitalTouched ? liveCapital : agentCapital}
+                  onChange={(event) => {
+                    const value = Number(event.target.value);
+                    if (!Number.isFinite(value)) return;
+                    setLiveCapitalTouched(true);
+                    setLiveCapital(Math.max(0, value));
+                  }}
+                />
+                {liveCapitalTouched && (liveCapital < 10 || liveCapital > liveCap) && <span className="field-error">Pick between $10 and ${liveCap}.</span>}
+              </>
+            ) : (
+              <>
+                <label className="form-section__label" htmlFor="capital">
+                  Amount <span className="form-section__hint">Virtual dollars</span>
+                </label>
+                <input
+                  key={draftVersion}
+                  className="input mono"
+                  id="capital"
+                  type="number"
+                  min={1000}
+                  max={1_000_000}
+                  step={1000}
+                  defaultValue={capital}
+                  onChange={(event) => {
+                    const value = Number(event.target.value);
+                    if (Number.isFinite(value) && value >= 1000) setCapital(Math.min(value, 1_000_000));
+                  }}
+                />
+              </>
+            )}
+            {buyTooSmall && <span className="field-error">Each buy would be under $1. Use a bigger amount, or fewer buys in Advanced settings.</span>}
+            {live && (
+              <div id="live-steps">
+                {staleSession ? (
+                  <p role="status">Your session changed. Reload Studio to check your wallet.</p>
+                ) : (
+                  <LiveSetup key={address} fundingOwner={fundingOwner} fundingRevision={fundingRevision} targetUsd={liveCapital} onStatus={setLiveStatus} />
+                )}
+              </div>
+            )}
+          </section>
 
-          {strategy === "custom" && (
-            <PositionSizing
-              sizing={sizing}
-              onSizingChange={setSizing}
-              leverage={leverage}
-              onLeverageChange={setLeverage}
-              perps={perps}
-              live={live}
-              maxPositionPct={maxPositionPct}
-              stopLossPct={stopLossPct}
-            />
-          )}
-          </>
-          )}
+          <details className="fold fold--section" open={advancedOpen} onToggle={(event) => setAdvancedOpen(event.currentTarget.open)}>
+            <summary>
+              <span>Advanced settings</span>
+              <span className="fold__value">{advancedSummary}</span>
+              <i className="ph ph-caret-down" aria-hidden="true" />
+            </summary>
+            <div>
+              {dca ? (
+                <div className="form-section">
+                  <div className="form-section__label" id="dca-label">
+                    Schedule <span className="form-section__hint">Your money split into equal buys</span>
+                  </div>
+                  <div className="dca-schedule">
+                    <div className="tabs" role="radiogroup" aria-label="Number of buys">
+                      {buyChoices.map((buys) => (
+                        <button key={buys} className="tab" type="button" role="radio" aria-checked={dcaBuys === buys} onClick={() => {
+                            setBuysTouched(true);
+                            setDcaBuys(buys);
+                          }}>
+                          {buys} buys
+                        </button>
+                      ))}
+                    </div>
+                    <div className="tabs" role="radiogroup" aria-label="How often">
+                      {cadenceChoices.map((cadence) => (
+                        <button
+                          key={cadence.everyHours}
+                          className="tab"
+                          type="button"
+                          role="radio"
+                          aria-checked={dcaEveryHours === cadence.everyHours}
+                          onClick={() => setDcaEveryHours(cadence.everyHours)}
+                        >
+                          {cadence.label}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                  <p className="note">
+                    <i className="ph ph-info" />
+                    About {usd(agentCapital / dcaBuys)} per buy, {dcaEveryText(dcaEveryHours)} for {dcaSpanText(dcaBuys * dcaEveryHours)}, split across your markets. It never sells: no exit and no
+                    stop loss. Usually earns less than buying everything at once, with smaller swings.
+                  </p>
+                </div>
+              ) : (
+                <>
+                  <div className="form-section">
+                    <label className="form-section__label" htmlFor="max-position">
+                      Max per token <span className="form-section__hint">Share of the agent&apos;s money in one stock or coin</span>
+                    </label>
+                    <div className="range">
+                      <input id="max-position" type="range" min={10} max={100} step={1} value={maxPositionPct} onChange={(event) => setMaxPositionPct(Number(event.target.value))} />
+                      <output htmlFor="max-position">{maxPositionPct}%</output>
+                    </div>
+                  </div>
+
+                  <div className="form-section">
+                    <label className="form-section__label" htmlFor="stop-loss">
+                      Stop loss <span className="form-section__hint">Sell when a position falls this far</span>
+                    </label>
+                    <div className="range">
+                      <input id="stop-loss" type="range" min={2} max={25} step={1} value={stopLossPct} onChange={(event) => setStopLossPct(Number(event.target.value))} />
+                      <output htmlFor="stop-loss">{stopLossPct}%</output>
+                    </div>
+                    <p className="note">
+                      <i className="ph ph-info" />
+                      Checked once an hour, so a fast drop can go past it.
+                    </p>
+                  </div>
+
+                  {strategy === "custom" && (
+                    <PositionSizing
+                      sizing={sizing}
+                      onSizingChange={setSizing}
+                      leverage={leverage}
+                      onLeverageChange={setLeverage}
+                      perps={perps}
+                      live={live}
+                      maxPositionPct={maxPositionPct}
+                      stopLossPct={stopLossPct}
+                    />
+                  )}
+
+                  {!live && (
+                    <AiCopilotPicker
+                      value={aiModelId}
+                      onChange={chooseAiModel}
+                      credits={credits}
+                      limit={aiLimit}
+                      onLimitChange={(next) => {
+                        setAiLimitTouched(true);
+                        setAiLimit(next);
+                      }}
+                      limitError={showErrors ? aiLimitError : null}
+                    />
+                  )}
+                </>
+              )}
+            </div>
+          </details>
         </form>
 
-        <aside className="studio__result" aria-live="polite">
+        <aside className="studio__result" id="studio-result" aria-live="polite">
           {!symbols.length || !backtest ? (
             <div className="card">
               <div className="empty">
@@ -837,13 +833,15 @@ export function Studio({
           ) : (
             <BacktestCard
               backtest={backtest}
-              capital={capital}
+              capital={agentCapital}
               startTs={market.startTs + fromIndex * 3600}
               endTs={market.startTs + last * 3600}
               strategy={strategy}
               perps={perps}
               dcaBuys={dca ? dcaBuys : null}
-              onLaunch={openLaunch}
+              years={pickedPreset && presetPlan ? (PRESET_YEARS[pickedPreset.id] ?? null) : null}
+              launchLabel={launchLabel}
+              onLaunch={pressLaunch}
               robustness={
                 <RobustnessCheck
                   settings={{
@@ -861,7 +859,106 @@ export function Studio({
             />
           )}
         </aside>
+
+        {/* One column: the result and the launch button stay in view while the questions scroll. */}
+        <div className="studio-bar">
+          <a className="studio-bar__result" href="#studio-result">
+            {backtest ? (
+              <>
+                <strong className={backtest.result.returnPct > 0.05 ? "gain" : backtest.result.returnPct < -0.05 ? "loss" : ""}>{percent(backtest.result.returnPct)}</strong>
+                <span>30 days, holding {percent(backtest.hold.returnPct)}</span>
+              </>
+            ) : (
+              <span>No backtest yet</span>
+            )}
+          </a>
+          <button className="button button--primary" type="button" onClick={pressLaunch}>
+            {launchLabel}
+          </button>
+        </div>
       </div>
+
+      <dialog ref={marketsRef} className="modal modal--markets" aria-labelledby="markets-title">
+        <div className="modal__body">
+          <div className="market-dialog__head">
+            <h2 className="modal__title" id="markets-title">
+              Pick markets
+            </h2>
+            <span className="form-section__hint">
+              {symbols.length} of {maxMarkets} picked
+            </span>
+          </div>
+          <div className="tabs tabs--wide" role="radiogroup" aria-label="Type of market">
+            {MARKET_TABS.map(([tab, label]) => (
+              <button key={tab} className="tab" type="button" role="radio" aria-checked={marketTab === tab} onClick={() => setMarketTab(tab)}>
+                {label}
+              </button>
+            ))}
+          </div>
+          {symbols.length > 0 && (
+            <div className="market-picks">
+              {symbols.map((symbol) => (
+                <button key={symbol} className="market-pick" type="button" aria-label={"Remove " + symbol} onClick={() => toggleSymbol(symbol)}>
+                  <TickerAvatar symbol={symbol} size={20} />
+                  {symbol}
+                  <i className="ph ph-x" aria-hidden="true" />
+                </button>
+              ))}
+            </div>
+          )}
+          {(marketTab === "perps") === perps && symbols.length >= maxMarkets && <p className="choice__text">That is the most for this strategy. Remove one to pick another.</p>}
+          {(marketTab === "perps") !== perps && (
+            <p className="choice__text">
+              {perps
+                ? `Picking one here replaces your perps${strategyNeedsPerps(strategy) ? " and switches the strategy to Momentum" : ""}.`
+                : `Lighter perps with real hourly funding, paper only. Picking one replaces your current markets${dca ? " and switches the strategy to Momentum" : ""}.`}
+            </p>
+          )}
+          <div className="market-dialog__list">
+            <div className="token-grid">
+              {market.tokens
+                .filter((token) => (marketTab === "perps" ? token.venue === "lighter" : token.venue !== "lighter" && token.assetClass === marketTab))
+                .map((token) => {
+                  const sameVenue = (token.venue === "lighter") === perps;
+                  const history = token.firstIndex === null ? 0 : market.hours - token.firstIndex;
+                  const selected = symbols.includes(token.symbol);
+                  // A picked market stays clickable so it can be removed after switching strategy.
+                  const tooNew = history < needHours && !selected;
+                  // A market of the other kind starts a new pick, so the limit does not apply to it.
+                  const full = symbols.length >= maxMarkets && !selected && sameVenue;
+                  const now = token.closes[last];
+                  const dayAgo = token.closes[Math.max(token.firstIndex ?? 0, last - 24)];
+                  const change = now && dayAgo ? (now / dayAgo - 1) * 100 : 0;
+                  return (
+                    <button
+                      key={token.address}
+                      className="token"
+                      type="button"
+                      aria-pressed={selected}
+                      disabled={tooNew || full}
+                      title={tooNew ? tooNewReason(token.symbol, history, needHours, STRATEGY_NAMES[strategy] ?? "This strategy") : full ? `You can pick up to ${maxMarkets}` : token.name}
+                      onClick={() => (sameVenue ? toggleSymbol(token.symbol) : chooseVenue(perps ? "spot" : "perps", token.symbol))}
+                    >
+                      <span className="token__row">
+                        <span className="token__symbol">
+                          <TickerAvatar symbol={token.symbol} size={20} />
+                          {token.symbol}
+                        </span>
+                        <span className={tooNew ? "" : change > 0.05 ? "gain" : change < -0.05 ? "loss" : ""}>{tooNew ? "New" : percent(change)}</span>
+                      </span>
+                      <span className="token__name">{tooNew ? `New: ${hoursText(history)} of prices` : token.name}</span>
+                    </button>
+                  );
+                })}
+            </div>
+          </div>
+          <div className="modal__actions">
+            <button className="button button--primary" type="button" onClick={() => marketsRef.current?.close()}>
+              Done
+            </button>
+          </div>
+        </div>
+      </dialog>
 
       <dialog ref={launchRef} className="modal" aria-labelledby="launch-title">
         <form
@@ -874,8 +971,26 @@ export function Studio({
         >
           <img className="modal__icon" src="/img/brand/zolva-mark.png" alt="" width={56} height={56} />
           <h2 className="modal__title" id="launch-title">
-            Launch {agentName.trim()}
+            Launch your agent
           </h2>
+          <div className="stack stack--tight">
+            <label className="form-section__label" htmlFor="agent-name">
+              Name <span className="form-section__hint">Shown if you publish it</span>
+            </label>
+            <input
+              className="input"
+              id="agent-name"
+              maxLength={40}
+              placeholder="Night Owl NVDA"
+              value={agentName}
+              autoComplete="off"
+              aria-invalid={!agentName.trim()}
+              onChange={(event) => {
+                setNameTouched(true);
+                setName(event.target.value);
+              }}
+            />
+          </div>
           <p className="muted">
             {live
               ? `It trades ${usd(launchCapital)} of real USDG from your wallet on Uniswap. Its first decision comes at the top of the next hour.`
@@ -945,24 +1060,6 @@ export function Studio({
   );
 }
 
-function StrategyChoice(props: { value: Strategy; current: Strategy; onChange: (value: Strategy) => void; icon?: string; glyph?: string; title: string; text: string; disabled?: boolean }) {
-  return (
-    <label className="choice" aria-disabled={props.disabled}>
-      <input type="radio" name="strategy" value={props.value} checked={props.current === props.value} disabled={props.disabled} onChange={() => props.onChange(props.value)} />
-      {props.glyph ? (
-        <span className="choice__glyph" aria-hidden="true">
-          <i className={`ph ${props.glyph}`} />
-        </span>
-      ) : (
-        <img className="choice__icon" src={`/img/icons/${props.icon}.png`} alt="" width={44} height={44} />
-      )}
-      <span className="choice__title">{props.title}</span>
-      <span className="choice__text">{props.text}</span>
-      {STRATEGY_YEARS_LINE[props.value] && <span className="choice__years">{STRATEGY_YEARS_LINE[props.value]}</span>}
-    </label>
-  );
-}
-
 /** A starting point's years from Research (lib/studio/preset-years.ts), losing years included. */
 function PresetYears({ table }: { table: YearTable }) {
   return (
@@ -989,6 +1086,8 @@ function BacktestCard({
   strategy,
   perps,
   dcaBuys,
+  years,
+  launchLabel,
   onLaunch,
   robustness,
 }: {
@@ -1000,8 +1099,11 @@ function BacktestCard({
   perps: boolean;
   /** DCA only: the planned number of buys. */
   dcaBuys: number | null;
+  /** Research's year by year backtest of the picked starting point, or null. */
+  years: YearTable | null;
+  launchLabel: string;
   onLaunch: () => void;
-  /** The "Check robustness" block, shown above Launch. */
+  /** The "Check robustness" block, under Full results. */
   robustness: ReactNode;
 }) {
   const { result, hold, edge } = backtest;
@@ -1046,32 +1148,11 @@ function BacktestCard({
         <span>{verdict.text}</span>
       </div>
 
-      <div className="stat-grid">
-        <div className="stat">
-          <span className="stat__label">Ending value</span>
-          <span className="stat__value">{usd(result.finalEquity)}</span>
-        </div>
-        <div className="stat">
-          <span className="stat__label">Worst drop</span>
-          <span className="stat__value">{percent(-result.maxDrawdownPct)}</span>
-        </div>
-        <div className="stat">
-          <span className="stat__label">Trades</span>
-          <span className="stat__value">{result.fills.length}</span>
-        </div>
-        <div className="stat">
-          <span className="stat__label">{strategy === "spike_fade" ? "Winning closes" : "Winning sells"}</span>
-          <span className="stat__value">{result.winRatePct === null ? "None yet" : percent(result.winRatePct, { signed: false, digits: 0 })}</span>
-        </div>
-      </div>
-
-      {dcaBuys !== null && (
+      {years && (
         <p className="note">
-          <i className="ph ph-info" />
-          {dcaMade < dcaBuys
-            ? `In these 30 days it made ${dcaMade} of its ${dcaBuys} buys; the rest of the money is still cash, waiting for the next ones.`
-            : `It made all ${dcaBuys} buys in these 30 days and has held since.`}{" "}
-          &quot;Buying all at once&quot; puts everything in on the first day.
+          <i className="ph ph-clock-counter-clockwise" />
+          Longer test, {years.years[0].year} to {years.years[years.years.length - 1].year}: up in {years.years.filter((row) => row.pct > 0).length} of {years.years.length} years, worst drop{" "}
+          {years.worstDropPct}%.
         </p>
       )}
       {tradesPerWeek > BUSY_TRADES_PER_WEEK && (
@@ -1088,16 +1169,61 @@ function BacktestCard({
         </p>
       )}
 
-      {robustness}
-
-      <button className="button button--primary button--large" type="button" onClick={onLaunch}>
-        Launch agent
+      <button className="button button--primary button--large result-card__launch" type="button" onClick={onLaunch}>
+        {launchLabel}
         <i className="ph ph-rocket-launch" />
       </button>
       <p className="note">
         <i className="ph ph-info" />
         {perps ? "Real hourly Lighter prices with 0.05% cost per trade plus each hour’s real funding." : "Real hourly prices with 0.5% cost per trade."} Past results do not predict future ones.
       </p>
+
+      <details className="fold">
+        <summary>
+          <span>Full results</span>
+          <i className="ph ph-caret-down" aria-hidden="true" />
+        </summary>
+        <div className="fold__body">
+          <div className="stat-grid">
+            <div className="stat">
+              <span className="stat__label">Ending value</span>
+              <span className="stat__value">{usd(result.finalEquity)}</span>
+            </div>
+            <div className="stat">
+              <span className="stat__label">Worst drop</span>
+              <span className="stat__value">{percent(-result.maxDrawdownPct)}</span>
+            </div>
+            <div className="stat">
+              <span className="stat__label">Trades</span>
+              <span className="stat__value">{result.fills.length}</span>
+            </div>
+            <div className="stat">
+              <span className="stat__label">{strategy === "spike_fade" ? "Winning closes" : "Winning sells"}</span>
+              <span className="stat__value">{result.winRatePct === null ? "None yet" : percent(result.winRatePct, { signed: false, digits: 0 })}</span>
+            </div>
+          </div>
+
+          {dcaBuys !== null && (
+            <p className="note">
+              <i className="ph ph-info" />
+              {dcaMade < dcaBuys
+                ? `In these 30 days it made ${dcaMade} of its ${dcaBuys} buys; the rest of the money is still cash, waiting for the next ones.`
+                : `It made all ${dcaBuys} buys in these 30 days and has held since.`}{" "}
+              &quot;Buying all at once&quot; puts everything in on the first day.
+            </p>
+          )}
+          {years && (
+            <div className="stack stack--tight">
+              <PresetYears table={years} />
+              <p className="note">
+                <i className="ph ph-info" />
+                {years.note}. {YEARS_DISCLAIMER}
+              </p>
+            </div>
+          )}
+          {robustness}
+        </div>
+      </details>
     </div>
   );
 }

@@ -140,9 +140,18 @@ export function LiveSetup({ onStatus, fundingOwner, fundingRevision, targetUsd }
   );
   if (!status) return <div className="live-setup muted">Checking your wallet…</div>;
   if (!status.open) return <div className="live-setup">Real money trading is paused right now. Paper trading stays open.</div>;
+  // One step on screen at a time. A browser wallet account has one more: its trading wallet.
+  const extra = status.externalWallet || status.linked ? 1 : 0;
+  const total = 3 + extra;
+  const progress = (step: number) => (
+    <span className="live-progress">
+      Step {step} of {total}
+    </span>
+  );
   if (status.application !== "approved") {
     return (
       <div className="live-setup">
+        {status.application === "none" && progress(1)}
         <LiveApply application={status.application} onApplied={refresh} />
       </div>
     );
@@ -150,13 +159,26 @@ export function LiveSetup({ onStatus, fundingOwner, fundingRevision, targetUsd }
 
   if (status.externalWallet) {
     return (
-      <div className="live-setup">
-        <ol className="live-steps">
-          <li className="live-step">
-            <strong>Create your trading wallet</strong>
-            <TradingWalletStep onLinked={refresh} />
-          </li>
-        </ol>
+      <div className="live-setup live-now">
+        {progress(2)}
+        <strong>Create your trading wallet</strong>
+        <TradingWalletStep onLinked={refresh} />
+      </div>
+    );
+  }
+
+  if (!status.enabled) {
+    return (
+      <div className="live-setup live-now">
+        {progress(2 + extra)}
+        <strong>Allow Zolva to trade for you</strong>
+        <span className="muted">
+          Zolva can only swap between USDG and listed markets on Uniswap, paid back into your own wallet. It can never send your money anywhere else. You can remove it any time.
+        </span>
+        <button className="button button--primary" type="button" disabled={busy} onClick={() => void allow()}>
+          {busy ? "Waiting for approval…" : "Allow Zolva"}
+        </button>
+        {error && <p className="field-error">{error}</p>}
       </div>
     );
   }
@@ -164,59 +186,42 @@ export function LiveSetup({ onStatus, fundingOwner, fundingRevision, targetUsd }
   const wallet = status.tradingWallet;
   const funded = status.usdg >= 10 && status.eth >= MIN_GAS_ETH;
   return (
-    <div className="live-setup">
-      <ol className="live-steps">
-        <li className={`live-step${status.enabled ? " live-step--done" : ""}`}>
-          <strong>Allow Zolva to trade for you</strong>
-          <span className="muted">
-            Zolva can only swap between USDG and listed markets on Uniswap, paid back into your own wallet. It can never send your money anywhere else. You can remove it any time.
-          </span>
-          {!status.enabled && (
-            <button className="button button--primary" type="button" disabled={busy} onClick={() => void allow()}>
-              {busy ? "Waiting for approval…" : "Allow Zolva"}
-            </button>
-          )}
-        </li>
-        <li className={`live-step${funded ? " live-step--done" : ""}`}>
-          <strong>Fund your wallet</strong>
-          <span className="muted">
-            Send USDG and a little ETH for gas on Robinhood Chain to {status.linked ? "your trading wallet, " : ""}
-            {/* Linked: the full address, since it is new to the user and gets pasted into their own wallet. */}
-            <a className="text-link mono live-address" href={`${EXPLORER_URL}/address/${wallet}`} target="_blank" rel="noopener noreferrer">
-              {status.linked ? wallet : shortAddress(wallet)}
+    <div className="live-setup live-now">
+      {!funded && progress(total)}
+      <strong>{funded ? "Your wallet is ready" : "Fund your wallet"}</strong>
+      <span className="live-balance mono">
+        {status.usdg.toFixed(2)} USDG · {status.eth.toFixed(5)} ETH
+        <button className="text-link" type="button" onClick={() => refresh()}>
+          Refresh
+        </button>
+      </span>
+      <span className="muted">
+        {funded ? "To add more, send" : "Send at least 10"} USDG and a little ETH for gas on Robinhood Chain to {status.linked ? "your trading wallet, " : ""}
+        {/* Linked: the full address, since it is new to the user and gets pasted into their own wallet. */}
+        <a className="text-link mono live-address" href={`${EXPLORER_URL}/address/${wallet}`} target="_blank" rel="noopener noreferrer">
+          {status.linked ? wallet : shortAddress(wallet)}
+        </a>
+        {!status.linked && "."}
+      </span>
+      {!status.hasActiveLiveAgent && fundingOwner === address && fundingAddress === wallet && (
+        // Two equal cards; WalletFunding renders its own card, or nothing when Spice Flow is off, and RAVN then
+        // takes the full width. Same guards for both, so a wallet switch never leaves an old address in a link.
+        <div className="fund-options">
+          {/* Spice Flow checks for an email or Google login, so linked trading wallets use RAVN or a plain transfer. */}
+          {!status.linked && <WalletFunding owner={wallet} revision={fundingRevision} targetUsd={Math.min(status.maxCapitalUsd, Math.max(10, targetUsd))} onDelivered={updateBalances} />}
+          <FundingOption logo={<RavnLogo />} title="From BTC or SOL" note="Opens RAVN. Check the destination is your wallet. BTC can take 30+ min.">
+            <a className="button button--ghost" href={ravnFundingUrl("bitcoin", wallet)} target="_blank" rel="noopener noreferrer">
+              BTC via RAVN
             </a>
-            {!status.linked && "."}
-          </span>
-          <span className="live-balance mono">
-            {status.usdg.toFixed(2)} USDG · {status.eth.toFixed(5)} ETH
-            <button className="text-link" type="button" onClick={() => refresh()}>
-              Refresh
-            </button>
-          </span>
-          {status.enabled && !status.hasActiveLiveAgent && fundingOwner === address && fundingAddress === wallet && (
-            // Two equal cards; WalletFunding renders its own card, or nothing when Spice Flow is off, and RAVN then
-            // takes the full width. Same guards for both, so a wallet switch never leaves an old address in a link.
-            <div className="fund-options">
-              {/* Spice Flow checks for an email or Google login, so linked trading wallets use RAVN or a plain transfer. */}
-              {!status.linked && <WalletFunding owner={wallet} revision={fundingRevision} targetUsd={Math.min(status.maxCapitalUsd, Math.max(10, targetUsd))} onDelivered={updateBalances} />}
-              <FundingOption logo={<RavnLogo />} title="From BTC or SOL" note="Opens RAVN. Check the destination is your wallet. BTC can take 30+ min.">
-                <a className="button button--ghost" href={ravnFundingUrl("bitcoin", wallet)} target="_blank" rel="noopener noreferrer">
-                  BTC via RAVN
-                </a>
-                <a className="button button--ghost" href={ravnFundingUrl("solana", wallet)} target="_blank" rel="noopener noreferrer">
-                  SOL via RAVN
-                </a>
-              </FundingOption>
-            </div>
-          )}
-        </li>
-        <li className="live-step">
-          <strong>Set the capital</strong>
-          <span className="muted">
-            Up to ${status.maxCapitalUsd} per agent and ${status.dailyVolumeUsd} of trading a day. One real money agent at a time.
-          </span>
-        </li>
-      </ol>
+            <a className="button button--ghost" href={ravnFundingUrl("solana", wallet)} target="_blank" rel="noopener noreferrer">
+              SOL via RAVN
+            </a>
+          </FundingOption>
+        </div>
+      )}
+      <span className="muted">
+        Up to ${status.maxCapitalUsd} per agent and ${status.dailyVolumeUsd} of trading a day. One real money agent at a time.
+      </span>
       {status.hasActiveLiveAgent && <p className="field-error">You already run a real money agent. Pause it in your dashboard to launch another.</p>}
       {error && <p className="field-error">{error}</p>}
     </div>

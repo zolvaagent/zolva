@@ -38,12 +38,20 @@ const commit = (hash: string) => ({
 
 export const DEVLOG: DevlogEntry[] = [
   {
+    id: "2026-12-29-simpler-studio",
+    date: "2026-12-29",
+    area: "Studio",
+    title: "The Studio asks three questions",
+    body: "Building an agent now takes three questions: what it should do, which markets, and with what money. Everything else (schedule, limits, stop loss, AI co-pilot, position sizing) is folded under Advanced settings, which shows its current values without opening it. Markets are picked in their own window, with stocks, crypto and perps as tabs. Real money shows one wallet step at a time. On a phone the 30 day result and the launch button stay on screen. A real money agent that buys on a schedule now starts with fewer, larger buys, because small amounts split over 52 weeks fell under the $1 a buy needs. The trading rules and backtests did not change.",
+    sources: [{ label: "Studio", href: "https://zolvaagent.app/studio" }],
+  },
+  {
     id: "2026-12-29-browser-wallet-real-money",
     date: "2026-12-29",
     area: "Real money",
     title: "Real money works with MetaMask and Rabby logins",
     body: "Real money used to need an email or Google login, because a browser wallet cannot let an agent trade every hour. Now you keep the wallet you log in with: sign once more with it, for free, and you get a separate trading wallet that belongs to your account. You allow Zolva's limited signer on that wallet, fund it and launch. Your account and paper agents stay as they are. Zolva links the two wallets only after Privy confirms the same person holds both, and the database refuses a real money agent on a wallet linked to someone else. The trading wallet is in Settings, where you can export its private key. The limits did not change.",
-    sources: [{ label: "Studio", href: "https://zolvaagent.app/studio?mode=live" }, { label: "Terms", href: "https://zolvaagent.app/terms" }],
+    sources: [commit("6476513"), { label: "Studio", href: "https://zolvaagent.app/studio?mode=live" }, { label: "Terms", href: "https://zolvaagent.app/terms" }],
   },
   {
     id: "2026-12-27-telegram-agent-alerts",

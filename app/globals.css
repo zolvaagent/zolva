@@ -9497,52 +9497,16 @@ li.stats-ranks__row {
   margin: 0;
 }
 
-.live-steps {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-200);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  counter-reset: live-step;
-}
-
-.live-step {
-  position: relative;
-  display: flex;
-  flex-direction: column;
+/* The one step the wallet is at (LiveSetup shows them one at a time). */
+.live-now {
   align-items: flex-start;
-  gap: var(--space-50);
-  padding-left: var(--space-500);
-  counter-increment: live-step;
 }
 
-/* The step number, or a check once the step is done. */
-.live-step::before {
-  content: counter(live-step);
-  position: absolute;
-  left: 0;
-  top: 0;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 24px;
-  height: 24px;
-  border-radius: var(--radius-full);
-  background: var(--color-tint);
+.live-progress {
   color: var(--color-purple-rich);
   font-size: 12px;
+  line-height: 16px;
   font-weight: 600;
-}
-
-.live-step--done::before {
-  content: "✓";
-  background: var(--color-gain-soft);
-  color: var(--color-gain);
-}
-
-.live-step .button {
-  margin-top: var(--space-75);
 }
 
 /* A full wallet address wraps instead of widening the card. */
@@ -9616,8 +9580,7 @@ li.stats-ranks__row {
   padding-top: var(--space-50);
 }
 
-.live-step .fund-actions .button {
-  margin-top: 0;
+.live-now .fund-actions .button {
   white-space: nowrap;
 }
 
@@ -9653,22 +9616,6 @@ li.stats-ranks__row {
 
 .token-pill code {
   font-family: "Geist Mono", ui-monospace, monospace;
-}
-
-/* Studio "Start from" presets: each card's last 30 days and holding the same markets. */
-.preset__result {
-  display: flex;
-  align-items: baseline;
-  gap: var(--space-100);
-  margin-top: var(--space-75);
-  font-size: 14px;
-  line-height: 20px;
-}
-
-.preset__result strong {
-  font-size: 18px;
-  line-height: 28px;
-  font-weight: 600;
 }
 
 /* Dashboard for an account with no agents yet: one clear next step. */
@@ -15037,3 +14984,285 @@ td .leaderboard__pnl {
 
 .markets-terminal:hover { background: var(--color-tint); }
 .markets-terminal i { margin-left: auto; }
+
+/* ---------- Studio: three questions, the rest folded ---------- */
+
+.studio > * {
+  min-width: 0;
+}
+
+.studio-step {
+  display: flex;
+  align-items: center;
+  gap: var(--space-100);
+  margin: 0 0 var(--space-50);
+  font-size: 18px;
+  line-height: 24px;
+  font-weight: 500;
+  letter-spacing: -0.02em;
+}
+
+.studio-step__number {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: var(--radius-full);
+  background: var(--color-purple-8);
+  color: var(--color-purple-rich);
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0;
+}
+
+/* A choice as one compact row: what it does on the left, its last 30 days on the right. */
+.choice--row {
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-200);
+  padding: var(--space-100) var(--space-200);
+}
+
+.choice__body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-25);
+  min-width: 0;
+}
+
+.choice__result {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  align-items: flex-end;
+  color: var(--color-text-faint);
+  font-size: 12px;
+  line-height: 16px;
+  font-variant-numeric: tabular-nums;
+}
+
+.choice__result strong {
+  font-size: 16px;
+  line-height: 22px;
+  font-weight: 600;
+}
+
+/* A folded part: its title, what it is set to, and a caret. */
+.fold > summary {
+  display: flex;
+  align-items: center;
+  gap: var(--space-100);
+  min-height: 44px;
+  font-size: 15px;
+  line-height: 20px;
+  font-weight: 500;
+  list-style: none;
+  cursor: pointer;
+}
+
+.fold > summary::-webkit-details-marker {
+  display: none;
+}
+
+.fold > summary > span:first-child {
+  flex: none;
+}
+
+.fold > summary > i {
+  margin-left: auto;
+  color: var(--color-text-faint);
+  transition: transform var(--duration-micro) var(--ease-out-expo);
+}
+
+.fold[open] > summary > i {
+  transform: rotate(180deg);
+}
+
+.fold__value {
+  min-width: 0;
+  color: var(--color-text-faint);
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 400;
+}
+
+.fold__body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-100);
+  padding-top: var(--space-50);
+}
+
+.fold--section {
+  padding-top: var(--space-100);
+  border-top: 1px solid var(--color-border);
+}
+
+.fold--section .form-section:first-child {
+  padding-top: var(--space-100);
+}
+
+.result-card .fold {
+  border-top: 1px solid var(--color-border);
+  padding-top: var(--space-100);
+}
+
+.result-card .fold__body {
+  gap: var(--space-200);
+}
+
+/* The result column is half the page at most, so four stats in a row never fit. */
+.result-card .stat-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.market-picks {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-75);
+}
+
+.market-pick {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-75);
+  height: 36px;
+  padding: 0 var(--space-100);
+  border-radius: var(--radius-full);
+  background: var(--color-tint);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.market-pick .ticker-avatar {
+  font-size: 6px;
+}
+
+/* Tabs as wide as their column, tall enough to tap. */
+.tabs--wide {
+  display: flex;
+}
+
+.tabs--wide .tab {
+  flex: 1;
+  height: 40px;
+  font-size: 14px;
+}
+
+.tab[disabled] {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.modal--markets {
+  width: min(640px, calc(100% - 32px));
+}
+
+.market-dialog__head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-200);
+}
+
+/* Same height on every tab, so the dialog does not jump; the ring of a picked market needs the padding. */
+.market-dialog__list {
+  height: min(380px, 46vh);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: var(--space-50);
+  scrollbar-width: thin;
+}
+
+/* One column: the result and the launch button stick above the tab bar. */
+.studio-bar {
+  position: sticky;
+  bottom: var(--space-100);
+  z-index: 30;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-200);
+  padding: var(--space-100) var(--space-100) var(--space-100) var(--space-200);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-2xl);
+  background: var(--color-surface);
+  box-shadow: 0 8px 24px var(--color-shadow-soft);
+}
+
+.studio-bar__result {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  color: var(--color-text-faint);
+  font-size: 12px;
+  line-height: 16px;
+  text-decoration: none;
+  font-variant-numeric: tabular-nums;
+}
+
+.studio-bar__result strong {
+  color: var(--color-text);
+  font-size: 18px;
+  line-height: 22px;
+  font-weight: 600;
+}
+
+.studio-bar__result strong.gain {
+  color: var(--color-gain);
+}
+
+.studio-bar__result strong.loss {
+  color: var(--color-loss);
+}
+
+.studio__result {
+  scroll-margin-top: calc(var(--header-height) + var(--space-200));
+}
+
+@media (max-width: 899px) {
+  .studio-bar {
+    bottom: calc(68px + env(safe-area-inset-bottom));
+  }
+}
+
+@media (max-width: 1023px) {
+  .result-card__launch {
+    display: none;
+  }
+}
+
+@media (min-width: 1024px) {
+  .studio-bar {
+    display: none;
+  }
+}
+
+/* Beside or under the big number, the holding figure lines up with its own label. */
+.result-card .result-head__aside {
+  text-align: left;
+}
+
+button.market-pick {
+  border: 0;
+  color: inherit;
+  cursor: pointer;
+}
+
+.market-pick .ph-x {
+  color: var(--color-text-faint);
+  font-size: 12px;
+}
+
+@media (max-width: 559px) {
+  .modal--markets {
+    width: calc(100% - 16px);
+  }
+
+  .modal--markets .modal__body {
+    padding: var(--space-300) var(--space-200) var(--space-200);
+  }
+}
