@@ -2821,6 +2821,22 @@ main:focus {
   width: min(840px, calc(100% - 32px));
 }
 
+/* What is wrong and the button that fixes it, together. */
+.launch-problem {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-100);
+  padding: var(--space-200);
+  border-radius: var(--radius-xl);
+  background: var(--color-loss-soft);
+  font-size: 14px;
+  line-height: 20px;
+}
+
+.launch-problem > span {
+  flex: 1 1 100%;
+}
+
 .launch-side {
   display: flex;
   flex-direction: column;

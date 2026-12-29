@@ -4,8 +4,10 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 
 import { dcaPlanError, maxMarketsFor, STUDIO_STRATEGIES, strategyNeedsPerps } from "@/lib/agents/copy";
 import { liveBuyProblem } from "@/lib/live/order-size";
+import { liveTokenAddresses } from "@/lib/live/tokens";
 import { getMarket, latestCandleTime } from "@/lib/data/market";
 import { parseAiLimit, type AiLimit } from "@/lib/ai/limits";
+import type { LaunchFix } from "@/lib/agents/launch-fix";
 import { rulesFingerprint } from "@/lib/agents/fingerprint";
 import { anchorSoon } from "@/lib/data/anchor";
 import { parsePalisecAccount } from "@/lib/agents/palisec";
@@ -53,7 +55,14 @@ export type CreateAgentInput = {
 /** What a live launch needs, read by the route: the wallet the owner trades from and its USDG balance. */
 export type LiveLaunch = { usdg: number; tradingWallet: string };
 
-export class AgentInputError extends Error {}
+/** A refused launch, with the one click repair when there is one. */
+export class AgentInputError extends Error {
+  readonly fix?: LaunchFix;
+  constructor(message: string, fix?: LaunchFix) {
+    super(message);
+    this.fix = fix;
+  }
+}
 
 
 /** The agents row createAgent would insert, after every check passed. */
@@ -88,8 +97,8 @@ export async function createAgent(db: SupabaseClient, owner: string, input: Crea
   const { data, error } = await db.from("agents").insert({ ...row, rules_hash }).select("id").single();
 
   if (error) {
-    if (mode === "live" && error.message.includes("active_agent_limit")) throw new AgentInputError("You already run a real money agent. Pause it in your dashboard to launch another.");
-    if (error.message.includes("live_wallet_not_allowed")) throw new AgentInputError("Allow Zolva to trade from your wallet first.");
+    if (mode === "live" && error.message.includes("active_agent_limit")) throw new AgentInputError("You already run a real money agent. Pause it in your dashboard to launch another.", { kind: "dashboard" });
+    if (error.message.includes("live_wallet_not_allowed")) throw new AgentInputError("Allow Zolva to trade from your wallet first.", { kind: "wallet_steps" });
     if (error.message.includes("live_capital_over_cap")) throw new AgentInputError("That capital is above the real money limit.");
     if (error.message.includes("active_agent_limit")) {
       throw new AgentInputError(`You already run ${activeLimitIn(error.message)} agents, the most at once. Pause one in your dashboard to launch another.`);
@@ -173,7 +182,7 @@ export async function checkAgentInput(db: SupabaseClient, owner: string, input: 
     const { data: settings } = await db.from("live_settings").select("max_spot_capital_usd").eq("id", 1).single();
     const cap = Number(settings?.max_spot_capital_usd ?? 0);
     if (!Number.isFinite(capital) || capital < 10 || capital > cap) throw new AgentInputError(`Real money capital must be between $10 and ${cap}.`);
-    if (capital > live!.usdg) throw new AgentInputError(`Your wallet holds ${live!.usdg.toFixed(2)} USDG. Add more, or lower the capital.`);
+    if (capital > live!.usdg) throw new AgentInputError(`Your wallet holds ${live!.usdg.toFixed(2)} USDG. Add more, or lower the capital.`, live!.usdg >= 10 ? { kind: "amount", usd: Math.floor(live!.usdg) } : { kind: "wallet_steps" });
   }
   if (!Number.isInteger(maxPositionPct) || maxPositionPct < 10 || maxPositionPct > 100) throw new AgentInputError("Max per stock must be between 10% and 100%.");
   // The real money runner skips small buys, so an agent that could only make those is refused here.
@@ -199,8 +208,9 @@ export async function checkAgentInput(db: SupabaseClient, owner: string, input: 
   const lookback = rules ? Math.max(rulesLookback(rules), sizing ? sizing.hours + 1 : 0) : strategy === "dca" ? 0 : LOOKBACK_HOURS;
   // Live agents swap on Uniswap v3 pools only (what SwapRouter02 and the wallet policy allow).
   if (mode === "live") {
-    const { data: v3 } = await db.from("tokens").select("address").eq("enabled", true).eq("pool_kind", "v3").in("address", tokens);
-    if ((v3?.length ?? 0) !== tokens.length) throw new AgentInputError("One of the picked markets cannot be traded with real money yet. Pick another one.");
+    const tradable = new Set(await liveTokenAddresses(db));
+    const refused = market.tokens.filter((token) => tokens.includes(token.address) && !tradable.has(token.address)).map((token) => token.symbol);
+    if (refused.length) throw new AgentInputError(`${refused.join(", ")} can't be bought with real money yet.`, { kind: "remove_markets", symbols: refused });
   }
   const startPrices: Record<string, number> = {};
   for (const address of tokens) {

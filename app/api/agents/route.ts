@@ -31,15 +31,15 @@ export async function POST(request: NextRequest) {
       if (isLiveBlockedCountry(country)) return NextResponse.json({ error: LIVE_BLOCKED_MESSAGE }, { status: 451 });
       const status = await liveStatus(client, createChainClient(env.robinhoodRpcUrl), owner);
       if (!status.open) return NextResponse.json({ error: "Real money trading is paused right now. Paper trading stays open." }, { status: 503 });
-      if (!status.enabled) return NextResponse.json({ error: "Allow Zolva to trade from your wallet first." }, { status: 400 });
-      if (status.eth < MIN_GAS_ETH) return NextResponse.json({ error: "Add a little ETH on Robinhood Chain to your wallet for gas first." }, { status: 400 });
+      if (!status.enabled) return NextResponse.json({ error: "Allow Zolva to trade from your wallet first.", fix: { kind: "wallet_steps" } }, { status: 400 });
+      if (status.eth < MIN_GAS_ETH) return NextResponse.json({ error: "Add a little ETH on Robinhood Chain to your wallet for gas first.", fix: { kind: "wallet_steps" } }, { status: 400 });
       live = { usdg: status.usdg, tradingWallet: status.tradingWallet };
     }
     const { id } = await createAgent(client, owner, body, live);
     await recordFunnelEvent(client, request, "launch_ok", owner, live ? "live" : "paper");
     return NextResponse.json({ id }, { status: 201 });
   } catch (cause) {
-    if (cause instanceof AgentInputError) return NextResponse.json({ error: cause.message }, { status: 400 });
+    if (cause instanceof AgentInputError) return NextResponse.json({ error: cause.message, fix: cause.fix }, { status: 400 });
     console.error(cause);
     return NextResponse.json({ error: "Launching failed. Please try again." }, { status: 500 });
   }

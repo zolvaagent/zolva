@@ -19,6 +19,8 @@ import { liveDcaBuys, liveMinPositionPct, MIN_LIVE_ORDER_USD } from "@/lib/live/
 import { LEVERAGE_CHOICES, leverageText, USER_SIZING } from "@/lib/agents/position-settings";
 import { FUNDING_HOURS, indicatorMeta, MAX_CONDITIONS, OPERATORS, parseRules, RULE_TEMPLATES, rulesLookback, type Condition, type IndicatorKind, type Operator, type RuleGroup, type Rules } from "@/lib/engine/rules";
 import { presetLookback, type StrategyKey } from "@/lib/engine/strategies";
+import { launchFixLabel, parseLaunchFix, type LaunchFix } from "@/lib/agents/launch-fix";
+import { leftOutNote, splitLiveMarkets } from "@/lib/studio/live-markets";
 import { BACKTEST_HOURS, hoursNeeded, hoursText, tooNewReason } from "@/lib/studio/history";
 import { describeAgent } from "@/lib/engine/summary";
 import { RulesSummary } from "@/components/app/RulesSummary";
@@ -168,6 +170,7 @@ export function Studio({
   fundingOwner,
   fundingRevision,
   market,
+  liveTokens,
   activeCount,
   initialStrategy,
   initialStock,
@@ -178,6 +181,8 @@ export function Studio({
   fundingOwner?: string | null;
   fundingRevision?: string;
   market: Market;
+  /** Addresses of the markets a real money agent can trade. */
+  liveTokens: readonly string[];
   activeCount: number;
   initialStrategy?: string;
   initialStock?: string;
@@ -219,7 +224,7 @@ export function Studio({
       ? [...DCA_CADENCES, { everyHours: template.dca.everyHours, label: dcaEveryText(template.dca.everyHours).replace(/^every /, "Every ") }]
       : DCA_CADENCES;
   const dca = strategy === "dca";
-  const [symbols, setSymbols] = useState<string[]>(templateSymbols.length ? templateSymbols : opening ? [...opening.symbols] : [startStock]);
+  const [pickedSymbols, setPickedSymbols] = useState<string[]>(templateSymbols.length ? templateSymbols : opening ? [...opening.symbols] : [startStock]);
   // Spot: stock and crypto tokens on the DEX. Perps: Lighter perps, paper only, the venue for shorts.
   const [venue, setVenue] = useState<Venue>(template?.venue ?? "spot");
   const perps = venue === "perps";
@@ -238,6 +243,10 @@ export function Studio({
   // The starting amount follows a smaller balance until the user types their own.
   const [liveCapitalTouched, setLiveCapitalTouched] = useState(false);
   const live = mode === "live";
+  // Real money trades the picks it can buy and names the ones it leaves out; switching back to paper brings them back.
+  const liveSymbols = useMemo(() => new Set(market.tokens.filter((token) => liveTokens.includes(token.address)).map((token) => token.symbol)), [market, liveTokens]);
+  const { traded: symbols, leftOut } = useMemo(() => (live ? splitLiveMarkets(pickedSymbols, liveSymbols) : { traded: pickedSymbols, leftOut: [] }), [live, pickedSymbols, liveSymbols]);
+  const leftOutText = leftOutNote({ traded: symbols, leftOut });
   // Until the wallet holds the $10 minimum the cap is the per agent limit, so the amount can be chosen before funding.
   const liveCap = !liveStatus ? 100 : liveStatus.usdg >= 10 ? Math.max(10, Math.min(liveStatus.maxCapitalUsd, Math.floor(liveStatus.usdg))) : liveStatus.maxCapitalUsd;
   const agentCapital = live ? Math.min(liveCapital, liveCap) : capital;
@@ -252,6 +261,9 @@ export function Studio({
   const maxPositionPct = Math.max(minPositionPct, pickedPositionPct);
   // Only DCA can still fall short here: even two buys need $10 for every market.
   const tooSmallToBuy = live && dca && symbols.length > 0 && coveredBuys < LIVE_DCA_BUYS[0];
+  const marketMinUsd = LIVE_DCA_BUYS[0] * MIN_LIVE_ORDER_USD;
+  const neededUsd = marketMinUsd * symbols.length;
+  const affordableMarkets = symbols.slice(0, Math.floor(agentCapital / marketMinUsd));
   const [stopLossPct, setStopLossPct] = useState(template?.stopLossPct ?? PRESET_STOP_LOSS_PCT);
   // Custom rules only: volatility sizing (paper) and leverage (perps, paper). Off by default.
   const [sizing, setSizing] = useState<VolTargetSizing | null>(template?.sizing ?? null);
@@ -269,7 +281,7 @@ export function Studio({
     setVenue("spot");
     setRules((current) => withoutPerpsRules(current));
     setStrategy(preset.strategy);
-    setSymbols([...preset.symbols]);
+    setPickedSymbols([...preset.symbols]);
     setMaxPositionPct(PRESET_MAX_POSITION_PCT);
     setStopLossPct(PRESET_STOP_LOSS_PCT);
     if (preset.strategy === "dca") {
@@ -340,7 +352,13 @@ export function Studio({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [symbols, strategy, rules, maxPositionPct, stopLossPct, agentCapital, market, fromIndex, ruleErrors.length, perps, dca, dcaBuys, dcaEveryHours, anyTooNew, agentSizing, agentLeverage]);
 
-  const toggleSymbol = (symbol: string) => setSymbols((list) => (list.includes(symbol) ? list.filter((item) => item !== symbol) : list.length >= maxMarkets ? list : [...list, symbol]));
+  const pickLiveCapital = (usdAmount: number) => {
+    setLiveCapitalTouched(true);
+    setLiveCapital(usdAmount);
+  };
+
+  // Starts from what the agent trades now, so changing the pick in real money drops the left out markets for good.
+  const toggleSymbol = (symbol: string) => setPickedSymbols(symbols.includes(symbol) ? symbols.filter((item) => item !== symbol) : symbols.length >= maxMarkets ? symbols : [...symbols, symbol]);
 
   /**
    * A new strategy keeps the picked markets that fit its limit; paper-only strategies switch real money
@@ -351,7 +369,7 @@ export function Studio({
     if (strategyNeedsPerps(next)) chooseVenue("perps");
     if (next === "dca") chooseVenue("spot");
     setStrategy(next);
-    setSymbols((list) => list.slice(0, maxMarketsFor(next)));
+    setPickedSymbols((list) => list.slice(0, maxMarketsFor(next)));
     if (PAPER_ONLY_STRATEGIES.includes(next)) setMode("paper");
     // DCA buys on a schedule: no signals for the AI co-pilot to review.
     if (next === "dca") setAiModelId(null);
@@ -362,7 +380,7 @@ export function Studio({
     if (next === venue) return;
     setVenue(next);
     const first = symbol ? { symbol } : market.tokens.find((token) => (token.venue === "lighter") === (next === "perps") && token.symbol === (next === "perps" ? "BTC-PERP" : "NVDA"));
-    setSymbols(first ? [first.symbol] : []);
+    setPickedSymbols(first ? [first.symbol] : []);
     if (next === "perps") setMode("paper");
     // Spot is long only: short rules and the funding filter are dropped (the buy and sell rules stay).
     if (next === "spot") setRules((current) => withoutPerpsRules(current));
@@ -385,7 +403,7 @@ export function Studio({
     setNameTouched(draft.nameTouched);
     setStrategy(draft.strategy);
     setRules(draft.rules);
-    setSymbols(draft.symbols);
+    setPickedSymbols(draft.symbols);
     setVenue(draft.venue);
     setCapital(draft.capital);
     setMode(draft.mode);
@@ -412,7 +430,7 @@ export function Studio({
   /* eslint-enable react-hooks/set-state-in-effect */
 
   const launchRef = useRef<HTMLDialogElement>(null);
-  const [launch, setLaunch] = useState<{ owner?: string | null; revision?: string; capital?: number; busy: boolean; error: string | null; terms: boolean; residence: boolean; risk: boolean }>({ busy: false, error: null, terms: false, residence: false, risk: false });
+  const [launch, setLaunch] = useState<{ owner?: string | null; revision?: string; capital?: number; busy: boolean; error: string | null; fix?: LaunchFix | null; terms: boolean; residence: boolean; risk: boolean }>({ busy: false, error: null, terms: false, residence: false, risk: false });
 
   // A checkout balance update must never raise the amount being approved.
   const launchCapital = fundingOn ? launch.capital ?? agentCapital : agentCapital;
@@ -446,7 +464,7 @@ export function Studio({
     };
     track("launch_click", address ? undefined : "logged_out");
     if (address) return show();
-    saveDraft({ name, nameTouched, strategy, rules, symbols, venue, capital, mode, liveCapital, maxPositionPct, stopLossPct, aiModelId, aiLimit, aiLimitTouched, customMode, generated, dcaBuys, dcaEveryHours, sizing, leverage, startId });
+    saveDraft({ name, nameTouched, strategy, rules, symbols: pickedSymbols, venue, capital, mode, liveCapital, maxPositionPct, stopLossPct, aiModelId, aiLimit, aiLimitTouched, customMode, generated, dcaBuys, dcaEveryHours, sizing, leverage, startId });
     openLogin(
       () => {
         clearDraft();
@@ -494,7 +512,7 @@ export function Studio({
       setLaunch((state) => ({ ...state, error: live ? "Please tick all three boxes to continue." : "Please tick both boxes to continue." }));
       return;
     }
-    setLaunch((state) => ({ ...state, busy: true, error: null }));
+    setLaunch((state) => ({ ...state, busy: true, error: null, fix: null }));
     const response = await fetch("/api/agents", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -520,9 +538,9 @@ export function Studio({
         leverage: agentLeverage > 1 ? agentLeverage : undefined,
       }),
     });
-    const body = (await response.json().catch(() => ({}))) as { id?: string; error?: string };
+    const body = (await response.json().catch(() => ({}))) as { id?: string; error?: string; fix?: unknown };
     if (!response.ok || !body.id) {
-      setLaunch((state) => ({ ...state, busy: false, error: body.error ?? "Launching failed. Please try again." }));
+      setLaunch((state) => ({ ...state, busy: false, error: body.error ?? "Launching failed. Please try again.", fix: parseLaunchFix(body.fix) }));
       return;
     }
     if (live) invalidateFunding();
@@ -533,6 +551,16 @@ export function Studio({
     router.refresh();
   };
 
+  /** Applies the repair that came with a refused launch. The window stays open when the next press can launch. */
+  const applyLaunchFix = (fix: LaunchFix) => {
+    setLaunch((state) => ({ ...state, error: null, fix: null, ...(fix.kind === "amount" ? { capital: fix.usd } : {}) }));
+    if (fix.kind === "remove_markets") return setPickedSymbols(symbols.filter((symbol) => !fix.symbols.includes(symbol)));
+    if (fix.kind === "amount") return pickLiveCapital(fix.usd);
+    launchRef.current?.close();
+    if (fix.kind === "dashboard") router.push("/app");
+    else showLiveSteps();
+  };
+
   const last = market.hours - 1;
   const realMoneyBlock = perps
     ? "Real money is not open for perps yet."
@@ -541,7 +569,7 @@ export function Studio({
       : null;
   // The starting points' long test ran this exact plan, so its years only show next to the same one.
   const presetPlan = !dca || (dcaBuys === PRESET_DCA.buys && dcaEveryHours === PRESET_DCA.everyHours);
-  const pickedPreset = template ? null : (presets.find((preset) => preset.id === startId && preset.strategy === strategy && sameMarkets(preset.symbols, symbols)) ?? null);
+  const pickedPreset = template ? null : (presets.find((preset) => preset.id === startId && preset.strategy === strategy && sameMarkets(preset.symbols, pickedSymbols)) ?? null);
   // Real money with a logged-in account that still has steps to do: the button leads there, not to the launch dialog.
   const needsLiveSetup = live && Boolean(address) && !liveReady(liveStatus);
   const launchLabel = needsLiveSetup ? "Set up real money" : live ? "Launch with real money" : "Launch agent";
@@ -645,7 +673,8 @@ export function Studio({
                 {symbols.length ? "Change markets" : "Pick markets"}
               </button>
             </div>
-            {showErrors && !symbols.length && <span className="field-error">Pick at least one stock or coin.</span>}
+            {leftOutText && <span className={symbols.length ? "choice__text" : "field-error"}>{leftOutText}</span>}
+            {showErrors && !symbols.length && !leftOutText && <span className="field-error">Pick at least one stock or coin.</span>}
             {tooNewError && <span className="field-error">{tooNewError}</span>}
           </section>
 
@@ -711,9 +740,21 @@ export function Studio({
               </>
             )}
             {tooSmallToBuy && (
-              <span className="field-error">
-                ${agentCapital} is too little for {symbols.length} markets: each buy is at least ${MIN_LIVE_ORDER_USD} per market. Use ${LIVE_DCA_BUYS[0] * symbols.length * MIN_LIVE_ORDER_USD} or more, or pick fewer markets.
-              </span>
+              <div className="launch-problem" role="alert">
+                <span>
+                  ${agentCapital} is too little for {symbols.length} market{symbols.length === 1 ? "" : "s"}: it needs at least {LIVE_DCA_BUYS[0]} buys of ${MIN_LIVE_ORDER_USD} in each.
+                </span>
+                {affordableMarkets.length > 0 && (
+                  <button className="button button--ghost button--small" type="button" onClick={() => setPickedSymbols(affordableMarkets)}>
+                    Trade only {affordableMarkets.join(" and ")}
+                  </button>
+                )}
+                {neededUsd <= liveCap && (
+                  <button className="button button--ghost button--small" type="button" onClick={() => pickLiveCapital(neededUsd)}>
+                    Use ${neededUsd}
+                  </button>
+                )}
+              </div>
             )}
             {live && (
               <div id="live-steps">
@@ -931,6 +972,7 @@ export function Studio({
                   const tooNew = history < needHours && !selected;
                   // A market of the other kind starts a new pick, so the limit does not apply to it.
                   const full = symbols.length >= maxMarkets && !selected && sameVenue;
+                  const paperOnly = live && sameVenue && !liveSymbols.has(token.symbol);
                   const now = token.closes[last];
                   const dayAgo = token.closes[Math.max(token.firstIndex ?? 0, last - 24)];
                   const change = now && dayAgo ? (now / dayAgo - 1) * 100 : 0;
@@ -940,8 +982,8 @@ export function Studio({
                       className="token"
                       type="button"
                       aria-pressed={selected}
-                      disabled={tooNew || full}
-                      title={tooNew ? tooNewReason(token.symbol, history, needHours, STRATEGY_NAMES[strategy] ?? "This strategy") : full ? `You can pick up to ${maxMarkets}` : token.name}
+                      disabled={tooNew || full || paperOnly}
+                      title={paperOnly ? `${token.symbol} can't be bought with real money yet` : tooNew ? tooNewReason(token.symbol, history, needHours, STRATEGY_NAMES[strategy] ?? "This strategy") : full ? `You can pick up to ${maxMarkets}` : token.name}
                       onClick={() => (sameVenue ? toggleSymbol(token.symbol) : chooseVenue(perps ? "spot" : "perps", token.symbol))}
                     >
                       <span className="token__row">
@@ -951,7 +993,7 @@ export function Studio({
                         </span>
                         <span className={tooNew ? "" : change > 0.05 ? "gain" : change < -0.05 ? "loss" : ""}>{tooNew ? "New" : percent(change)}</span>
                       </span>
-                      <span className="token__name">{tooNew ? `New: ${hoursText(history)} of prices` : token.name}</span>
+                      <span className="token__name">{paperOnly ? "Paper only for now" : tooNew ? `New: ${hoursText(history)} of prices` : token.name}</span>
                     </button>
                   );
                 })}
@@ -1052,7 +1094,16 @@ export function Studio({
               <input type="checkbox" checked={launch.residence} onChange={(event) => setLaunch((state) => ({ ...state, residence: event.target.checked }))} />
               <span>I am not a US person and not resident in a sanctioned country.</span>
             </label>
-            {launch.error && <span className="field-error">{launch.error}</span>}
+            {launch.error && (
+              <div className="launch-problem" role="alert">
+                <span>{launch.error}</span>
+                {launch.fix && (
+                  <button className="button button--ghost button--small" type="button" onClick={() => applyLaunchFix(launch.fix!)}>
+                    {launchFixLabel(launch.fix)}
+                  </button>
+                )}
+              </div>
+            )}
             <div className="modal__actions">
               <button className="button button--ghost" type="button" onClick={() => launchRef.current?.close()}>
                 Cancel

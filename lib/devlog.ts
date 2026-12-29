@@ -38,6 +38,14 @@ const commit = (hash: string) => ({
 
 export const DEVLOG: DevlogEntry[] = [
   {
+    id: "2026-12-29-launch-problems-with-a-fix",
+    date: "2026-12-29",
+    area: "Studio",
+    title: "A refused launch now says why and fixes it",
+    body: "Real money can only buy markets on a Uniswap v3 pool, so META, SPY, TSLA and a few others are paper only for now. The Studio did not say so until the last step, and then not which market was the problem. Now it names the markets it leaves out as soon as you pick real money and marks them in the market list. When a launch is refused, the message says what is wrong, with a button that fixes it, such as removing a market or using a smaller amount.",
+    sources: [{ label: "Studio", href: "https://zolvaagent.app/studio?mode=live" }],
+  },
+  {
     id: "2026-12-29-trenches-archived",
     date: "2026-12-29",
     area: "Trenches",

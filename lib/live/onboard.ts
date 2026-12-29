@@ -1,5 +1,6 @@
 import "server-only";
 
+import { liveTokenAddresses } from "./tokens.ts";
 import { PrivyClient } from "@privy-io/node";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { erc20Abi, type Hex, type PublicClient } from "viem";
@@ -54,9 +55,7 @@ async function embeddedWallet(privy: PrivyClient, address: string) {
 
 /** Tokens a live agent may trade: USDG and every enabled market with a v3 USDG pool. */
 async function liveTokens(db: SupabaseClient): Promise<string[]> {
-  const { data, error } = await db.from("tokens").select("address").eq("enabled", true).eq("pool_kind", "v3");
-  if (error) throw new Error(`Loading tokens failed: ${error.message}`);
-  return [USDG, ...data.map((row) => row.address.toLowerCase())];
+  return [USDG, ...(await liveTokenAddresses(db)).map((address) => address.toLowerCase())];
 }
 
 /** The wallet this account trades from: its linked trading wallet, or the wallet it logs in with. */

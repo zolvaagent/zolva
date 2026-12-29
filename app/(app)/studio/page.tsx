@@ -9,6 +9,7 @@ import { getAgentTemplate, listAgentsByOwner } from "@/lib/data/agents";
 import { getCredits } from "@/lib/data/credits";
 import { getMarket } from "@/lib/data/market";
 import { parseRules } from "@/lib/engine/rules";
+import { liveTokenAddresses } from "@/lib/live/tokens";
 import { db } from "@/lib/supabase";
 import { volTrendTemplate } from "@/lib/terminal/studio-preset";
 
@@ -20,7 +21,7 @@ const clamp = (value: number, min: number, max: number, fallback: number) => (Nu
 export default async function StudioPage({ searchParams }: PageProps<"/studio">) {
   const client = db();
   // Perps markets too: the Studio builds paper perps agents (it shows them under Perps).
-  const [market, address, params] = await Promise.all([getMarket(client, { perps: true }), getSessionAddress(), searchParams]);
+  const [market, address, params, liveTokens] = await Promise.all([getMarket(client, { perps: true }), getSessionAddress(), searchParams, liveTokenAddresses(client)]);
   const first = (value: string | string[] | undefined) => (Array.isArray(value) ? value[0] : value);
   // "Copy to Studio" on /agents and agent pages: start from a published agent's settings. Unknown or private ids open a blank Studio.
   const fromId = first(params.from);
@@ -56,6 +57,7 @@ export default async function StudioPage({ searchParams }: PageProps<"/studio">)
       fundingRevision={(await cookies()).get(studioRevision)?.value}
       fundingOwner={country && !isLiveBlockedCountry(country) ? address : null}
       market={market}
+      liveTokens={liveTokens}
       activeCount={mine.filter((agent) => agent.status === "active").length}
       initialStrategy={first(params.strategy)}
       initialStock={first(params.stock)}
