@@ -16,7 +16,7 @@ const SPREAD_MS = 500;
 const LABEL_FADE_MS = 400;
 const SWIPE_PX = 48;
 
-const SHARE_TEXT = "Zolva 2026, wrapped.\n\n12 years of watching the market in 70 days, the trade of the year, and the one our agents would rather forget.";
+const SHARE_TEXT = "Zolva 2026, wrapped.\n\n14 years of watching the market in 76 days, the trade of the year, and the one our agents would rather forget.";
 const SHARE_URL = `https://x.com/intent/post?${new URLSearchParams({ text: SHARE_TEXT, url: "https://zolvaagent.app/2026" })}`;
 
 const OUTCOME_TEXT: Record<Outcome, string> = {

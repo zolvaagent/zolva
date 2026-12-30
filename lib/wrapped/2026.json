@@ -1,10 +1,10 @@
 {
   "from": "2026-10-15T08:00:00+00:00",
-  "to": "2026-12-24T03:00:00+00:00",
-  "hours": 1676,
-  "agentHours": 104985,
-  "decisions": 274658,
-  "trades": 2762,
+  "to": "2026-12-30T15:00:00+00:00",
+  "hours": 1832,
+  "agentHours": 121045,
+  "decisions": 315614,
+  "trades": 3088,
   "best": {
     "agent": "ANT IPO Momentum",
     "symbol": "ANT",
@@ -44,18 +44,17 @@
   "patient": {
     "agent": "SOL Vol Trend",
     "symbol": "SOL",
-    "hours": 958,
-    "holdingReturnPct": -22.17,
+    "hours": 1114,
+    "holdingReturnPct": -21.06,
     "tiedWith": [
       "NEAR",
-      "XRP",
-      "ZEC"
+      "XRP"
     ]
   },
   "board": {
-    "both": 13,
-    "money": 4,
-    "beat": 24,
-    "neither": 20
+    "both": 12,
+    "money": 6,
+    "beat": 21,
+    "neither": 22
   }
 }
